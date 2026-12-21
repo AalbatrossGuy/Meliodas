@@ -13,3 +13,7 @@
 #urlbar {
   --urlbar-background-border-radius: 8px;
 }
+
+#meliodas-sync-button {
+  list-style-image: url("chrome://browser/skin/synced-tabs.svg");
+}

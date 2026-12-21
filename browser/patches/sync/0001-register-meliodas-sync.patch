@@ -1,0 +1,40 @@
+--- a/browser/components/moz.build	2026-12-21 23:18:35
++++ b/browser/components/moz.build	2026-12-21 23:18:35
+@@ -32,6 +32,7 @@
+     "contentanalysis",
+     "contextualidentity",
+     "controlcenter",
++    "meliodassync",
+     "miniwindow",
+     "customizableui",
+     "customkeys",
+--- a/browser/components/about/components.conf	2026-12-21 23:18:35
++++ b/browser/components/about/components.conf	2026-12-21 23:18:35
+@@ -15,6 +15,7 @@
+     'firefoxview',
+     'messagepreview',
+     'opentabs',
++    'meliodas-sync',
+     'policies',
+     'preferences',
+     'privatebrowsing',
+--- a/browser/components/about/AboutRedirector.cpp	2026-12-21 23:18:35
++++ b/browser/components/about/AboutRedirector.cpp	2026-12-21 23:18:35
+@@ -98,6 +98,9 @@
+     {"opentabs", "chrome://browser/content/tabbrowser/opentabs.html",
+      nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI |
+          nsIAboutModule::HIDE_FROM_ABOUTABOUT},
++    {"meliodas-sync",
++     "chrome://browser/content/meliodassync/aboutMeliodasSync.html",
++     nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI},
+     {"policies", "chrome://browser/content/policies/aboutPolicies.html",
+      nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI},
+     {"preferences", "chrome://browser/content/preferences/preferences.xhtml",
+--- a/browser/components/BrowserComponents.manifest	2026-12-21 23:18:35
++++ b/browser/components/BrowserComponents.manifest	2026-12-21 23:18:35
+@@ -257,3 +257,5 @@
+ 
+ category browser-newtab-external-component moz-src:///browser/components/search/SearchUIUtils.sys.mjs SearchNewTabComponentsRegistrant
+ category browser-newtab-external-component moz-src:///browser/components/urlbar/UrlbarNewTabComponentRegistrant.sys.mjs UrlbarNewTabComponentRegistrant
++category browser-idle-startup moz-src:///browser/components/meliodassync/SyncScheduler.sys.mjs SyncScheduler.init
++category browser-quit-application-granted moz-src:///browser/components/meliodassync/SyncScheduler.sys.mjs SyncScheduler.uninit
