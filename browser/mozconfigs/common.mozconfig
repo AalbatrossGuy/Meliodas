@@ -8,3 +8,8 @@ ac_add_options --disable-tests
 ac_add_options --disable-crashreporter
 ac_add_options --disable-updater
 ac_add_options --with-google-safebrowsing-api-keyfile=@TOPSRCDIR@/../../keys/safebrowsing.key
+ac_add_options --without-onnx-runtime
+ac_add_options --disable-necko-wifi
+ac_add_options --disable-parental-controls
+ac_add_options --disable-phc
+ac_add_options --enable-minify-pdfjs
