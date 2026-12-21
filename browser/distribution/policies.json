@@ -1,0 +1,115 @@
+{
+  "policies": {
+    "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "DisableFeedbackCommands": true,
+    "DontCheckDefaultBrowser": true,
+    "SkipTermsOfUse": true,
+    "NoDefaultBookmarks": true,
+    "PasswordManagerEnabled": false,
+    "AutofillAddressEnabled": false,
+    "AutofillCreditCardEnabled": false,
+    "GenerativeAI": {
+      "Enabled": false,
+      "Chatbot": false,
+      "LinkPreviews": false,
+      "SmartWindow": false,
+      "TabGroups": false,
+      "Locked": false
+    },
+    "FirefoxHome": {
+      "Search": true,
+      "TopSites": true,
+      "SponsoredTopSites": false,
+      "Highlights": false,
+      "Stories": false,
+      "SponsoredStories": false,
+      "Weather": false,
+      "Widgets": {
+        "Enabled": false
+      },
+      "Locked": false
+    },
+    "FirefoxSuggest": {
+      "WebSuggestions": false,
+      "SponsoredSuggestions": false,
+      "ImproveSuggest": false,
+      "OnlineEnabled": false,
+      "Locked": false
+    },
+    "UserMessaging": {
+      "WhatsNew": false,
+      "ExtensionRecommendations": false,
+      "FeatureRecommendations": false,
+      "UrlbarInterventions": false,
+      "SkipOnboarding": true,
+      "MoreFromMozilla": false,
+      "FirefoxLabs": false,
+      "Locked": false
+    },
+    "EnableTrackingProtection": {
+      "Category": "strict"
+    },
+    "SearchEngines": {
+      "Add": [
+        {
+          "Name": "VargoXNG",
+          "Description": "Self-hosted SearXNG",
+          "Alias": "@vx",
+          "Method": "GET",
+          "URLTemplate": "https://search.vargoseus.com/search?q={searchTerms}",
+          "SuggestURLTemplate": "https://search.vargoseus.com/autocompleter?q={searchTerms}",
+          "IconURL": "https://search.vargoseus.com/static/themes/simple/img/favicon.png"
+        }
+      ],
+      "Default": "VargoXNG",
+      "Remove": [
+        "Google",
+        "Bing",
+        "eBay",
+        "Perplexity"
+      ],
+      "PreventInstalls": false
+    },
+    "ExtensionSettings": {
+      "uBlock0@raymondhill.net": {
+        "installation_mode": "force_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/latest.xpi",
+        "private_browsing": true,
+        "default_area": "navbar"
+      },
+      "{446900e4-71c2-419f-a6a7-df9c091e268b}": {
+        "installation_mode": "force_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/file/5423211/bitwarden_password_manager-2026.11.2.xpi",
+        "private_browsing": true,
+        "default_area": "navbar",
+        "updates_disabled": true
+      }
+    },
+    "3rdparty": {
+      "Extensions": {
+        "uBlock0@raymondhill.net": {
+          "toOverwrite": {
+            "filterLists": [
+              "user-filters",
+              "ublock-filters",
+              "ublock-badware",
+              "ublock-privacy",
+              "ublock-quick-fixes",
+              "ublock-unbreak",
+              "easylist",
+              "easyprivacy",
+              "urlhaus-1",
+              "plowe-0",
+              "adguard-spyware-url",
+              "ublock-annoyances",
+              "fanboy-cookiemonster",
+              "ublock-cookies-easylist"
+            ]
+          }
+        }
+      }
+    },
+    "DisableAppUpdate": true
+  }
+}
