@@ -1,0 +1,2 @@
+MOZ_APP_DISPLAYNAME=Meliodas
+MOZ_MACBUNDLE_ID=meliodas
