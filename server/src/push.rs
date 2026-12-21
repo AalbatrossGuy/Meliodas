@@ -13,12 +13,14 @@ use crate::AppState;
 
 const AUTHENTICATION_TIMEOUT: Duration = Duration::from_secs(10);
 const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(30);
+const MAX_SOCKET_MESSAGE_BYTES: usize = 8192;
 
 #[derive(Clone)]
 pub struct ChangeNotice {
     pub account_subject: String,
     pub collection: String,
     pub cursor: i64,
+    pub origin_device: String,
 }
 
 #[derive(Deserialize)]
@@ -30,13 +32,17 @@ struct AuthenticationMessage {
 struct ChangeMessage<'notice> {
     collection: &'notice str,
     cursor: i64,
+    device: &'notice str,
 }
 
 pub async fn open_push_socket(
     State(state): State<Arc<AppState>>,
     upgrade: WebSocketUpgrade,
 ) -> Response {
-    upgrade.on_upgrade(move |socket| serve_push_socket(state, socket))
+    upgrade
+        .max_message_size(MAX_SOCKET_MESSAGE_BYTES)
+        .max_frame_size(MAX_SOCKET_MESSAGE_BYTES)
+        .on_upgrade(move |socket| serve_push_socket(state, socket))
 }
 
 async fn authenticated_subject(state: &AppState, socket: &mut WebSocket) -> Option<String> {
@@ -74,6 +80,7 @@ async fn serve_push_socket(state: Arc<AppState>, mut socket: WebSocket) {
                 let change = ChangeMessage {
                     collection: &notice.collection,
                     cursor: notice.cursor,
+                    device: &notice.origin_device,
                 };
                 let text = serde_json::to_string(&change).unwrap_or_default();
                 if sender.send(Message::Text(text.into())).await.is_err() {

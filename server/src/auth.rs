@@ -13,11 +13,13 @@ use tokio::sync::RwLock;
 use crate::AppState;
 
 const KEY_REFRESH_INTERVAL: Duration = Duration::from_secs(60);
+const KEY_FETCH_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Deserialize)]
 struct AccessClaims {
     sub: String,
     azp: Option<String>,
+    typ: Option<String>,
 }
 
 pub struct Account {
@@ -41,7 +43,10 @@ impl TokenVerifier {
         Self {
             issuer_url,
             client_id,
-            http_client: reqwest::Client::new(),
+            http_client: reqwest::Client::builder()
+                .timeout(KEY_FETCH_TIMEOUT)
+                .build()
+                .expect("http client"),
             cache: RwLock::new(CachedKeys {
                 keys_by_id: HashMap::new(),
                 fetched_at: None,
@@ -57,6 +62,7 @@ impl TokenVerifier {
         if recently_fetched {
             return Ok(());
         }
+        cache.fetched_at = Some(Instant::now());
         let certs_url = format!("{}/protocol/openid-connect/certs", self.issuer_url);
         let key_set: JwkSet = self
             .http_client
@@ -76,7 +82,6 @@ impl TokenVerifier {
                 DecodingKey::from_jwk(jwk).ok().map(|key| (key_id, key))
             })
             .collect();
-        cache.fetched_at = Some(Instant::now());
         Ok(())
     }
 
@@ -101,10 +106,13 @@ impl TokenVerifier {
         let mut validation = Validation::new(Algorithm::RS256);
         validation.set_issuer(&[&self.issuer_url]);
         validation.validate_aud = false;
+        validation.set_required_spec_claims(&["exp", "iss", "sub"]);
         let claims = decode::<AccessClaims>(token, &decoding_key, &validation)
             .map_err(|_| StatusCode::UNAUTHORIZED)?
             .claims;
-        if claims.azp.as_deref() != Some(self.client_id.as_str()) {
+        let wrong_client = claims.azp.as_deref() != Some(self.client_id.as_str());
+        let not_access_token = claims.typ.as_deref() != Some("Bearer");
+        if wrong_client || not_access_token {
             return Err(StatusCode::UNAUTHORIZED);
         }
         Ok(Account {

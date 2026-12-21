@@ -8,12 +8,14 @@ mod settings;
 use std::sync::Arc;
 
 use axum::Router;
+use axum::extract::DefaultBodyLimit;
 use axum::routing::{get, put};
 use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
 use tokio::net::TcpListener;
 use tokio::sync::broadcast;
 use tower_http::limit::RequestBodyLimitLayer;
+use tower_http::services::ServeDir;
 use tower_http::trace::TraceLayer;
 
 use crate::auth::TokenVerifier;
@@ -29,8 +31,9 @@ pub struct AppState {
     pub change_notices: broadcast::Sender<ChangeNotice>,
 }
 
-fn build_router(state: Arc<AppState>) -> Router {
+fn build_router(state: Arc<AppState>, updates_dir: &str) -> Router {
     Router::new()
+        .nest_service("/updates", ServeDir::new(updates_dir))
         .route("/healthz", get(|| async { "ok" }))
         .route(
             "/v1/collections/{collection}/records",
@@ -46,6 +49,7 @@ fn build_router(state: Arc<AppState>) -> Router {
             get(keys::fetch_key_bundle).put(keys::store_key_bundle),
         )
         .route("/v1/push", get(push::open_push_socket))
+        .layer(DefaultBodyLimit::max(MAX_REQUEST_BODY_BYTES))
         .layer(RequestBodyLimitLayer::new(MAX_REQUEST_BODY_BYTES))
         .layer(TraceLayer::new_for_http())
         .with_state(state)
@@ -76,7 +80,7 @@ async fn main() {
         .await
         .expect("cannot bind listen address");
     tracing::info!(address = %settings.bind_address, "sync server listening");
-    axum::serve(listener, build_router(state))
+    axum::serve(listener, build_router(state, &settings.updates_dir))
         .with_graceful_shutdown(async {
             let _ = tokio::signal::ctrl_c().await;
         })

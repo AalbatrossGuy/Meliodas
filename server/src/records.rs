@@ -34,10 +34,18 @@ pub struct UploadResult {
 }
 
 #[derive(Deserialize)]
+pub struct UploadQuery {
+    #[serde(default)]
+    device: String,
+}
+
+#[derive(Deserialize)]
 pub struct ChangesQuery {
     #[serde(default)]
     since: i64,
     limit: Option<i64>,
+    #[serde(default)]
+    exclude_device: String,
 }
 
 #[derive(Serialize, sqlx::FromRow)]
@@ -46,6 +54,8 @@ pub struct StoredRecord {
     payload: String,
     deleted: bool,
     cursor: i64,
+    #[serde(skip)]
+    origin_device: String,
 }
 
 #[derive(Serialize)]
@@ -79,20 +89,31 @@ pub async fn upload_records(
     State(state): State<Arc<AppState>>,
     account: Account,
     Path(collection): Path<String>,
+    Query(upload): Query<UploadQuery>,
     Json(body): Json<UploadBody>,
 ) -> Result<Json<UploadResult>, StatusCode> {
     checked_collection(&collection)?;
     checked_batch(&body.records)?;
+    if upload.device.len() > MAX_RECORD_ID_LENGTH {
+        return Err(StatusCode::UNPROCESSABLE_ENTITY);
+    }
     let mut transaction = state.database.begin().await.map_err(internal_error)?;
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(format!("{}/{}", account.subject, collection))
+        .execute(&mut *transaction)
+        .await
+        .map_err(internal_error)?;
     let mut cursor = 0;
     for record in &body.records {
         cursor = sqlx::query_scalar::<_, i64>(
             "INSERT INTO sync_records \
-                 (account_subject, collection, record_id, payload, is_deleted) \
-             VALUES ($1, $2, $3, $4, $5) \
+                 (account_subject, collection, record_id, payload, is_deleted, \
+                  origin_device) \
+             VALUES ($1, $2, $3, $4, $5, $6) \
              ON CONFLICT (account_subject, collection, record_id) DO UPDATE \
              SET payload = EXCLUDED.payload, \
                  is_deleted = EXCLUDED.is_deleted, \
+                 origin_device = EXCLUDED.origin_device, \
                  change_cursor = nextval('record_change_sequence') \
              RETURNING change_cursor",
         )
@@ -101,6 +122,7 @@ pub async fn upload_records(
         .bind(&record.id)
         .bind(&record.payload)
         .bind(record.deleted)
+        .bind(&upload.device)
         .fetch_one(&mut *transaction)
         .await
         .map_err(internal_error)?;
@@ -110,6 +132,7 @@ pub async fn upload_records(
         account_subject: account.subject,
         collection,
         cursor,
+        origin_device: upload.device,
     });
     Ok(Json(UploadResult { cursor }))
 }
@@ -127,7 +150,7 @@ pub async fn list_changes(
         .clamp(1, DEFAULT_PAGE_SIZE);
     let mut records = sqlx::query_as::<_, StoredRecord>(
         "SELECT record_id AS id, payload, is_deleted AS deleted, \
-                change_cursor AS cursor \
+                change_cursor AS cursor, origin_device \
          FROM sync_records \
          WHERE account_subject = $1 AND collection = $2 AND change_cursor > $3 \
          ORDER BY change_cursor \
@@ -144,6 +167,9 @@ pub async fn list_changes(
     let more = records.len() > page_length;
     records.truncate(page_length);
     let cursor = records.last().map_or(query.since, |record| record.cursor);
+    if !query.exclude_device.is_empty() {
+        records.retain(|record| record.origin_device != query.exclude_device);
+    }
     Ok(Json(ChangesPage {
         records,
         cursor,
