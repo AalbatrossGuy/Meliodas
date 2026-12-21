@@ -1,0 +1,61 @@
+name: meliodas
+
+services:
+  selkies-browser:
+    build:
+      context: ..
+      dockerfile: remote/selkies/Dockerfile
+    shm_size: 1gb
+    cpus: 4
+    mem_limit: 4g
+    memswap_limit: 4g
+    pids_limit: 2048
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: ${TZ}
+      TITLE: Meliodas
+      HARDEN_DESKTOP: "true"
+      HARDEN_OPENBOX: "true"
+      NO_DECOR: "true"
+    volumes:
+      - selkies-config:/config
+    networks:
+      - remote
+    restart: unless-stopped
+
+  selkies-auth:
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
+    environment:
+      OAUTH2_PROXY_PROVIDER: keycloak-oidc
+      OAUTH2_PROXY_OIDC_ISSUER_URL: ${KEYCLOAK_ISSUER_URL}
+      OAUTH2_PROXY_CLIENT_ID: ${SELKIES_CLIENT_ID}
+      OAUTH2_PROXY_CLIENT_SECRET: ${SELKIES_CLIENT_SECRET}
+      OAUTH2_PROXY_COOKIE_SECRET: ${SELKIES_COOKIE_SECRET}
+      OAUTH2_PROXY_REDIRECT_URL: https://${REMOTE_HOSTNAME}/oauth2/callback
+      OAUTH2_PROXY_UPSTREAMS: http://selkies-browser:3000/
+      OAUTH2_PROXY_HTTP_ADDRESS: 0.0.0.0:4180
+      OAUTH2_PROXY_AUTHENTICATED_EMAILS_FILE: /etc/oauth2-proxy/allowed-emails.txt
+      OAUTH2_PROXY_COOKIE_SECURE: "true"
+      OAUTH2_PROXY_COOKIE_SAMESITE: lax
+      OAUTH2_PROXY_COOKIE_EXPIRE: 12h
+      OAUTH2_PROXY_COOKIE_REFRESH: 5m
+      OAUTH2_PROXY_REVERSE_PROXY: "true"
+      OAUTH2_PROXY_TRUSTED_PROXY_IPS: 10.0.0.0/8,172.16.0.0/12,127.0.0.1/32
+      OAUTH2_PROXY_CODE_CHALLENGE_METHOD: S256
+      OAUTH2_PROXY_SKIP_PROVIDER_BUTTON: "true"
+    volumes:
+      - ./allowed-emails.txt:/etc/oauth2-proxy/allowed-emails.txt:ro
+    ports:
+      - 127.0.0.1:${SELKIES_AUTH_PORT}:4180
+    networks:
+      - remote
+    depends_on:
+      - selkies-browser
+    restart: unless-stopped
+
+volumes:
+  selkies-config:
+
+networks:
+  remote:
