@@ -12,8 +12,8 @@ docker build -q -t meliodas-linux-builder "$repo_dir/browser/builders/linux"
 docker rm -f meliodas-linux-build >/dev/null 2>&1 || true
 docker run -d --name meliodas-linux-build \
     --cpus 10 \
-    --memory 10g \
-    --memory-swap 10g \
+    --memory 14g \
+    --memory-swap 14g \
     --oom-score-adj 1000 \
     -v "$repo_dir:/meliodas" \
     -v meliodas-mozbuild:/mozbuild \
