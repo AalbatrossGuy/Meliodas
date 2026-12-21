@@ -1,0 +1,10 @@
+ac_add_options --enable-application=browser
+ac_add_options --with-branding=browser/branding/meliodas
+ac_add_options --with-app-name=meliodas
+ac_add_options --with-app-basename=Meliodas
+ac_add_options --enable-optimize
+ac_add_options --disable-debug
+ac_add_options --disable-tests
+ac_add_options --disable-crashreporter
+ac_add_options --disable-updater
+ac_add_options --with-google-safebrowsing-api-keyfile=@TOPSRCDIR@/../../keys/safebrowsing.key

@@ -1,0 +1,3 @@
+ac_add_options --with-distribution-id=com.browser
+export RUSTC="$HOME/.rustup/toolchains/1.95.0-aarch64-apple-darwin/bin/rustc"
+export CARGO="$HOME/.rustup/toolchains/1.95.0-aarch64-apple-darwin/bin/cargo"
