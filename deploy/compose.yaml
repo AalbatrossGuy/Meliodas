@@ -18,6 +18,8 @@ services:
       HARDEN_DESKTOP: "true"
       HARDEN_OPENBOX: "true"
       NO_DECOR: "true"
+      SELKIES_ALLOWED_ORIGINS: https://${REMOTE_HOSTNAME}
+      SELKIES_ENABLE_SHARING: "false"
     volumes:
       - selkies-config:/config
     networks:

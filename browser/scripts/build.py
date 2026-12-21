@@ -12,7 +12,6 @@ from firefox_release import BROWSER_DIR, read_pinned_release
 MOZCONFIG_DIR = BROWSER_DIR / "mozconfigs"
 GENERATED_MOZCONFIG_DIR = MOZCONFIG_DIR / "generated"
 DIST_DIR = BROWSER_DIR / "dist"
-DMG_ROOT_DIR = DIST_DIR / "dmg-root"
 LINUX_PACKAGE_PATTERN = "meliodas-*.linux-x86_64.tar.xz"
 SIGNING_ENTITLEMENTS = "developer"
 
@@ -25,6 +24,10 @@ class BuildTarget:
     @property
     def objdir_dist(self) -> Path:
         return Path(f"obj-meliodas-{self.profile}") / "dist"
+
+    @property
+    def staging_dir(self) -> Path:
+        return DIST_DIR / f"dmg-root-{self.profile}"
 
 
 def write_mozconfig(target: BuildTarget) -> Path:
@@ -58,13 +61,13 @@ def bootstrap(tree_dir: Path, target: BuildTarget, allow_system: bool) -> None:
 
 
 def stage_mac_app(tree_dir: Path, target: BuildTarget) -> Path:
-    if DMG_ROOT_DIR.exists():
-        shutil.rmtree(DMG_ROOT_DIR)
-    DMG_ROOT_DIR.mkdir(parents=True)
+    if target.staging_dir.exists():
+        shutil.rmtree(target.staging_dir)
+    target.staging_dir.mkdir(parents=True)
     packaged_app = tree_dir / target.objdir_dist / "meliodas" / "Meliodas.app"
-    staged_app = DMG_ROOT_DIR / packaged_app.name
+    staged_app = target.staging_dir / packaged_app.name
     shutil.copytree(packaged_app, staged_app, symlinks=True)
-    (DMG_ROOT_DIR / "Applications").symlink_to("/Applications")
+    (target.staging_dir / "Applications").symlink_to("/Applications")
     return staged_app
 
 
@@ -77,12 +80,12 @@ def sign_mac_app(
     )
 
 
-def create_dmg(version: str, profile: str) -> Path:
-    dmg_path = DIST_DIR / f"Meliodas-{version}-macos-{profile}.dmg"
+def create_dmg(version: str, target: BuildTarget) -> Path:
+    dmg_path = DIST_DIR / f"Meliodas-{version}-macos-{target.profile}.dmg"
     dmg_path.unlink(missing_ok=True)
     subprocess.run(
-        ["diskutil", "image", "create", "from", "--format", "UDZO",
-         "--volumeName", "Meliodas", str(DMG_ROOT_DIR), str(dmg_path)],
+        ["diskutil", "image", "create", "from", "--format", "ULMO",
+         "--volumeName", "Meliodas", str(target.staging_dir), str(dmg_path)],
         check=True,
     )
     return dmg_path
@@ -93,7 +96,7 @@ def finish_macos(tree_dir: Path, target: BuildTarget) -> Path:
     install_defaults(staged_app)
     sign_mac_app(tree_dir, target, staged_app)
     version, _ = read_pinned_release()
-    return create_dmg(version, target.profile)
+    return create_dmg(version, target)
 
 
 def finish_linux(tree_dir: Path, target: BuildTarget) -> Path:

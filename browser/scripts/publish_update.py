@@ -9,10 +9,7 @@ from pathlib import Path
 from firefox_release import BROWSER_DIR, read_pinned_release
 
 DIST_DIR = BROWSER_DIR / "dist"
-MAC_APPLICATION_INI = (
-    DIST_DIR / "dmg-root" / "Meliodas.app" / "Contents" / "Resources"
-    / "application.ini"
-)
+APP_RESOURCES = Path("Meliodas.app") / "Contents" / "Resources"
 CHUNK_SIZE = 1024 * 1024
 
 
@@ -30,11 +27,16 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def write_manifest(installer: Path, manifest_path: Path) -> None:
+def write_manifest(
+    installer: Path, manifest_path: Path, profile: str
+) -> None:
     version, _ = read_pinned_release()
+    application_ini = (
+        DIST_DIR / f"dmg-root-{profile}" / APP_RESOURCES / "application.ini"
+    )
     manifest = {
         "version": version,
-        "buildId": build_id(MAC_APPLICATION_INI),
+        "buildId": build_id(application_ini),
         "url": installer.name,
         "sha256": file_sha256(installer),
     }
@@ -67,7 +69,7 @@ def main() -> None:
         raise SystemExit(f"{installer} missing; run build.py first.")
     with tempfile.TemporaryDirectory() as staging_dir:
         manifest_path = Path(staging_dir) / "macos.json"
-        write_manifest(installer, manifest_path)
+        write_manifest(installer, manifest_path, arguments.profile)
         upload([installer], arguments.destination)
         upload([manifest_path], arguments.destination)
     print(f"Published {installer.name}")

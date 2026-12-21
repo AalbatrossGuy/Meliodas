@@ -74,7 +74,13 @@ KNOWN_TARGETS: dict[str, BrowserTarget] = {
         "Meliodas dev build (no LTO/PGO)",
         "gecko",
         REPO_DIR
-        / "browser/dist/dmg-root/Meliodas.app/Contents/MacOS/meliodas",
+        / "browser/dist/dmg-root-dev/Meliodas.app/Contents/MacOS/meliodas",
+    ),
+    "meliodas-release": BrowserTarget(
+        "Meliodas release build (LTO + PGO)",
+        "gecko",
+        REPO_DIR
+        / "browser/dist/dmg-root-release/Meliodas.app/Contents/MacOS/meliodas",
     ),
     "chrome": BrowserTarget(
         "Chrome (stock)",
