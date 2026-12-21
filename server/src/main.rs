@@ -1,0 +1,85 @@
+mod auth;
+mod devices;
+mod keys;
+mod push;
+mod records;
+mod settings;
+
+use std::sync::Arc;
+
+use axum::Router;
+use axum::routing::{get, put};
+use sqlx::PgPool;
+use sqlx::postgres::PgPoolOptions;
+use tokio::net::TcpListener;
+use tokio::sync::broadcast;
+use tower_http::limit::RequestBodyLimitLayer;
+use tower_http::trace::TraceLayer;
+
+use crate::auth::TokenVerifier;
+use crate::push::ChangeNotice;
+use crate::settings::Settings;
+
+const MAX_REQUEST_BODY_BYTES: usize = 16 * 1024 * 1024;
+const CHANGE_NOTICE_BUFFER: usize = 256;
+
+pub struct AppState {
+    pub database: PgPool,
+    pub token_verifier: TokenVerifier,
+    pub change_notices: broadcast::Sender<ChangeNotice>,
+}
+
+fn build_router(state: Arc<AppState>) -> Router {
+    Router::new()
+        .route("/healthz", get(|| async { "ok" }))
+        .route(
+            "/v1/collections/{collection}/records",
+            get(records::list_changes).post(records::upload_records),
+        )
+        .route("/v1/devices", get(devices::list_devices))
+        .route(
+            "/v1/devices/{device_id}",
+            put(devices::register_device).delete(devices::remove_device),
+        )
+        .route(
+            "/v1/keys",
+            get(keys::fetch_key_bundle).put(keys::store_key_bundle),
+        )
+        .route("/v1/push", get(push::open_push_socket))
+        .layer(RequestBodyLimitLayer::new(MAX_REQUEST_BODY_BYTES))
+        .layer(TraceLayer::new_for_http())
+        .with_state(state)
+}
+
+#[tokio::main]
+async fn main() {
+    tracing_subscriber::fmt()
+        .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
+        .init();
+    let settings = Settings::from_environment();
+    let database = PgPoolOptions::new()
+        .max_connections(10)
+        .connect(&settings.database_url)
+        .await
+        .expect("database connection failed");
+    sqlx::migrate!()
+        .run(&database)
+        .await
+        .expect("database migration failed");
+    let (change_notices, _) = broadcast::channel(CHANGE_NOTICE_BUFFER);
+    let state = Arc::new(AppState {
+        database,
+        token_verifier: TokenVerifier::new(settings.issuer_url, settings.client_id),
+        change_notices,
+    });
+    let listener = TcpListener::bind(settings.bind_address)
+        .await
+        .expect("cannot bind listen address");
+    tracing::info!(address = %settings.bind_address, "sync server listening");
+    axum::serve(listener, build_router(state))
+        .with_graceful_shutdown(async {
+            let _ = tokio::signal::ctrl_c().await;
+        })
+        .await
+        .expect("server error");
+}

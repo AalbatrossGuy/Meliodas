@@ -1,0 +1,157 @@
+use std::sync::Arc;
+
+use axum::Json;
+use axum::extract::{Path, Query, State};
+use axum::http::StatusCode;
+use serde::{Deserialize, Serialize};
+
+use crate::AppState;
+use crate::auth::Account;
+use crate::push::ChangeNotice;
+
+const ALLOWED_COLLECTIONS: [&str; 5] = ["bookmarks", "history", "tabs", "prefs", "meta"];
+const MAX_BATCH_RECORDS: usize = 500;
+const MAX_RECORD_ID_LENGTH: usize = 128;
+const MAX_PAYLOAD_LENGTH: usize = 256 * 1024;
+const DEFAULT_PAGE_SIZE: i64 = 1000;
+
+#[derive(Deserialize)]
+pub struct IncomingRecord {
+    id: String,
+    payload: String,
+    #[serde(default)]
+    deleted: bool,
+}
+
+#[derive(Deserialize)]
+pub struct UploadBody {
+    records: Vec<IncomingRecord>,
+}
+
+#[derive(Serialize)]
+pub struct UploadResult {
+    cursor: i64,
+}
+
+#[derive(Deserialize)]
+pub struct ChangesQuery {
+    #[serde(default)]
+    since: i64,
+    limit: Option<i64>,
+}
+
+#[derive(Serialize, sqlx::FromRow)]
+pub struct StoredRecord {
+    id: String,
+    payload: String,
+    deleted: bool,
+    cursor: i64,
+}
+
+#[derive(Serialize)]
+pub struct ChangesPage {
+    records: Vec<StoredRecord>,
+    cursor: i64,
+    more: bool,
+}
+
+fn checked_collection(collection: &str) -> Result<(), StatusCode> {
+    if ALLOWED_COLLECTIONS.contains(&collection) {
+        return Ok(());
+    }
+    Err(StatusCode::NOT_FOUND)
+}
+
+fn checked_batch(records: &[IncomingRecord]) -> Result<(), StatusCode> {
+    let batch_too_large = records.is_empty() || records.len() > MAX_BATCH_RECORDS;
+    let record_invalid = records.iter().any(|record| {
+        record.id.is_empty()
+            || record.id.len() > MAX_RECORD_ID_LENGTH
+            || record.payload.len() > MAX_PAYLOAD_LENGTH
+    });
+    if batch_too_large || record_invalid {
+        return Err(StatusCode::UNPROCESSABLE_ENTITY);
+    }
+    Ok(())
+}
+
+pub async fn upload_records(
+    State(state): State<Arc<AppState>>,
+    account: Account,
+    Path(collection): Path<String>,
+    Json(body): Json<UploadBody>,
+) -> Result<Json<UploadResult>, StatusCode> {
+    checked_collection(&collection)?;
+    checked_batch(&body.records)?;
+    let mut transaction = state.database.begin().await.map_err(internal_error)?;
+    let mut cursor = 0;
+    for record in &body.records {
+        cursor = sqlx::query_scalar::<_, i64>(
+            "INSERT INTO sync_records \
+                 (account_subject, collection, record_id, payload, is_deleted) \
+             VALUES ($1, $2, $3, $4, $5) \
+             ON CONFLICT (account_subject, collection, record_id) DO UPDATE \
+             SET payload = EXCLUDED.payload, \
+                 is_deleted = EXCLUDED.is_deleted, \
+                 change_cursor = nextval('record_change_sequence') \
+             RETURNING change_cursor",
+        )
+        .bind(&account.subject)
+        .bind(&collection)
+        .bind(&record.id)
+        .bind(&record.payload)
+        .bind(record.deleted)
+        .fetch_one(&mut *transaction)
+        .await
+        .map_err(internal_error)?;
+    }
+    transaction.commit().await.map_err(internal_error)?;
+    let _ = state.change_notices.send(ChangeNotice {
+        account_subject: account.subject,
+        collection,
+        cursor,
+    });
+    Ok(Json(UploadResult { cursor }))
+}
+
+pub async fn list_changes(
+    State(state): State<Arc<AppState>>,
+    account: Account,
+    Path(collection): Path<String>,
+    Query(query): Query<ChangesQuery>,
+) -> Result<Json<ChangesPage>, StatusCode> {
+    checked_collection(&collection)?;
+    let page_size = query
+        .limit
+        .unwrap_or(DEFAULT_PAGE_SIZE)
+        .clamp(1, DEFAULT_PAGE_SIZE);
+    let mut records = sqlx::query_as::<_, StoredRecord>(
+        "SELECT record_id AS id, payload, is_deleted AS deleted, \
+                change_cursor AS cursor \
+         FROM sync_records \
+         WHERE account_subject = $1 AND collection = $2 AND change_cursor > $3 \
+         ORDER BY change_cursor \
+         LIMIT $4",
+    )
+    .bind(&account.subject)
+    .bind(&collection)
+    .bind(query.since)
+    .bind(page_size + 1)
+    .fetch_all(&state.database)
+    .await
+    .map_err(internal_error)?;
+    let page_length = usize::try_from(page_size).unwrap_or(1);
+    let more = records.len() > page_length;
+    records.truncate(page_length);
+    let cursor = records.last().map_or(query.since, |record| record.cursor);
+    Ok(Json(ChangesPage {
+        records,
+        cursor,
+        more,
+    }))
+}
+
+pub fn internal_error(error: sqlx::Error) -> StatusCode {
+    tracing::error!(%error, "database error");
+    StatusCode::INTERNAL_SERVER_ERROR
+}
