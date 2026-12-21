@@ -18,3 +18,4 @@ __pycache__/
 *.pyc
 browser/mozconfigs/generated/
 deploy/allowed-emails.txt
+questions.md
