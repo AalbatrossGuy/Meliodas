@@ -29,6 +29,9 @@ class BuildTarget:
     def staging_dir(self) -> Path:
         return DIST_DIR / f"dmg-root-{self.profile}"
 
+    def dmg_path(self, version: str) -> Path:
+        return DIST_DIR / f"Meliodas-{version}-macos-{self.profile}.dmg"
+
 
 def write_mozconfig(target: BuildTarget) -> Path:
     GENERATED_MOZCONFIG_DIR.mkdir(parents=True, exist_ok=True)
@@ -81,7 +84,7 @@ def sign_mac_app(
 
 
 def create_dmg(version: str, target: BuildTarget) -> Path:
-    dmg_path = DIST_DIR / f"Meliodas-{version}-macos-{target.profile}.dmg"
+    dmg_path = target.dmg_path(version)
     dmg_path.unlink(missing_ok=True)
     subprocess.run(
         ["diskutil", "image", "create", "from", "--format", "ULMO",

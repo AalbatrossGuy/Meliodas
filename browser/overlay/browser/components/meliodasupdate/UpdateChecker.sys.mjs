@@ -13,6 +13,7 @@ const NOTIFICATION_ID = "meliodas-update-available";
 const FIRST_CHECK_DELAY_MS = 60 * 1000;
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const BUILD_ID_PATTERN = /^\d{14}$/;
+const VERSION_PATTERN = /^\d+(\.\d+){1,3}$/;
 
 function platformName() {
   const platforms = { Darwin: "macos", Linux: "linux", WINNT: "windows" };
@@ -21,13 +22,19 @@ function platformName() {
 
 function manifestUrl() {
   const base = Services.prefs.getStringPref(MANIFEST_PREF, "");
-  return base && platformName() ? `${base.replace(/\/+$/, "")}/${platformName()}.json` : "";
+  if (!base.startsWith("https://")) {
+    return "";
+  }
+  return platformName() ? `${base.replace(/\/+$/, "")}/${platformName()}.json` : "";
 }
 
 function isNewer(manifest) {
   const dismissed = Services.prefs.getStringPref(DISMISSED_PREF, "");
   return (
+    typeof manifest.buildId === "string" &&
+    typeof manifest.version === "string" &&
     BUILD_ID_PATTERN.test(manifest.buildId) &&
+    VERSION_PATTERN.test(manifest.version) &&
     manifest.buildId > Services.appinfo.appBuildID &&
     manifest.buildId !== dismissed
   );
@@ -38,12 +45,12 @@ function trustedDownloadUrl(manifest) {
   return download.origin === new URL(manifestUrl()).origin ? download.href : "";
 }
 
-function showNotification(manifest, downloadUrl) {
+async function showNotification(manifest, downloadUrl) {
   const win = lazy.BrowserWindowTracker.getTopWindow();
   if (!win || win.gNotificationBox.getNotificationWithValue(NOTIFICATION_ID)) {
     return;
   }
-  win.gNotificationBox.appendNotification(
+  await win.gNotificationBox.appendNotification(
     NOTIFICATION_ID,
     {
       label: `Meliodas ${manifest.version} is available.`,
@@ -82,14 +89,17 @@ export const UpdateChecker = {
 
   async check() {
     try {
-      const response = await fetch(manifestUrl(), { cache: "no-store" });
+      const response = await fetch(manifestUrl(), {
+        cache: "no-store",
+        credentials: "omit",
+      });
       if (!response.ok) {
         return;
       }
       const manifest = await response.json();
       const downloadUrl = trustedDownloadUrl(manifest);
       if (downloadUrl && isNewer(manifest)) {
-        showNotification(manifest, downloadUrl);
+        await showNotification(manifest, downloadUrl);
       }
     } catch (error) {
       console.warn("Meliodas update check failed", error);
