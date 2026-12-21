@@ -1,0 +1,6 @@
+*
+!browser/distribution/policies.json
+!browser/prefs/autoconfig.js
+!browser/prefs/meliodas.cfg
+!remote/prefs/remote.cfg
+!browser/dist/meliodas-linux-x86_64-dev.tar.xz

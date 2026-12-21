@@ -55,7 +55,9 @@ ssh server 'openssl rand -base64 32 | tr -- "+/" "-_" | tr -d "="'
 ssh server 'cd ~/meliodas/deploy && docker compose up -d --build'
 ```
 
-Fill `.env` before the last command: Keycloak issuer, client secret, and the cookie secret printed by the third command. Also create `deploy/allowed-emails.txt` on the server (see `deploy/allowed-emails.example.txt`) with the email of every Keycloak account allowed in. The stack runs Firefox with the Meliodas defaults inside Selkies, streamed over WebSocket, with oauth2-proxy and Keycloak in front. Point a tunnel or reverse proxy at `127.0.0.1:${SELKIES_AUTH_PORT}`.
+The image needs the Linux build first: run `sh browser/builders/linux/build.sh dev` on the server so `browser/dist/meliodas-linux-x86_64-dev.tar.xz` exists.
+
+Fill `.env` before the last command: Keycloak issuer, client secret, and the cookie secret printed by the third command. Also create `deploy/allowed-emails.txt` on the server (see `deploy/allowed-emails.example.txt`) with the email of every Keycloak account allowed in. The stack runs the Linux Meliodas build inside Selkies, streamed over WebSocket, with oauth2-proxy and Keycloak in front. Point a tunnel or reverse proxy at `127.0.0.1:${SELKIES_AUTH_PORT}`.
 
 ## Speed gate
 
