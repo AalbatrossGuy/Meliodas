@@ -110,6 +110,8 @@
         }
       }
     },
-    "DisableAppUpdate": true
+    "DisableAppUpdate": true,
+    "HttpsOnlyMode": "enabled",
+    "DisableRemoteImprovements": true
   }
 }
