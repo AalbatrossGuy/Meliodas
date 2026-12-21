@@ -100,7 +100,10 @@ def firefox_options(target: BrowserTarget) -> FirefoxOptions:
     options.binary_location = str(target.binary)
     options.page_load_strategy = "eager"
     options.set_preference("dom.timeout.enable_budget_timer_throttling", False)
-    options.set_preference("dom.min_background_timeout_value", 4)
+    options.set_preference(
+        "dom.min_background_timeout_value_without_budget_throttling", 4
+    )
+    options.set_preference("layout.throttled_frame_rate", 60)
     return options
 
 
