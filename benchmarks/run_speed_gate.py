@@ -12,6 +12,7 @@ from pathlib import Path
 
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options as ChromeOptions
+from selenium.common.exceptions import TimeoutException, WebDriverException
 from selenium.webdriver.firefox.options import Options as FirefoxOptions
 from selenium.webdriver.remote.webdriver import WebDriver
 from selenium.webdriver.support.ui import WebDriverWait
@@ -37,7 +38,8 @@ RESULT_NOTES = (
     "with the 10-site tab set open. Under WebDriver, stock Firefox runs "
     "without tracking protection; the policy targets keep strict tracking "
     "protection plus uBO. Safari is not measured (safaridriver needs "
-    "admin enablement)."
+    "admin enablement). Background timer throttling is off in every "
+    "browser so a covered window does not slow it down."
 )
 
 
@@ -91,6 +93,8 @@ def firefox_options(target: BrowserTarget) -> FirefoxOptions:
     options = FirefoxOptions()
     options.binary_location = str(target.binary)
     options.page_load_strategy = "eager"
+    options.set_preference("dom.timeout.enable_budget_timer_throttling", False)
+    options.set_preference("dom.min_background_timeout_value", 4)
     return options
 
 
@@ -101,6 +105,9 @@ def chrome_options(target: BrowserTarget, profile_dir: str) -> ChromeOptions:
     options.add_argument(f"--user-data-dir={profile_dir}")
     options.add_argument("--no-first-run")
     options.add_argument("--no-default-browser-check")
+    options.add_argument("--disable-background-timer-throttling")
+    options.add_argument("--disable-backgrounding-occluded-windows")
+    options.add_argument("--disable-renderer-backgrounding")
     return options
 
 
@@ -209,11 +216,21 @@ def run_benchmark(
     target: BrowserTarget,
     read_score: Callable[[WebDriver], float],
     settle_seconds: int,
-) -> float:
+) -> float | None:
     with browser_session(target) as driver:
         time.sleep(settle_seconds)
         driver.set_page_load_timeout(120)
-        return read_score(driver)
+        try:
+            return read_score(driver)
+        except (TimeoutException, WebDriverException, ValueError) as error:
+            print(f"{target.name}: benchmark failed ({type(error).__name__})",
+                  flush=True)
+            return None
+
+
+def record_score(scores: list[float], score: float | None) -> None:
+    if score is not None:
+        scores.append(score)
 
 
 def measure_target(
@@ -230,10 +247,10 @@ def measure_target(
         )
         if arguments.skip_scores:
             continue
-        result.speedometer.append(run_benchmark(
+        record_score(result.speedometer, run_benchmark(
             target, read_speedometer_score, arguments.settle_seconds
         ))
-        result.jetstream.append(run_benchmark(
+        record_score(result.jetstream, run_benchmark(
             target, read_jetstream_score, arguments.settle_seconds
         ))
     return result
