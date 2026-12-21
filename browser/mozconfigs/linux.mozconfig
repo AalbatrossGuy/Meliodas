@@ -1,0 +1,1 @@
+mk_add_options MOZ_PARALLEL_BUILD=3
