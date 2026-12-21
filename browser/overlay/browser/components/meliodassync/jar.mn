@@ -1,0 +1,4 @@
+browser.jar:
+    content/browser/meliodassync/aboutMeliodasSync.html  (content/aboutMeliodasSync.html)
+    content/browser/meliodassync/aboutMeliodasSync.mjs   (content/aboutMeliodasSync.mjs)
+    content/browser/meliodassync/aboutMeliodasSync.css   (content/aboutMeliodasSync.css)

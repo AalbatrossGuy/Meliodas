@@ -1,0 +1,17 @@
+JAR_MANIFESTS += ["jar.mn"]
+
+MOZ_SRC_FILES += [
+    "BookmarksEngine.sys.mjs",
+    "HistoryEngine.sys.mjs",
+    "PrefsEngine.sys.mjs",
+    "PushSocket.sys.mjs",
+    "SecretStore.sys.mjs",
+    "SyncAuth.sys.mjs",
+    "SyncClient.sys.mjs",
+    "SyncCrypto.sys.mjs",
+    "SyncKeys.sys.mjs",
+    "SyncRecords.sys.mjs",
+    "SyncScheduler.sys.mjs",
+    "SyncSettings.sys.mjs",
+    "TabsEngine.sys.mjs",
+]

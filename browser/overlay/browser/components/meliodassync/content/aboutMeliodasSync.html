@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src chrome:; img-src chrome: moz-icon: page-icon: data: https:; object-src 'none'"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>Meliodas Sync</title>
+    <link rel="stylesheet" href="chrome://global/skin/in-content/common.css" />
+    <link rel="stylesheet" href="chrome://browser/content/meliodassync/aboutMeliodasSync.css" />
+    <script type="module" src="chrome://browser/content/meliodassync/aboutMeliodasSync.mjs"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Meliodas Sync</h1>
+      <p id="status-line">Loading</p>
+
+      <section id="account-section">
+        <h2>Account</h2>
+        <p id="account-line"></p>
+        <button id="sign-in-button" class="primary" hidden>Sign in</button>
+        <button id="sign-out-button" hidden>Sign out</button>
+      </section>
+
+      <section id="key-section" hidden>
+        <h2>Encryption key</h2>
+        <p id="key-line"></p>
+        <button id="create-key-button" class="primary" hidden>Create recovery key</button>
+        <form id="restore-key-form" hidden>
+          <input id="recovery-key-input" type="text" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-..." />
+          <button type="submit" class="primary">Unlock sync</button>
+        </form>
+      </section>
+
+      <section id="recovery-section" hidden>
+        <h2>Save your recovery key</h2>
+        <p>You need this key to unlock sync on every new device. It is shown once.</p>
+        <p id="recovery-key-output" class="recovery-key"></p>
+      </section>
+
+      <section id="sync-section" hidden>
+        <h2>Sync</h2>
+        <p id="last-sync-line"></p>
+        <ul id="error-list"></ul>
+        <button id="sync-now-button" class="primary">Sync now</button>
+        <label>
+          Device name
+          <input id="device-name-input" type="text" />
+        </label>
+      </section>
+
+      <section id="devices-section" hidden>
+        <h2>Devices</h2>
+        <ul id="device-list"></ul>
+      </section>
+
+      <section id="tabs-section" hidden>
+        <h2>Tabs on other devices</h2>
+        <div id="remote-tabs"></div>
+      </section>
+    </main>
+  </body>
+</html>

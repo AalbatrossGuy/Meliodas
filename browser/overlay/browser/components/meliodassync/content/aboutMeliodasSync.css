@@ -1,0 +1,54 @@
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+section {
+  margin-block: 28px;
+  padding-block-start: 12px;
+  border-top: 1px solid var(--in-content-border-color);
+}
+
+ul {
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+li {
+  padding-block: 6px;
+}
+
+.recovery-key {
+  font-family: monospace;
+  font-size: 1.15em;
+  padding: 12px;
+  border: 1px solid var(--in-content-border-color);
+  border-radius: 8px;
+  user-select: all;
+}
+
+#recovery-key-input {
+  width: 100%;
+  font-family: monospace;
+}
+
+#error-list li {
+  color: var(--text-color-error);
+}
+
+.remote-tab {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+}
+
+.remote-tab img {
+  width: 16px;
+  height: 16px;
+}
+
+.muted {
+  opacity: 0.7;
+}
