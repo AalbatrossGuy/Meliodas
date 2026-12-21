@@ -1,0 +1,74 @@
+--- a/browser/base/content/aboutDialog.js	2026-12-21 22:03:47
++++ b/browser/base/content/aboutDialog.js	2026-12-21 22:03:47
+@@ -75,7 +75,6 @@
+     versionAttributes.isodate = `${year}-${month}-${day}`;
+ 
+     document.getElementById("experimental").hidden = false;
+-    document.getElementById("communityDesc").hidden = true;
+   }
+ 
+   // Use Fluent arguments for append version and the architecture of the build
+@@ -117,52 +116,6 @@
+     }
+   }
+ 
+-  // contributeDescReferrals contains the Share Firefox link, so we
+-  // toggle which description based on the referrals config flag
+-  let referralsEnabled = Services.prefs.getBoolPref(
+-    "browser.referrals.enabled",
+-    false
+-  );
+-  document.getElementById("contributeDesc").hidden = referralsEnabled;
+-  let contributeDescReferrals = document.getElementById(
+-    "contributeDescReferrals"
+-  );
+-  contributeDescReferrals.hidden = !referralsEnabled;
+-
+-  // An element named directly by aria-describedby is still read out while it
+-  // is hidden, so the list has to name whichever blurb is shown. Rewrite
+-  // either id to the shown one so this holds whatever state we started from.
+-  let shownContributeDescId = referralsEnabled
+-    ? "contributeDescReferrals"
+-    : "contributeDesc";
+-  let describedBy = document.documentElement
+-    .getAttribute("aria-describedby")
+-    .split(" ")
+-    .map(id =>
+-      id == "contributeDesc" || id == "contributeDescReferrals"
+-        ? shownContributeDescId
+-        : id
+-    );
+-  document.documentElement.setAttribute(
+-    "aria-describedby",
+-    [...new Set(describedBy)].join(" ")
+-  );
+-
+-  if (referralsEnabled) {
+-    contributeDescReferrals.addEventListener(
+-      "click",
+-      event => {
+-        if (
+-          event.target.closest('[data-l10n-name="helpus-shareFirefoxLink"]')
+-        ) {
+-          event.preventDefault();
+-          lazy.Referrals.openReferralsTab(window, "about_dialog");
+-        }
+-      },
+-      true
+-    );
+-  }
+-
+   if (AppConstants.IS_ESR) {
+     document.getElementById("release").hidden = false;
+   }
+--- a/browser/base/content/aboutDialog.xhtml	2026-12-21 22:03:47
++++ b/browser/base/content/aboutDialog.xhtml	2026-12-21 22:03:47
+@@ -14,7 +14,7 @@
+         data-l10n-id="aboutDialog-title"
+ #endif
+         role="dialog"
+-        aria-describedby="version distribution distributionId communityDesc contributeDesc trademark"
++        aria-describedby="version distribution distributionId trademark"
+         >
+ #ifdef XP_MACOSX
+ #include macWindow.inc.xhtml

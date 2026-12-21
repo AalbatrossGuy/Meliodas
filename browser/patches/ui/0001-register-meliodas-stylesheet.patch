@@ -1,0 +1,20 @@
+--- a/browser/themes/shared/jar.inc.mn	2026-12-21 20:23:46
++++ b/browser/themes/shared/jar.inc.mn	2026-12-21 20:23:46
+@@ -22,6 +22,7 @@
+   skin/classic/browser/browser-shared.css                      (../shared/browser-shared.css)
+   skin/classic/browser/formautofill-notification.css           (../shared/formautofill-notification.css)
+   skin/classic/browser/identity-credential-notification.css    (../shared/identity-credential-notification.css)
++  skin/classic/browser/meliodas.css                            (../shared/meliodas.css)
+   skin/classic/browser/menupanel.css                           (../shared/menupanel.css)
+   skin/classic/browser/notification-icons.css                  (../shared/notification-icons.css)
+   skin/classic/browser/pageInfo.css                            (../shared/pageInfo.css)
+--- a/browser/base/content/browser.xhtml	2026-12-21 20:23:46
++++ b/browser/base/content/browser.xhtml	2026-12-21 20:23:46
+@@ -40,6 +40,7 @@
+     href="chrome://browser/content/usercontext/usercontext.css"
+   />
+   <link rel="stylesheet" href="chrome://browser/skin/" />
++  <link rel="stylesheet" href="chrome://browser/skin/meliodas.css" />
+ 
+   <link rel="stylesheet" href="chrome://browser/skin/controlcenter/panel.css" />
+   <link

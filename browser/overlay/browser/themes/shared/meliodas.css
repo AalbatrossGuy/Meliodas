@@ -1,0 +1,15 @@
+#firefox-view-button {
+  display: none !important;
+}
+
+:root {
+  --tab-border-radius: 8px;
+}
+
+#nav-bar {
+  border-top: none !important;
+}
+
+#urlbar {
+  --urlbar-background-border-radius: 8px;
+}
