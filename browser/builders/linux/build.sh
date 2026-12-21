@@ -15,7 +15,7 @@ docker run -d --name meliodas-linux-build \
     --memory 14g \
     --memory-swap 14g \
     --oom-score-adj 1000 \
-    -v "$repo_dir:/meliodas" \
+    -v "$repo_dir/browser:/meliodas/browser" \
     -v meliodas-mozbuild:/mozbuild \
     meliodas-linux-builder \
     sh -c "python3 browser/scripts/fetch_source.py \

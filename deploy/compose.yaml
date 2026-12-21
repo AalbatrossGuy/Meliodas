@@ -39,7 +39,7 @@ services:
       OAUTH2_PROXY_COOKIE_SECURE: "true"
       OAUTH2_PROXY_COOKIE_SAMESITE: lax
       OAUTH2_PROXY_COOKIE_EXPIRE: 12h
-      OAUTH2_PROXY_COOKIE_REFRESH: 5m
+      OAUTH2_PROXY_COOKIE_REFRESH: 4m
       OAUTH2_PROXY_REVERSE_PROXY: "true"
       OAUTH2_PROXY_TRUSTED_PROXY_IPS: 10.0.0.0/8,172.16.0.0/12,127.0.0.1/32
       OAUTH2_PROXY_CODE_CHALLENGE_METHOD: S256
@@ -76,11 +76,14 @@ services:
   sync-server:
     build:
       context: ../server
+    init: true
     environment:
       DATABASE_URL: postgres://meliodas_sync:${SYNC_DATABASE_PASSWORD}@sync-database/meliodas_sync
       KEYCLOAK_ISSUER_URL: ${KEYCLOAK_ISSUER_URL}
       SYNC_CLIENT_ID: ${SYNC_CLIENT_ID}
       RUST_LOG: info
+    volumes:
+      - ./updates:/srv/updates:ro
     ports:
       - 127.0.0.1:${SYNC_SERVER_PORT}:8080
     networks:
