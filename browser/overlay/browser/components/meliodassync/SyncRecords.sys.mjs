@@ -11,13 +11,18 @@ export class SyncedCollection {
     return new SyncedCollection(name, await CollectionCipher.create(rootKey, name));
   }
 
-  async pull(since) {
-    const { records, cursor } = await SyncClient.fetchChanges(this.name, since);
+  async pull(since, { excludeOwn = false } = {}) {
+    const { records, cursor } = await SyncClient.fetchChanges(
+      this.name,
+      since,
+      excludeOwn
+    );
     const decrypted = [];
     for (const record of records) {
       decrypted.push({
         id: record.id,
-        data: await this.cipher.open(record.id, record.payload),
+        cursor: record.cursor,
+        fields: await this.cipher.open(record.id, record.payload),
       });
     }
     return { records: decrypted, cursor };
@@ -25,13 +30,15 @@ export class SyncedCollection {
 
   async push(entries) {
     const sealed = [];
-    for (const { id, data } of entries) {
+    for (const { id, fields } of entries) {
       sealed.push({
         id,
-        payload: await this.cipher.seal(id, data),
-        deleted: Boolean(data.deleted),
+        payload: await this.cipher.seal(id, fields),
+        deleted: Boolean(fields.deleted),
       });
     }
-    await SyncClient.upload(this.name, sealed);
+    if (sealed.length) {
+      await SyncClient.upload(this.name, sealed);
+    }
   }
 }

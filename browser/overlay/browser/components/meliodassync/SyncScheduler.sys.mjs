@@ -27,7 +27,8 @@ const SYNC_PAGE = "about:meliodas-sync";
 const WIDGET_ID = "meliodas-sync-button";
 
 function createToolbarButton() {
-  if (lazy.CustomizableUI.getWidget(WIDGET_ID)?.provider) {
+  const existing = lazy.CustomizableUI.getWidget(WIDGET_ID);
+  if (existing?.provider === lazy.CustomizableUI.PROVIDER_API) {
     return;
   }
   lazy.CustomizableUI.createWidget({
@@ -44,6 +45,7 @@ function createToolbarButton() {
 export const SyncScheduler = {
   status: { state: "idle", lastSyncAt: 0, errors: [] },
   running: false,
+  rerunRequested: false,
   intervalTimer: null,
   pendingTimer: null,
   pushSocket: null,
@@ -104,31 +106,52 @@ export const SyncScheduler = {
 
   async syncNow() {
     if (this.running) {
+      this.rerunRequested = true;
       return;
     }
+    this.running = true;
+    try {
+      await this.syncOnce();
+    } finally {
+      this.running = false;
+      if (this.rerunRequested) {
+        this.rerunRequested = false;
+        this.syncSoon(PUSH_SYNC_DELAY_MS);
+      }
+    }
+  },
+
+  async syncOnce() {
     const readiness = await this.readiness();
     if (readiness !== "ready") {
       this.setStatus({ state: readiness });
       return;
     }
-    this.running = true;
     this.setStatus({ state: "syncing" });
     try {
       await SyncClient.registerDevice();
       const errors = await this.runEngines(await SyncKeys.rootKey());
       this.setStatus({ state: "idle", lastSyncAt: Date.now(), errors });
-      if (this.pushSocket.stopped) {
+      if (this.pushSocket?.stopped) {
         await this.pushSocket.start();
       }
     } catch (error) {
       this.setStatus({ state: "error", errors: [error.message] });
-    } finally {
-      this.running = false;
     }
+  },
+
+  async retractDevice() {
+    await TabsEngine.retract(await SyncKeys.rootKey());
+    await SyncClient.removeDevice(SyncSettings.deviceId);
   },
 
   async signOut() {
     this.pushSocket?.stop();
+    if ((await this.readiness()) === "ready") {
+      await this.retractDevice().catch(error =>
+        console.warn("Meliodas sync: could not retract this device", error)
+      );
+    }
     await SyncAuth.signOut();
     SyncSettings.resetSyncState();
     this.setStatus({ state: "signed-out", lastSyncAt: 0, errors: [] });

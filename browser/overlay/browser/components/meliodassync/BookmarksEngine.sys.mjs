@@ -47,23 +47,23 @@ async function currentSyncId(meta) {
   const { records } = await meta.pull(0);
   const remote = records.find(record => record.id === COLLECTION);
   if (remote) {
-    await lazy.PlacesSyncUtils.bookmarks.ensureCurrentSyncId(remote.data.syncId);
-    return remote.data.syncId;
+    await lazy.PlacesSyncUtils.bookmarks.ensureCurrentSyncId(remote.fields.syncId);
+    return remote.fields.syncId;
   }
-  await lazy.PlacesBackups.create(null, true);
   const syncId = await lazy.PlacesSyncUtils.bookmarks.resetSyncId();
-  await meta.push([{ id: COLLECTION, data: { syncId } }]);
+  await meta.push([{ id: COLLECTION, fields: { syncId } }]);
   SyncSettings.setCursor(COLLECTION, 0);
   return syncId;
 }
 
 async function applyIncoming(mirror, collection) {
   const { records, cursor } = await collection.pull(
-    SyncSettings.cursor(COLLECTION)
+    SyncSettings.cursor(COLLECTION),
+    { excludeOwn: true }
   );
   const incoming = records
-    .map(({ data }) => {
-      const { uploadedAt, ...cleartext } = data;
+    .map(({ fields }) => {
+      const { uploadedAt, ...cleartext } = fields;
       return mirrorRecord(cleartext, uploadedAt);
     })
     .filter(record => isSyncable(record.cleartext));
@@ -79,7 +79,7 @@ async function uploadOutgoing(mirror, collection, nowSeconds) {
   await collection.push(
     outgoing.map(([id, change]) => ({
       id,
-      data: { ...change.cleartext, uploadedAt: nowSeconds },
+      fields: { ...change.cleartext, uploadedAt: nowSeconds },
     }))
   );
   for (const [, change] of outgoing) {
@@ -98,6 +98,9 @@ export const BookmarksEngine = {
   async sync(rootKey) {
     const meta = await SyncedCollection.open(rootKey, "meta");
     const collection = await SyncedCollection.open(rootKey, COLLECTION);
+    if (SyncSettings.cursor(COLLECTION) === 0) {
+      await lazy.PlacesBackups.create(null, true);
+    }
     const syncId = await currentSyncId(meta);
     const mirror = await openMirror();
     try {

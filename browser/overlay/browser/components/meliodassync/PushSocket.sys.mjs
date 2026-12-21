@@ -53,12 +53,14 @@ export class PushSocket {
   listener(token) {
     return {
       onStart: () => {
-        this.reconnectDelay = 1000;
         this.channel.sendMsg(JSON.stringify({ token }));
       },
       onMessageAvailable: (context, text) => {
+        this.reconnectDelay = 1000;
         const change = JSON.parse(text);
-        this.onChange(change.collection);
+        if (change.device !== SyncSettings.deviceId) {
+          this.onChange(change.collection);
+        }
       },
       onBinaryMessageAvailable() {},
       onAcknowledge() {},

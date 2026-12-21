@@ -10,6 +10,8 @@ function secretDecoderRing() {
   );
 }
 
+let pendingWrite = Promise.resolve();
+
 export const SecretStore = {
   async read() {
     if (!(await IOUtils.exists(secretsPath()))) {
@@ -36,11 +38,23 @@ export const SecretStore = {
     });
   },
 
-  async update(changes) {
-    await this.write({ ...(await this.read()), ...changes });
+  update(changes) {
+    const applyChanges = async () => {
+      const secrets = { ...(await this.read()), ...changes };
+      for (const [name, value] of Object.entries(secrets)) {
+        if (value === undefined) {
+          delete secrets[name];
+        }
+      }
+      await this.write(secrets);
+    };
+    pendingWrite = pendingWrite.then(applyChanges, applyChanges);
+    return pendingWrite;
   },
 
-  async clear() {
-    await IOUtils.remove(secretsPath(), { ignoreAbsent: true });
+  clear() {
+    const removeFile = () => IOUtils.remove(secretsPath(), { ignoreAbsent: true });
+    pendingWrite = pendingWrite.then(removeFile, removeFile);
+    return pendingWrite;
   },
 };

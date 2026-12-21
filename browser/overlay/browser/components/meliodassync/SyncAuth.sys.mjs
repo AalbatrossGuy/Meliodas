@@ -5,8 +5,15 @@ import {
   toBase64Url,
 } from "moz-src:///browser/components/meliodassync/SyncCrypto.sys.mjs";
 
+const lazy = {};
+ChromeUtils.defineESModuleGetters(lazy, {
+  clearTimeout: "resource://gre/modules/Timer.sys.mjs",
+  setTimeout: "resource://gre/modules/Timer.sys.mjs",
+});
+
 const REDIRECT_URI = "http://127.0.0.1/meliodas-sync/callback";
 const TOKEN_EXPIRY_MARGIN_MS = 30000;
+const SIGN_IN_TIMEOUT_MS = 10 * 60 * 1000;
 const REQUEST_OBSERVER_TOPIC = "http-on-modify-request";
 
 function openidEndpoint(name) {
@@ -21,38 +28,58 @@ async function codeChallenge(verifier) {
   return toBase64Url(new Uint8Array(digest));
 }
 
+function isCallbackNavigation(channel, browser) {
+  return (
+    channel.URI.spec.startsWith(REDIRECT_URI) &&
+    channel.loadInfo.externalContentPolicyType ===
+      Ci.nsIContentPolicy.TYPE_DOCUMENT &&
+    ChannelWrapper.get(channel).browserElement === browser
+  );
+}
+
 function captureRedirect(win, authorizationUrl) {
   const tab = win.gBrowser.addTrustedTab(authorizationUrl);
   win.gBrowser.selectedTab = tab;
   return new Promise((resolve, reject) => {
+    let timeoutTimer = null;
+    const finish = (outcome, value) => {
+      Services.obs.removeObserver(observer, REQUEST_OBSERVER_TOPIC);
+      tab.removeEventListener("TabClose", onCancel);
+      win.removeEventListener("unload", onCancel);
+      lazy.clearTimeout(timeoutTimer);
+      outcome(value);
+    };
     const observer = {
       observe(channel) {
         channel.QueryInterface(Ci.nsIHttpChannel);
-        if (!channel.URI.spec.startsWith(REDIRECT_URI)) {
-          return;
-        }
-        if (ChannelWrapper.get(channel).browserElement !== tab.linkedBrowser) {
+        if (!isCallbackNavigation(channel, tab.linkedBrowser)) {
           return;
         }
         channel.cancel(Cr.NS_BINDING_ABORTED);
-        Services.obs.removeObserver(observer, REQUEST_OBSERVER_TOPIC);
-        tab.removeEventListener("TabClose", onClose);
+        finish(resolve, new URL(channel.URI.spec));
         win.gBrowser.removeTab(tab);
-        resolve(new URL(channel.URI.spec));
       },
     };
-    const onClose = () => {
-      Services.obs.removeObserver(observer, REQUEST_OBSERVER_TOPIC);
-      reject(new Error("sign-in-cancelled"));
-    };
+    const onCancel = () => finish(reject, new Error("sign-in-cancelled"));
     Services.obs.addObserver(observer, REQUEST_OBSERVER_TOPIC);
-    tab.addEventListener("TabClose", onClose, { once: true });
+    tab.addEventListener("TabClose", onCancel, { once: true });
+    win.addEventListener("unload", onCancel, { once: true });
+    timeoutTimer = lazy.setTimeout(onCancel, SIGN_IN_TIMEOUT_MS);
+  });
+}
+
+async function postForm(endpointName, form) {
+  return fetch(openidEndpoint(endpointName), {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: SyncSettings.clientId, ...form }),
   });
 }
 
 export const SyncAuth = {
   accessToken: null,
   accessExpiresAt: 0,
+  pendingRefresh: null,
 
   async signIn(win) {
     const verifier = toBase64Url(randomBytes(32));
@@ -84,11 +111,12 @@ export const SyncAuth = {
   },
 
   async requestTokens(form) {
-    const response = await fetch(openidEndpoint("token"), {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ client_id: SyncSettings.clientId, ...form }),
-    });
+    const response = await postForm("token", form);
+    if (response.status === 400 && form.grant_type === "refresh_token") {
+      this.accessToken = null;
+      await SecretStore.update({ refreshToken: undefined });
+      throw new Error("signed-out");
+    }
     if (!response.ok) {
       this.accessToken = null;
       throw new Error(`token-request-failed-${response.status}`);
@@ -102,10 +130,7 @@ export const SyncAuth = {
     }
   },
 
-  async validAccessToken() {
-    if (this.accessToken && Date.now() < this.accessExpiresAt) {
-      return this.accessToken;
-    }
+  async refreshAccessToken() {
     const { refreshToken } = await SecretStore.read();
     if (!refreshToken) {
       throw new Error("signed-out");
@@ -114,6 +139,16 @@ export const SyncAuth = {
       grant_type: "refresh_token",
       refresh_token: refreshToken,
     });
+  },
+
+  async validAccessToken() {
+    if (this.accessToken && Date.now() < this.accessExpiresAt) {
+      return this.accessToken;
+    }
+    this.pendingRefresh ??= this.refreshAccessToken().finally(() => {
+      this.pendingRefresh = null;
+    });
+    await this.pendingRefresh;
     return this.accessToken;
   },
 
@@ -127,6 +162,13 @@ export const SyncAuth = {
   },
 
   async signOut() {
+    const { refreshToken } = await SecretStore.read();
+    if (refreshToken) {
+      await postForm("revoke", {
+        token: refreshToken,
+        token_type_hint: "refresh_token",
+      }).catch(() => null);
+    }
     this.accessToken = null;
     await SecretStore.clear();
   },

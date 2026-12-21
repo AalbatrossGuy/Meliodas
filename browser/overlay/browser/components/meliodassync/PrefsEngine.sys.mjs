@@ -4,13 +4,12 @@ import { SyncedCollection } from "moz-src:///browser/components/meliodassync/Syn
 const COLLECTION = "prefs";
 const RECORD_ID = "prefs";
 const SNAPSHOT_SETTING = "prefsSnapshot";
-const APPLIED_SETTING = "prefsAppliedAt";
+const APPLIED_SETTING = "prefsAppliedCursor";
 const UNSAFE_VALUE = /^(moz-extension|blob|data|file):/i;
 const SYNCED_PREFS = [
   "browser.uidensity",
   "browser.toolbars.bookmarks.visibility",
   "browser.startup.page",
-  "browser.tabs.closeWindowWithLastTab",
   "browser.urlbar.suggest.history",
   "browser.urlbar.suggest.bookmark",
   "browser.urlbar.suggest.openpage",
@@ -58,35 +57,54 @@ function localValues() {
   return Object.fromEntries(SYNCED_PREFS.map(name => [name, readPref(name)]));
 }
 
+function mergedValues(local, remote, snapshot) {
+  return Object.fromEntries(
+    SYNCED_PREFS.map(name => {
+      const localUnchanged = !snapshot || local[name] === snapshot[name];
+      return [name, localUnchanged ? (remote[name] ?? null) : local[name]];
+    })
+  );
+}
+
+function sameValues(first, second) {
+  return JSON.stringify(first) === JSON.stringify(second);
+}
+
+async function publish(collection, values) {
+  await collection.push([{ id: RECORD_ID, fields: { values } }]);
+  SyncSettings.storeJson(SNAPSHOT_SETTING, values);
+}
+
 export const PrefsEngine = {
   name: COLLECTION,
 
   async sync(rootKey) {
     const collection = await SyncedCollection.open(rootKey, COLLECTION);
     const { records } = await collection.pull(0);
-    const remote = records.find(({ id }) => id === RECORD_ID)?.data;
+    const remote = records.find(({ id }) => id === RECORD_ID);
     const local = localValues();
     const snapshot = SyncSettings.storedJson(SNAPSHOT_SETTING, null);
-    const localChanged = JSON.stringify(local) !== JSON.stringify(snapshot);
-    const appliedAt = SyncSettings.storedJson(APPLIED_SETTING, 0);
-    const firstSync = snapshot === null;
-    const remoteNewer = remote && remote.uploadedAt > appliedAt;
-    if (remoteNewer && (firstSync || !localChanged)) {
-      for (const name of SYNCED_PREFS) {
-        writePref(name, remote.values[name] ?? null);
+    const appliedCursor = SyncSettings.storedJson(APPLIED_SETTING, 0);
+    if (!remote) {
+      await publish(collection, local);
+      return;
+    }
+    if (remote.cursor <= appliedCursor) {
+      if (!sameValues(local, snapshot)) {
+        await publish(collection, local);
       }
-      SyncSettings.storeJson(APPLIED_SETTING, remote.uploadedAt);
-      SyncSettings.storeJson(SNAPSHOT_SETTING, localValues());
       return;
     }
-    if (!localChanged && remote) {
-      return;
+    const merged = mergedValues(local, remote.fields.values, snapshot);
+    for (const name of SYNCED_PREFS) {
+      if (merged[name] !== local[name]) {
+        writePref(name, merged[name]);
+      }
     }
-    const uploadedAt = Date.now();
-    await collection.push([
-      { id: RECORD_ID, data: { values: local, uploadedAt } },
-    ]);
-    SyncSettings.storeJson(APPLIED_SETTING, uploadedAt);
-    SyncSettings.storeJson(SNAPSHOT_SETTING, local);
+    SyncSettings.storeJson(APPLIED_SETTING, remote.cursor);
+    SyncSettings.storeJson(SNAPSHOT_SETTING, localValues());
+    if (!sameValues(merged, remote.fields.values)) {
+      await publish(collection, localValues());
+    }
   },
 };

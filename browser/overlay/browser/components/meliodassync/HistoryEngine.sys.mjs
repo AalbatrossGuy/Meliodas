@@ -9,28 +9,42 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 const COLLECTION = "history";
 const FIRST_SYNC_DAYS = 30;
-const FIRST_SYNC_LIMIT = 5000;
+const URL_SCAN_LIMIT = 5000;
+const LAST_UPLOAD_SETTING = "historyLastUploadAt";
 const OBSERVED_EVENTS = ["page-visited", "page-removed"];
+const SYNCABLE_URL = /^https?:/i;
 
 const changedGuids = new Set();
 const incomingGuids = new Set();
+let sessionScanDone = false;
+
+function isExpiry(event) {
+  return (
+    event.type === "page-removed" &&
+    event.reason === PlacesVisitRemoved.REASON_EXPIRED
+  );
+}
 
 function onPlacesEvents(events) {
   for (const event of events) {
-    const ownChange = incomingGuids.has(event.pageGuid);
-    if (!ownChange && !event.hidden && event.pageGuid) {
+    const ignored =
+      !event.pageGuid ||
+      event.hidden ||
+      incomingGuids.has(event.pageGuid) ||
+      isExpiry(event) ||
+      !SYNCABLE_URL.test(event.url);
+    if (!ignored) {
       changedGuids.add(event.pageGuid);
     }
   }
 }
 
-async function collectFirstSyncGuids() {
-  const since = new Date(Date.now() - FIRST_SYNC_DAYS * 24 * 60 * 60 * 1000);
+async function scanVisitsSince(since) {
   const urls = await lazy.PlacesSyncUtils.history.getAllURLs({
     since,
-    limit: FIRST_SYNC_LIMIT,
+    limit: URL_SCAN_LIMIT,
   });
-  for (const url of urls) {
+  for (const url of urls.filter(candidate => SYNCABLE_URL.test(candidate))) {
     const guid = await lazy.PlacesSyncUtils.history.fetchGuidForURL(url);
     if (guid) {
       changedGuids.add(guid);
@@ -38,20 +52,26 @@ async function collectFirstSyncGuids() {
   }
 }
 
+function scanStartDate() {
+  const lastUpload = SyncSettings.storedJson(LAST_UPLOAD_SETTING, 0);
+  const firstSyncStart = Date.now() - FIRST_SYNC_DAYS * 24 * 60 * 60 * 1000;
+  return new Date(Math.max(lastUpload, firstSyncStart));
+}
+
 function visitKey(visit) {
   return `${visit.date}:${visit.type}`;
 }
 
-async function toPageInfo(data) {
+async function toPageInfo(fields) {
   const knownTransitions = new Set(
     Object.values(lazy.PlacesUtils.history.TRANSITIONS)
   );
   const existing = new Set(
-    (await lazy.PlacesSyncUtils.history.fetchVisitsForURL(data.histUri)).map(
+    (await lazy.PlacesSyncUtils.history.fetchVisitsForURL(fields.histUri)).map(
       visitKey
     )
   );
-  const visits = data.visits
+  const visits = fields.visits
     .filter(visit => knownTransitions.has(visit.type))
     .filter(visit => !existing.has(visitKey(visit)))
     .map(visit => ({
@@ -63,36 +83,50 @@ async function toPageInfo(data) {
   if (!visits.length) {
     return null;
   }
-  return { guid: data.id, url: data.histUri, title: data.title, visits };
+  return { guid: fields.id, url: fields.histUri, title: fields.title, visits };
+}
+
+async function applyRecord({ id, fields }) {
+  incomingGuids.add(id);
+  if (fields.deleted) {
+    await lazy.PlacesUtils.history.remove(id);
+    return;
+  }
+  if (!SYNCABLE_URL.test(fields.histUri ?? "")) {
+    return;
+  }
+  const pageInfo = await toPageInfo(fields);
+  if (pageInfo) {
+    await lazy.PlacesUtils.history.insertMany([pageInfo]);
+  }
 }
 
 async function applyIncoming(records) {
-  const pageInfos = [];
-  for (const { id, data } of records) {
-    incomingGuids.add(id);
-    if (data.deleted) {
-      await lazy.PlacesUtils.history.remove(id).catch(() => {});
-      continue;
+  for (const record of records) {
+    try {
+      await applyRecord(record);
+    } catch (error) {
+      console.warn("Meliodas sync: skipped a history record", error);
     }
-    const pageInfo = await toPageInfo(data);
-    if (pageInfo) {
-      pageInfos.push(pageInfo);
-    }
-  }
-  if (pageInfos.length) {
-    await lazy.PlacesUtils.history.insertMany(pageInfos).catch(() => {});
   }
 }
 
 async function outgoingEntry(guid) {
   const info = await lazy.PlacesSyncUtils.history.fetchURLInfoForGuid(guid);
   if (!info) {
-    return { id: guid, data: { id: guid, deleted: true } };
+    return { id: guid, fields: { id: guid, deleted: true } };
   }
+  const currentGuid =
+    (await lazy.PlacesSyncUtils.history.fetchGuidForURL(info.url)) ?? guid;
   const visits = await lazy.PlacesSyncUtils.history.fetchVisitsForURL(info.url);
   return {
-    id: guid,
-    data: { id: guid, histUri: info.url, title: info.title || "", visits },
+    id: currentGuid,
+    fields: {
+      id: currentGuid,
+      histUri: info.url,
+      title: info.title || "",
+      visits,
+    },
   };
 }
 
@@ -109,19 +143,26 @@ export const HistoryEngine = {
 
   async sync(rootKey) {
     const collection = await SyncedCollection.open(rootKey, COLLECTION);
-    const since = SyncSettings.cursor(COLLECTION);
-    if (since === 0) {
-      await collectFirstSyncGuids();
+    if (!sessionScanDone) {
+      await scanVisitsSince(scanStartDate());
+      sessionScanDone = true;
     }
-    const { records, cursor } = await collection.pull(since);
+    const { records, cursor } = await collection.pull(
+      SyncSettings.cursor(COLLECTION),
+      { excludeOwn: true }
+    );
     await applyIncoming(records);
     const guids = [...changedGuids];
-    changedGuids.clear();
     const entries = [];
     for (const guid of guids) {
       entries.push(await outgoingEntry(guid));
     }
+    const uploadStartedAt = Date.now();
     await collection.push(entries);
+    for (const guid of guids) {
+      changedGuids.delete(guid);
+    }
+    SyncSettings.storeJson(LAST_UPLOAD_SETTING, uploadStartedAt);
     SyncSettings.setCursor(COLLECTION, cursor);
     incomingGuids.clear();
   },

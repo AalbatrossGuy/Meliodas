@@ -47,7 +47,11 @@ export function encodeRecoveryKey(bytes) {
 }
 
 export function decodeRecoveryKey(text, byteLength) {
-  const characters = text.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const characters = text
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .replace(/O/g, "0")
+    .replace(/[IL]/g, "1");
   const bytes = [];
   let bitBuffer = 0;
   let bitCount = 0;

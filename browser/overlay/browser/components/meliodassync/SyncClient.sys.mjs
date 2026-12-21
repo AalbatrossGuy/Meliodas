@@ -34,13 +34,16 @@ async function send(path, { method = "GET", body } = {}) {
 }
 
 export const SyncClient = {
-  async fetchChanges(collection, since) {
+  async fetchChanges(collection, since, excludeOwn) {
     const records = [];
     let cursor = since;
     let more = true;
+    const exclusion = excludeOwn
+      ? `&exclude_device=${encodeURIComponent(SyncSettings.deviceId)}`
+      : "";
     while (more) {
       const page = await send(
-        `/v1/collections/${collection}/records?since=${cursor}`
+        `/v1/collections/${collection}/records?since=${cursor}${exclusion}`
       );
       records.push(...page.records);
       cursor = page.cursor;
@@ -51,7 +54,8 @@ export const SyncClient = {
 
   async upload(collection, records) {
     for (let start = 0; start < records.length; start += UPLOAD_BATCH_SIZE) {
-      await send(`/v1/collections/${collection}/records`, {
+      const device = encodeURIComponent(SyncSettings.deviceId);
+      await send(`/v1/collections/${collection}/records?device=${device}`, {
         method: "POST",
         body: { records: records.slice(start, start + UPLOAD_BATCH_SIZE) },
       });

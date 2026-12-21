@@ -55,14 +55,17 @@ function renderRemoteTabs() {
 }
 
 function remoteTabItem(tab) {
-  const item = listItem("", "remote-tab");
+  const item = listItem("");
+  const button = document.createElement("button");
+  button.className = "remote-tab";
   const icon = document.createElement("img");
-  icon.src = tab.icon || "chrome://global/skin/icons/defaultFavicon.svg";
+  icon.src = `page-icon:${tab.url}`;
   icon.alt = "";
   const title = document.createElement("span");
   title.textContent = tab.title || tab.url;
-  item.replaceChildren(icon, title);
-  item.addEventListener("click", () => TabsEngine.openRemoteTab(tab.url));
+  button.replaceChildren(icon, title);
+  button.addEventListener("click", () => TabsEngine.openRemoteTab(tab.url));
+  item.replaceChildren(button);
   return item;
 }
 
@@ -96,11 +99,21 @@ async function render() {
   setHidden("sign-out-button", !signedIn);
   setHidden("key-section", !signedIn || hasKey);
   setHidden("sync-section", !hasKey);
+  if (!hasKey) {
+    setHidden("devices-section", true);
+    setHidden("tabs-section", true);
+  }
+  if (!signedIn) {
+    setHidden("recovery-section", true);
+  }
   if (signedIn && !hasKey) {
     await renderKeySection();
   }
   if (hasKey) {
-    element("device-name-input").value = SyncSettings.deviceName;
+    const nameInput = element("device-name-input");
+    if (document.activeElement !== nameInput) {
+      nameInput.value = SyncSettings.deviceName;
+    }
     renderRemoteTabs();
     await renderDevices();
   }
@@ -140,12 +153,24 @@ function bindActions() {
   element("sync-now-button").addEventListener("click", () =>
     runAction(() => SyncScheduler.syncNow())
   );
+  element("rotate-key-button").addEventListener("click", () =>
+    runAction(async () => {
+      element("recovery-key-output").textContent =
+        await SyncKeys.rotateRecoveryKey();
+      setHidden("recovery-section", false);
+    })
+  );
   element("device-name-input").addEventListener("change", event => {
     SyncSettings.deviceName = event.target.value.trim() || SyncSettings.deviceName;
   });
 }
 
-const statusObserver = { observe: () => render() };
+let renderTimer = null;
+const scheduleRender = () => {
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(render, 250);
+};
+const statusObserver = { observe: scheduleRender };
 Services.obs.addObserver(statusObserver, STATUS_TOPIC);
 window.addEventListener("unload", () =>
   Services.obs.removeObserver(statusObserver, STATUS_TOPIC)
