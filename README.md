@@ -41,7 +41,7 @@ python3 browser/scripts/build.py --profile dev
 
 A first build needs about 40 GB of disk. Put a Google Safe Browsing API key in `browser/keys/safebrowsing.key` (gitignored, mode 600) before building; configure stops if it is missing.
 
-Linux builds run in a capped container on the server (10 CPUs, 14 GB memory, 2 compile jobs, dev profile only). The key file must exist on the build server too:
+Linux builds run in a capped container on the server (10 CPUs, 14 GB memory, 10 compile jobs, fewer if memory runs out, dev profile only). The key file must exist on the build server too:
 
 ```sh
 sh browser/builders/linux/build.sh dev

@@ -18,7 +18,4 @@ docker run -d --name meliodas-linux-build \
     -v "$repo_dir/browser:/meliodas/browser" \
     -v meliodas-mozbuild:/mozbuild \
     meliodas-linux-builder \
-    sh -c "python3 browser/scripts/fetch_source.py \
-        && python3 browser/scripts/apply_patches.py \
-        && python3 browser/scripts/build.py --platform linux \
-            --profile $profile --allow-system-bootstrap"
+    sh browser/builders/linux/build_in_container.sh "$profile"
