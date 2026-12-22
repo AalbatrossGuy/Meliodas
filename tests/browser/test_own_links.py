@@ -39,8 +39,9 @@ def test_settings_do_not_link_to_firefox(
 ) -> None:
     browser.run("openPreferences(arguments[0])", pane)
     browser.wait_until(
-        """return gBrowser.contentDocument.readyState === "complete"
-          && gBrowser.contentDocument.querySelector("setting-group");"""
+        """const page = gBrowser.contentDocument;
+        return page?.readyState === "complete"
+          && page.querySelector("setting-group");"""
     )
     assert browser.run(SHOWN_OUTSIDE_LINKS) == []
 

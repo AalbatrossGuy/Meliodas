@@ -131,7 +131,7 @@ These drive a built Meliodas. They use the Mac dev build in `browser/dist` unles
 ```sh
 python3 -m venv tests/.venv
 tests/.venv/bin/pip install -r tests/requirements.txt
-tests/.venv/bin/python -m pytest tests/browser -n 4
+tests/.venv/bin/python -m pytest tests/browser -n 4 --dist loadfile
 ```
 
 ### What GitHub runs

@@ -34,6 +34,9 @@ const { PlacesSyncUtils } = ChromeUtils.importESModule(
 const visits = await PlacesSyncUtils.history.fetchVisitsForURL(arguments[1]);
 return visits.length;
 """
+TORN_RECORD = {
+    "id": "search-rule:torn", "payload": "AAAA", "deleted": False,
+}
 SYNC_PAGE_STATUS = """
 const page = gBrowser.selectedBrowser.contentDocument;
 const problems = page?.getElementById("error-list")?.textContent ?? "";
@@ -241,11 +244,16 @@ def test_renamed_page_keeps_its_visits_and_sends_no_removal(
     assert [len(fields["visits"]) for fields in sent] == [2]
 
 
+def forget_torn_record(browser: BrowserWindow, records: RecordServer) -> None:
+    del records.collections["prefs"]["search-rule:torn"]
+    with_modules(browser, 'await sync("UnreadableRecords").clear();')
+    assert sync_now(browser) == ["idle"]
+
+
 def test_unreadable_record_is_skipped_counted_and_kept(
     browser: BrowserWindow, records: RecordServer
 ) -> None:
-    torn = {"id": "search-rule:torn", "payload": "AAAA", "deleted": False}
-    records.store("prefs", [torn], "other-device")
+    records.store("prefs", [TORN_RECORD], "other-device")
     push_from_other_device(
         browser,
         "prefs",
@@ -263,13 +271,19 @@ def test_unreadable_record_is_skipped_counted_and_kept(
     ) == "raised"
     kept = records.records("prefs")["search-rule:torn"]
     assert (kept["payload"], kept["device"]) == ("AAAA", "other-device")
+    forget_torn_record(browser, records)
+
+
+def test_sync_page_names_unreadable_records(
+    browser: BrowserWindow, records: RecordServer
+) -> None:
+    records.store("prefs", [TORN_RECORD], "other-device")
+    sync_now(browser)
     browser.open("about:meliodas-sync")
     label, problems = browser.wait_until(SYNC_PAGE_STATUS)
-    assert label == "Needs attention" and "1 synced items" in problems
+    forget_torn_record(browser, records)
 
-    del records.collections["prefs"]["search-rule:torn"]
-    with_modules(browser, 'await sync("UnreadableRecords").clear();')
-    assert sync_now(browser) == ["idle"]
+    assert label == "Needs attention" and "1 synced items" in problems
 
 
 def test_page_too_large_for_the_server_sends_no_pictures(

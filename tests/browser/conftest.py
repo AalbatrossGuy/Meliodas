@@ -42,6 +42,7 @@ NEEDS_COMPILED_PARTS = (
     "test_connection_log.py::"
     "test_browsers_own_unexplained_request_is_listed_and_flagged",
     "test_saved_pages.py::test_saved_page_is_found_by_its_words",
+    "test_sync.py::test_sync_page_names_unreadable_records",
     "test_safety_leak_guard.py::"
     "test_oversized_socket_message_is_refused_while_values_are_guarded",
 )

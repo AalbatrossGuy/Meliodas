@@ -34,7 +34,7 @@ jobs:
       - name: Set up Node (actions/setup-node v7.2.0)
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: "24"
+          node-version: "26"
       - name: Install what the browser needs to start
         run: |
           sudo apt-get update --quiet
@@ -45,7 +45,7 @@ jobs:
           python3 browser/scripts/fetch_source.py
           python3 browser/scripts/apply_patches.py
       - name: Build
-        run: python3 browser/scripts/artifact_build.py --bootstrap
+        run: python3 browser/scripts/artifact_build.py
       - name: Install test tools
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
@@ -55,4 +55,5 @@ jobs:
           version="$(sed -n 's/^version=//p' browser/firefox-version.txt)"
           tree="$PWD/browser/source/firefox-$version"
           MELIODAS_APP="$tree/obj-meliodas-ci/dist/bin/firefox" \
-            "$RUNNER_TEMP/venv/bin/python" -m pytest tests/browser -n 2 -q -rfEs
+            "$RUNNER_TEMP/venv/bin/python" -m pytest tests/browser \
+            -n 2 --dist loadfile -q -rfEs
