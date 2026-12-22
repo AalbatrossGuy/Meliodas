@@ -90,7 +90,7 @@ async function readFrames(browser) {
   ];
 }
 
-async function tabLosses(browser) {
+export async function tabLosses(browser) {
   const { permitUnload } = await browser.asyncPermitUnload("dontUnload");
   const { activeSessionHistoryEntry } = browser.browsingContext;
   return [

@@ -56,6 +56,19 @@ def read_lines(marker: Path) -> set[str]:
     return set(marker.read_text().splitlines())
 
 
+def run_patch(tree_dir: Path, patch_file: Path, *options: str) -> bool:
+    command = ["patch", "-p1", *options, "-i", str(patch_file)]
+    return subprocess.run(command, cwd=tree_dir).returncode == 0
+
+
+def ensure_applied(tree_dir: Path, patch_file: Path) -> bool:
+    if run_patch(tree_dir, patch_file, "--forward", "--dry-run"):
+        return run_patch(
+            tree_dir, patch_file, "--forward", "--no-backup-if-mismatch"
+        )
+    return run_patch(tree_dir, patch_file, "--reverse", "--dry-run", "--force")
+
+
 def apply_patch_files(tree_dir: Path) -> None:
     marker = tree_dir / APPLIED_MARKER
     applied = read_lines(marker)
@@ -63,12 +76,8 @@ def apply_patch_files(tree_dir: Path) -> None:
         patch_name = str(patch_file.relative_to(PATCHES_DIR))
         if patch_name in applied:
             continue
-        subprocess.run(
-            ["patch", "-p1", "--forward", "--no-backup-if-mismatch",
-             "-i", str(patch_file)],
-            cwd=tree_dir,
-            check=True,
-        )
+        if not ensure_applied(tree_dir, patch_file):
+            raise SystemExit(f"{patch_name} does not apply")
         applied.add(patch_name)
         marker.write_text("\n".join(sorted(applied)) + "\n")
 

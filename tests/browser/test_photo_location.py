@@ -301,6 +301,123 @@ def test_a_connected_home_service_gets_the_original(
     assert LATITUDE not in upload(browser, uploads, placed)["first.jpg"][0]
 
 
+def stray_place_jpeg() -> bytes:
+    return jpeg(has_place=False) + b'<x:xmpmeta photoshop:City="Porto"/>'
+
+
+def test_a_place_outside_what_was_read_gets_a_warning(
+    browser: BrowserWindow, uploads: LocalSite, tmp_path: Path
+) -> None:
+    original = stray_place_jpeg()
+    path = ChosenFiles(tmp_path).write("stray.jpg", original)
+
+    received = upload(browser, uploads, path)
+
+    assert received["stray.jpg"][0] == original
+    assert note(browser)["text"] == browser.text(
+        FTL, "photo-location-kept", count=1
+    )
+
+
+def test_unchecked_kinds_get_one_note_for_each_page_load(
+    browser: BrowserWindow, uploads: LocalSite, tmp_path: Path
+) -> None:
+    files = ChosenFiles(tmp_path)
+    video = files.write("clip.MOV", b"moving pictures")
+    picture = files.write("shot.heic", b"still picture")
+    text = files.write("notes.txt", b"words")
+
+    received = upload(browser, uploads, video, picture, text)
+
+    assert received["clip.MOV"][0] == b"moving pictures"
+    assert note(browser) == {
+        "text": browser.text(FTL, "photo-location-unchecked", count=2),
+        "buttons": [],
+    }
+    browser.run("gBrowser.getNotificationBox().removeAllNotifications(true)")
+    upload(browser, uploads, video)
+    assert browser.bar(NOTE) is None
+    browser.open(f"http://upload.test:{uploads.port}/?again")
+    upload(browser, uploads, video)
+    assert note(browser)["text"] == browser.text(
+        FTL, "photo-location-unchecked", count=1
+    )
+
+
+def test_cleaned_and_unchecked_files_share_one_note(
+    browser: BrowserWindow, uploads: LocalSite, tmp_path: Path
+) -> None:
+    files = ChosenFiles(tmp_path)
+    placed = files.write("first.jpg", jpeg(has_place=True))
+    video = files.write("clip.mp4", b"moving pictures")
+
+    upload(browser, uploads, placed, video)
+
+    removed = browser.text(FTL, "photo-location-removed", count=1)
+    unchecked = browser.text(FTL, "photo-location-unchecked", count=1)
+    assert note(browser) == {
+        "text": f"{removed} {unchecked}",
+        "buttons": [browser.text(FTL, "photo-location-send-originals")],
+    }
+
+
+def test_no_unchecked_note_for_a_remembered_site_or_when_off(
+    browser: BrowserWindow, uploads: LocalSite, tmp_path: Path
+) -> None:
+    video = ChosenFiles(tmp_path).write("clip.mp4", b"moving pictures")
+    browser.set_preferences(meliodas__photoLocation__enabled=False)
+
+    upload(browser, uploads, video)
+    shown_when_off = browser.bar(NOTE)
+    browser.set_preferences(meliodas__photoLocation__enabled=True)
+    browser.run(
+        "Services.perms.addFromPrincipal(gBrowser.contentPrincipal,"
+        "'meliodas-photo-originals', 1)"
+    )
+    upload(browser, uploads, video)
+
+    assert shown_when_off is None
+    assert browser.bar(NOTE) is None
+
+
+def copied_files(browser: BrowserWindow, name: str) -> list[str]:
+    return browser.run_async(
+        """const root = PathUtils.join(
+          PathUtils.localProfileDir, "meliodas-shelf-copies");
+        const found = [];
+        for (const folder of await IOUtils.getChildren(root)) {
+          for (const path of await IOUtils.getChildren(folder)) {
+            if (PathUtils.filename(path) === arguments[0]) found.push(path);
+          }
+        }
+        return found;""",
+        name,
+    )
+
+
+def test_a_copy_is_deleted_some_time_after_its_page_is_gone(
+    browser: BrowserWindow, uploads: LocalSite, tmp_path: Path
+) -> None:
+    placed = ChosenFiles(tmp_path).write("expiring.jpg", jpeg(has_place=True))
+    browser.set_preferences(
+        meliodas__photoLocation__copyKeepSeconds=1,
+        browser__sessionhistory__max_total_viewers=0,
+    )
+    upload(browser, uploads, placed)
+    while_open = copied_files(browser, "expiring.jpg")
+
+    browser.open("about:blank")
+
+    assert len(while_open) == 1
+    browser.wait_until(
+        lambda: not copied_files(browser, "expiring.jpg"), seconds=15
+    )
+    browser.run(
+        "Services.prefs.clearUserPref("
+        "'browser.sessionhistory.max_total_viewers')"
+    )
+
+
 def test_switched_off_sends_the_original(
     browser: BrowserWindow, uploads: LocalSite, tmp_path: Path
 ) -> None:

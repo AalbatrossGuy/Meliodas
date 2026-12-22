@@ -204,3 +204,16 @@ test("long runs of zero bytes in XMP are handled quickly", () => {
 
   assert.ok(performance.now() - started < 1000);
 });
+
+test("XMP outside a segment that was read is refused", () => {
+  const stray = photo.text('<x:xmpmeta photoshop:City="Porto"/>');
+  const originals = [
+    photo.join(photo.jpeg(), stray),
+    photo.jpeg(photo.segment(0xfe, stray)),
+    photo.jpeg(photo.segment(0xe1, "http://ns.adobe.com/xap/9/\0", stray)),
+  ];
+
+  for (const original of originals) {
+    assert.throws(() => removeLocation(original));
+  }
+});

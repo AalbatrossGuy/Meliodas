@@ -12,7 +12,8 @@ import { ShelfFiles } from "moz-src:///browser/components/meliodasshelf/ShelfFil
 import { ShelfStore } from "moz-src:///browser/components/meliodasshelf/ShelfStore.sys.mjs";
 
 const PDF = /\.pdf$/i;
-const RAW_PHOTO = /\.(?:dng|tiff?|cr[23]|nef|arw|raf|orf|rw2|jxl)$/i;
+const UNCLEANABLE =
+  /\.(?:dng|tiff?|cr[23]|nef|arw|raf|orf|rw2|jxl|hif|mp4|mov|m4v|3gp|avi|mkv|webm|mts|m2ts)$/i;
 
 async function sizeOf(path) {
   return (await IOUtils.stat(path)).size;
@@ -33,7 +34,7 @@ async function fetchCopy(shelf, item, options) {
 
 async function preparePhoto(path, { keepsLocation, maxBytes }) {
   const photo = isHeic(path) ? await heicToJpeg(path) : path;
-  if (RAW_PHOTO.test(photo) && !keepsLocation) {
+  if (UNCLEANABLE.test(photo) && !keepsLocation) {
     throw new ShelfError("photo-unreadable");
   }
   const isTooBig = maxBytes > 0 && (await sizeOf(photo)) > maxBytes;

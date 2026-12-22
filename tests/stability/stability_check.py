@@ -10,10 +10,19 @@ sys.path[:0] = [str(REPO_DIR / "benchmarks"), str(REPO_DIR / "tests/browser")]
 
 from browser_window import BrowserWindow  # noqa: E402
 from contact_recorder import ContactRecorder  # noqa: E402
+from expected_contacts import unexpected_contacts  # noqa: E402
 from local_sites import LocalSite  # noqa: E402
 from marionette_driver.marionette import Marionette  # noqa: E402
 from process_costs import family_usage  # noqa: E402
 
+ADD_ON_STORE = ("addons.mozilla.org",)
+INSTALLED_EXTENSIONS = """
+const { AddonManager } = ChromeUtils.importESModule(
+  "resource://gre/modules/AddonManager.sys.mjs");
+const installed = await AddonManager.getAddonsByTypes(["extension"]);
+return installed.filter(({ isBuiltin, isSystem, isActive }) =>
+  isActive && !isBuiltin && !isSystem).map(({ name }) => name);
+"""
 SITE_COUNT = 30
 SETTLE_SECONDS = 12
 MEMORY = "memory (MiB)"
@@ -100,13 +109,18 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument("--port", type=int, default=3850)
     parser.add_argument("--restarts", type=int, default=20)
     parser.add_argument("--rounds", type=int, default=4)
-    parser.add_argument("--idle-seconds", type=int, default=60)
+    parser.add_argument("--idle-seconds", type=int, default=90)
+    parser.add_argument(
+        "--with-extensions", action="store_true",
+        help="Let the add-on store through, so Hawk and Boar are installed.",
+    )
     return parser.parse_args()
 
 
 def main() -> None:
     arguments = parse_arguments()
-    recorder, site = ContactRecorder(), LocalSite()
+    store = ADD_ON_STORE if arguments.with_extensions else ()
+    recorder, site = ContactRecorder(store), LocalSite()
     site.pages["/"] = BUSY_PAGE
     browser = start_browser(
         arguments.binary, arguments.port, recorder.preferences()
@@ -114,14 +128,25 @@ def main() -> None:
     try:
         time.sleep(arguments.idle_seconds)
         contacts = sorted(recorder.hosts)
+        extensions = browser.run_async(INSTALLED_EXTENSIONS)
+        if arguments.with_extensions and len(extensions) < 2:
+            raise SystemExit(f"Extensions are missing: {extensions}")
         problems, memory = tab_problems(browser, site, arguments.rounds)
         problems += restart_problems(browser, arguments.restarts)
+        contacts = sorted(recorder.hosts)
+        problems += [
+            f"unexpected contact with {host}"
+            for host in unexpected_contacts(contacts, bool(extensions))
+        ]
     finally:
         browser.marionette.cleanup()
         recorder.close()
         site.close()
     print(json.dumps(
-        {"problems": problems, "memory": memory, "contacts": contacts},
+        {
+            "problems": problems, "memory": memory,
+            "contacts": contacts, "extensions": extensions,
+        },
         indent=2,
     ))
     sys.exit(1 if problems else 0)

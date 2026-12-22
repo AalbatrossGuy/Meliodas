@@ -26,6 +26,9 @@ collect(gBrowser.contentDocument);
 return links;
 """
 SHOWN_HELP_ITEMS = """
+const { ReportBrokenSite } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/reportbrokensite/ReportBrokenSite.sys.mjs");
+ReportBrokenSite.enableOrDisableMenuitems(gBrowser.selectedBrowser);
 buildHelpMenu();
 return [...document.getElementById("menu_HelpPopup").children]
   .filter(item => !item.hidden && item.localName === "menuitem")
@@ -56,7 +59,10 @@ def test_add_ons_page_does_not_link_to_firefox_help(
 def test_help_menu_has_no_firefox_pages(browser: BrowserWindow) -> None:
     items = browser.run(SHOWN_HELP_ITEMS)
     assert "aboutName" in items
-    firefox_pages = {"menu_openHelp", "feedbackPage", "helpSwitchDevice"}
+    firefox_pages = {
+        "menu_openHelp", "feedbackPage", "helpSwitchDevice",
+        "help_reportBrokenSite",
+    }
     assert not firefox_pages & set(items)
 
 

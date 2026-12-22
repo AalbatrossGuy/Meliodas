@@ -1,3 +1,8 @@
+const lazy = {};
+ChromeUtils.defineESModuleGetters(lazy, {
+  setTimeout: "resource://gre/modules/Timer.sys.mjs",
+});
+
 const RESOURCE = "browser/meliodasForms.ftl";
 const shownByPage = new WeakMap();
 let localization = null;
@@ -34,4 +39,7 @@ export async function showNote(browsingContext, feature, note) {
     note.buttons ?? []
   );
   notification.persistence = note.persistence ?? 0;
+  if (note.lifetimeMs) {
+    lazy.setTimeout(() => notification.close(), note.lifetimeMs);
+  }
 }

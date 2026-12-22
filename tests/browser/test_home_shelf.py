@@ -140,3 +140,25 @@ def test_next_chooser_does_not_open_among_the_temporary_copies(
     )
 
     assert shown == [None, True]
+
+
+@pytest.mark.parametrize("name", ["clip.mp4", "scan.tif", "live.MOV"])
+def test_a_file_that_cannot_be_cleaned_is_not_attached_without_its_location(
+    browser: BrowserWindow, name: str
+) -> None:
+    outcome = browser.run_async(
+        """const load = path => ChromeUtils.importESModule(
+          `moz-src:///browser/components/meliodasshelf/${path}.sys.mjs`);
+        const { prepareItem } = load("ShelfPreparation");
+        const shelf = { download: async () => new Response("contents") };
+        const prepare = keepsLocation => prepareItem(
+          shelf, { name: arguments[0] },
+          { keepsLocation, maxBytes: 0 });
+        const refusal = await prepare(false).then(
+          () => null, error => error.reason);
+        const kept = await prepare(true);
+        return [refusal, PathUtils.filename(kept.path)];""",
+        name,
+    )
+
+    assert outcome == ["photo-unreadable", name]

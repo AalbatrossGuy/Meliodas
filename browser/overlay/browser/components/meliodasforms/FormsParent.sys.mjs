@@ -18,6 +18,7 @@ const FIELD_TAGS = ["input", "textarea", "editable"];
 const SHORTEST_DRAFT = 41;
 const LONGEST_TEXT = 100000;
 const LONGEST_NAME = 200;
+const PASTE_OFFER_MS = 60 * 1000;
 const LONGEST_SHOWN_NAME = 40;
 const LARGEST_LENGTH = 10000000;
 const UNWANTED_IN_NAME = /[^\p{L}\p{M}\p{N} .,:;'()?!&/_-]/gu;
@@ -251,6 +252,7 @@ export class MeliodasFormsParent extends JSWindowActorParent {
     }
     showNote(this.browsingContext, "paste", {
       label: formsText("forms-paste-blocked"),
+      lifetimeMs: PASTE_OFFER_MS,
       buttons: [
         {
           label: formsText("forms-paste-anyway"),

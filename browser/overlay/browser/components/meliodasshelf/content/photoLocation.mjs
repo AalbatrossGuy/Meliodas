@@ -17,6 +17,7 @@ const APP2 = 0xe2;
 const APP13 = 0xed;
 const EXIF_HEADER = "Exif\0\0";
 const XMP_HEADER = "http://ns.adobe.com/xap/1.0/\0";
+const XMP_START = "<x:xmpmeta";
 const EXTENDED_HEADER = "http://ns.adobe.com/xmp/extension/\0";
 const PHOTOSHOP_HEADER = "Photoshop 3.0\0";
 const MPF_HEADER = "MPF\0";
@@ -120,11 +121,15 @@ function readSegment(bytes, { marker, from, to }, found) {
     found.photoshop.push(after(PHOTOSHOP_HEADER));
   } else if (marker === APP2 && startsWith(body, MPF_HEADER)) {
     found.listed.push(...mpfImages(after(MPF_HEADER), from + MPF_HEADER.length));
+    return;
+  } else {
+    return;
   }
+  found.read.push([from, to]);
 }
 
-function removeFromImage(bytes, image, listed) {
-  const found = { changes: [], extended: [], photoshop: [], listed };
+function removeFromImage(bytes, image, listed, read) {
+  const found = { changes: [], extended: [], photoshop: [], listed, read };
   image.segments.forEach(segment => readSegment(bytes, segment, found));
   found.changes.push(removeExtendedXmp(found.extended));
   if (found.photoshop.length) {
@@ -175,12 +180,27 @@ function requireNoUnreadExif(bytes, images) {
   }
 }
 
+function requireNoUnreadXmp(bytes, read) {
+  for (
+    let at = indexOfText(bytes, XMP_START);
+    at >= 0;
+    at = indexOfText(bytes, XMP_START, at + 1)
+  ) {
+    const isRead = read.some(([from, to]) => at >= from && at < to);
+    require(isRead, "unread XMP");
+  }
+}
+
 export function removeLocation(bytes) {
   require(isJpeg(bytes), "not a JPEG");
   const images = imagesIn(bytes);
   requireNoUnreadExif(bytes, images);
   const listed = [];
-  const changes = images.map(image => removeFromImage(bytes, image, listed));
+  const read = [];
+  const changes = images.map(image =>
+    removeFromImage(bytes, image, listed, read)
+  );
+  requireNoUnreadXmp(bytes, read);
   const starts = new Set(images.map(image => image.start));
   require(listed.every(start => starts.has(start)), "listed image not found");
   changes.push(removeVideoLocation(bytes, images.at(-1).end));

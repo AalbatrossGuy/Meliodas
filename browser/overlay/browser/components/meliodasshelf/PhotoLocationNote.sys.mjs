@@ -32,17 +32,39 @@ function button(label, onPress) {
   };
 }
 
-async function offerOriginals(browser, principal, count) {
-  const [message, sendOriginals] = await texts.formatValues([
-    { id: "photo-location-removed", args: { count } },
-    "photo-location-send-originals",
-  ]);
+const pagesToldOfUnchecked = new Set();
+
+function uncheckedCountFor(page, count) {
+  if (!count || pagesToldOfUnchecked.has(page.innerWindowId)) {
+    return 0;
+  }
+  pagesToldOfUnchecked.add(page.innerWindowId);
+  return count;
+}
+
+async function textsFor(ids) {
+  return (await texts.formatValues(ids)).join(" ");
+}
+
+function uncheckedMessage(count) {
+  return { id: "photo-location-unchecked", args: { count } };
+}
+
+async function offerOriginals(browser, principal, { cleaned, unchecked }) {
+  const ids = [{ id: "photo-location-removed", args: { count: cleaned } }];
+  if (unchecked) {
+    ids.push(uncheckedMessage(unchecked));
+  }
+  const message = await textsFor(ids);
+  const sendOriginals = await texts.formatValue(
+    "photo-location-send-originals"
+  );
   const canRemember =
     !browser.browsingContext.usePrivateBrowsing &&
     OriginalPhotoSites.canRemember(principal);
   const remember = () => {
     OriginalPhotoSites.add(principal);
-    return confirmOriginals(browser, principal, count);
+    return confirmOriginals(browser, principal, { cleaned, unchecked });
   };
   await replaceNote(
     browser,
@@ -51,21 +73,37 @@ async function offerOriginals(browser, principal, count) {
   );
 }
 
-async function confirmOriginals(browser, principal, count) {
+async function confirmOriginals(browser, principal, counts) {
   const [message, undo] = await texts.formatValues([
     { id: "photo-location-remembered", args: { site: principal.host } },
     "photo-location-undo",
   ]);
   const forget = () => {
     OriginalPhotoSites.remove(principal);
-    return offerOriginals(browser, principal, count);
+    return offerOriginals(browser, principal, counts);
   };
   await replaceNote(browser, message, [button(undo, forget)]);
 }
 
-async function warnKept(browser, count) {
-  const message = await texts.formatValue("photo-location-kept", { count });
-  await replaceNote(browser, message, [], true);
+async function show(browser, page, { kept, cleaned, unchecked }) {
+  if (kept) {
+    const message = await textsFor([
+      { id: "photo-location-kept", args: { count: kept } },
+    ]);
+    await replaceNote(browser, message, [], true);
+    return;
+  }
+  const told = uncheckedCountFor(page, unchecked);
+  if (cleaned) {
+    await offerOriginals(browser, page.documentPrincipal, {
+      cleaned,
+      unchecked: told,
+    });
+    return;
+  }
+  if (told) {
+    await replaceNote(browser, await textsFor([uncheckedMessage(told)]), []);
+  }
 }
 
-export const PhotoLocationNote = { show: offerOriginals, warn: warnKept };
+export const PhotoLocationNote = { show };

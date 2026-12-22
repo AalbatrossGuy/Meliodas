@@ -1,5 +1,6 @@
 import { isHomeService } from "moz-src:///browser/components/meliodasshelf/HomeServices.sys.mjs";
 import { ShelfFiles } from "moz-src:///browser/components/meliodasshelf/ShelfFiles.sys.mjs";
+import { PhotoCopies } from "moz-src:///browser/components/meliodasshelf/PhotoCopies.sys.mjs";
 import { OriginalPhotoSites } from "moz-src:///browser/components/meliodasshelf/OriginalPhotoSites.sys.mjs";
 
 const lazy = {};
@@ -16,6 +17,7 @@ const WORKER_URL =
   "chrome://browser/content/meliodasshelf/photoLocationWorker.mjs";
 const MAX_BYTES = 100 * 1024 * 1024;
 const MAX_WAIT_MS = 30000;
+const UNCHECKED = /\.(?:heic|heif|tiff?|png|webp|avif|mp4|mov|m4v)$/i;
 
 function isWebAddress(address) {
   return address.schemeIs("https") || address.schemeIs("http");
@@ -69,7 +71,8 @@ async function cleanJpeg(file) {
 async function cleanedOrOriginal(file) {
   const isJpeg = await isJpegFile(file.path).catch(() => false);
   if (!isJpeg) {
-    return { file, outcome: "none" };
+    const outcome = UNCHECKED.test(file.leafName) ? "unchecked" : "none";
+    return { file, outcome };
   }
   try {
     return await cleanJpeg(file);
@@ -92,15 +95,20 @@ function showNote(context, results) {
   }
   const count = wanted =>
     results.filter(({ outcome }) => outcome === wanted).length;
-  const kept = count("kept");
-  const cleaned = count("cleaned");
-  const { documentPrincipal } = context.top.currentWindowGlobal;
-  if (kept) {
-    lazy.PhotoLocationNote.warn(browser, kept).catch(console.error);
-  } else if (cleaned) {
-    lazy.PhotoLocationNote.show(browser, documentPrincipal, cleaned).catch(
-      console.error
-    );
+  lazy.PhotoLocationNote.show(browser, context.top.currentWindowGlobal, {
+    kept: count("kept"),
+    cleaned: count("cleaned"),
+    unchecked: count("unchecked"),
+  }).catch(console.error);
+}
+
+function deleteCopiesAfter(page, files, results) {
+  const copies = results
+    .map(result => result.file)
+    .filter(file => !files.includes(file))
+    .map(file => file.path);
+  if (copies.length) {
+    PhotoCopies.deleteAfterPage(page, copies);
   }
 }
 
@@ -113,10 +121,12 @@ export const PhotoLocation = {
     ) {
       return files;
     }
+    const page = context.top.currentWindowGlobal;
     const results = [];
     for (const file of files) {
       results.push(await cleanedOrOriginal(file));
     }
+    deleteCopiesAfter(page, files, results);
     showNote(context, results);
     return results.map(result => result.file);
   },

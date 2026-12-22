@@ -1,3 +1,5 @@
 MOZ_SRC_FILES += [
+    "SleepCheckChild.sys.mjs",
+    "SleepCheckParent.sys.mjs",
     "SleepingTabs.sys.mjs",
 ]

@@ -10,6 +10,15 @@ const WINDOW_READY_TOPIC = "browser-delayed-startup-finished";
 const ITEM_ID = "context-meliodas-put-text-back";
 const targets = new WeakMap();
 
+function pageIn(browser) {
+  return browser.browsingContext?.currentWindowGlobal;
+}
+
+function targetFor({ gBrowser }) {
+  const { page, target } = targets.get(gBrowser.selectedBrowser) ?? {};
+  return page && page === pageIn(gBrowser.selectedBrowser) ? target : null;
+}
+
 export const FormsMenu = {
   init() {
     Services.obs.addObserver(this, WINDOW_READY_TOPIC);
@@ -24,7 +33,7 @@ export const FormsMenu = {
 
   setTarget(browser, target) {
     if (target) {
-      targets.set(browser, target);
+      targets.set(browser, { page: pageIn(browser), target });
     } else {
       targets.delete(browser);
     }
@@ -40,15 +49,13 @@ export const FormsMenu = {
     item.id = ITEM_ID;
     item.hidden = true;
     item.setAttribute("label", formsText("forms-put-back-menu-item"));
-    item.addEventListener("command", () =>
-      targets.get(win.gBrowser.selectedBrowser)?.putBack()
-    );
+    item.addEventListener("command", () => targetFor(win)?.putBack());
     document.getElementById("context-undo").before(item);
     menu.addEventListener("popupshowing", event => {
       if (event.target !== menu) {
         return;
       }
-      const target = targets.get(win.gBrowser.selectedBrowser);
+      const target = targetFor(win);
       item.hidden =
         !win.gContextMenu?.onTextInput ||
         !target ||

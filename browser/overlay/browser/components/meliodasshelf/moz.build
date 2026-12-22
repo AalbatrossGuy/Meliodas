@@ -10,6 +10,7 @@ MOZ_SRC_FILES += [
     "OriginalPhotoSites.sys.mjs",
     "PaperlessShelf.sys.mjs",
     "PdfShrinker.sys.mjs",
+    "PhotoCopies.sys.mjs",
     "PhotoLocation.sys.mjs",
     "PhotoLocationNote.sys.mjs",
     "PhotoPreparer.sys.mjs",
