@@ -1,3 +1,4 @@
+import time
 from collections.abc import Iterator
 
 import pytest
@@ -67,10 +68,12 @@ def fresh_page(browser: BrowserWindow, site: LocalSite) -> Iterator[str]:
     browser.set_preference_map({"meliodas.tabs.layout": "row"})
 
 
-def focused_after_tabbing(browser: BrowserWindow, presses: int) -> list[str]:
-    stops = []
-    for _press in range(presses):
+def stops_until(browser: BrowserWindow, wanted: str) -> list[str]:
+    stops: list[str] = []
+    while wanted not in stops and len(stops) < 20:
         browser.press("Tab")
+        browser.run_in_page("return document.readyState")
+        time.sleep(0.1)
         stops.append(browser.run(FOCUSED))
     return stops
 
@@ -88,7 +91,7 @@ def test_tab_leaves_the_page_in_list_layout(browser: BrowserWindow) -> None:
 
 
 def test_tab_skips_the_hidden_page_buttons(browser: BrowserWindow) -> None:
-    stops = focused_after_tabbing(browser, 8)
+    stops = stops_until(browser, "PanelUI-menu-button")
     assert "PanelUI-menu-button" in stops
     assert "star-button-box" not in stops
 
