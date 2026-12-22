@@ -1,0 +1,10 @@
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -33,6 +33,7 @@
+     "contextualidentity",
+     "controlcenter",
+     "meliodassync",
++    "meliodastools",
+     "meliodasupdate",
+     "miniwindow",
+     "customizableui",

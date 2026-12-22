@@ -1,0 +1,93 @@
+:root#uBO-popup-panel {
+  --surface-0: var(--meliodas-panel-background);
+  --surface-1: var(--meliodas-panel-background);
+  --surface-2: color-mix(in srgb, var(--meliodas-panel-text) 9%, var(--meliodas-panel-background));
+  --surface-3: color-mix(in srgb, var(--meliodas-panel-text) 18%, var(--meliodas-panel-background));
+  --ink-1: var(--meliodas-panel-text);
+  --ink-2: var(--meliodas-panel-text);
+  --ink-3: color-mix(in srgb, var(--meliodas-panel-text) 72%, transparent);
+  --ink-4: color-mix(in srgb, var(--meliodas-panel-text) 60%, transparent);
+  --hr-ink: var(--surface-2);
+  --popup-toolbar-surface: transparent;
+  --popup-power-ink: var(--meliodas-panel-accent);
+  --popup-cell-surface: var(--surface-2);
+}
+
+:root#uBO-popup-panel body {
+  background-color: var(--meliodas-panel-background);
+  color: var(--meliodas-panel-text);
+  font-family: system-ui, sans-serif;
+}
+
+#uBO-popup-panel #hostname {
+  padding: 14px 16px 0;
+}
+
+#uBO-popup-panel #switch {
+  font-size: 64px;
+  margin: 12px 0;
+}
+
+#uBO-popup-panel body.off #switch {
+  fill: var(--surface-2);
+  stroke: var(--ink-4);
+}
+
+#uBO-popup-panel .rulesetTools [id] {
+  border-radius: 8px;
+}
+
+#uBO-popup-panel #main > hr {
+  margin-inline: 16px;
+}
+
+#uBO-popup-panel #basicStats {
+  grid-template: auto / 1fr auto;
+  margin: 12px 16px;
+  row-gap: 6px;
+}
+
+#uBO-popup-panel #basicStats > span {
+  font-size: inherit;
+  justify-self: start;
+  margin: 0;
+  white-space: normal;
+}
+
+#uBO-popup-panel #basicStats > [data-i18n] + span {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  justify-self: end;
+}
+
+#uBO-popup-panel .toolRibbon {
+  padding: 4px 8px;
+}
+
+#uBO-popup-panel .toolRibbon .tool {
+  border-radius: 8px;
+  padding: 10px 6px;
+}
+
+#uBO-popup-panel .toolRibbon .tool:hover,
+#uBO-popup-panel #moreOrLess > span:hover {
+  background-color: var(--surface-2);
+}
+
+#uBO-popup-panel .toolRibbon .tool .caption {
+  font: 11px/14px system-ui, sans-serif;
+}
+
+#uBO-popup-panel #moreOrLess {
+  padding: 4px 8px 8px;
+}
+
+#uBO-popup-panel #moreOrLess > span {
+  border: 0;
+  border-radius: 8px;
+}
+
+#uBO-popup-panel :is(#switch, .tool, #moreOrLess > span):focus-visible {
+  outline: 2px solid var(--meliodas-panel-accent);
+  outline-offset: -2px;
+}

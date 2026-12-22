@@ -17,3 +17,8 @@
 #meliodas-sync-button {
   list-style-image: url("chrome://browser/skin/synced-tabs.svg");
 }
+
+.unified-extensions-item[meliodas-tool] .toolbarbutton-icon {
+  -moz-context-properties: fill;
+  fill: var(--toolbarbutton-icon-fill);
+}

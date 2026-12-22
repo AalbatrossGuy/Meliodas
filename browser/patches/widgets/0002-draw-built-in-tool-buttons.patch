@@ -1,0 +1,188 @@
+--- a/browser/components/extensions/parent/ext-browserAction.js
++++ b/browser/components/extensions/parent/ext-browserAction.js
+@@ -5,6 +5,8 @@
+ "use strict";
+ 
+ ChromeUtils.defineESModuleGetters(this, {
++  BuiltInTools:
++    "moz-src:///browser/components/meliodastools/BuiltInTools.sys.mjs",
+   BrowserUsageTelemetry: "resource:///modules/BrowserUsageTelemetry.sys.mjs",
+   CustomizableUI:
+     "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
+@@ -192,14 +194,16 @@
+ 
+   build() {
+     let { extension } = this;
++    this.tool = BuiltInTools.get(extension.id);
++    let title = this.buttonTitle(this.action.getProperty(null, "title"));
+     let widget = CustomizableUI.createWidget({
+       id: this.id,
+       viewId: this.viewId,
+       type: "custom",
+-      webExtension: true,
++      webExtension: !this.tool,
+       removable: true,
+-      label: this.action.getProperty(null, "title"),
+-      tooltiptext: this.action.getProperty(null, "title"),
++      label: title,
++      tooltiptext: title,
+       defaultArea: browserAreas[this.action.getDefaultArea()],
+       showInPrivateBrowsing: extension.privateBrowsingAllowed,
+       disallowSubView: true,
+@@ -280,6 +284,7 @@
+         );
+         node.setAttribute("view-button-id", this.buttonViewId);
+         node.setAttribute("data-extensionid", extension.id);
++        node.toggleAttribute("meliodas-tool", !!this.tool);
+ 
+         let rowWrapper = document.createXULElement("box");
+         rowWrapper.classList.add("unified-extensions-item-row-wrapper");
+@@ -832,6 +837,10 @@
+     }
+   }
+ 
++  buttonTitle(title) {
++    return this.tool ? BuiltInTools.buttonTitle(this.tool, title) : title;
++  }
++
+   // Update the toolbar button |node| with the tab context data
+   // in |tabData|.
+   updateButton(
+@@ -843,7 +852,9 @@
+   ) {
+     // This is the primary/action button in the custom widget.
+     let button = node.querySelector(".unified-extensions-item-action-button");
+-    let extensionTitle = tabData.title || this.extension.name;
++    let extensionTitle = this.buttonTitle(
++      tabData.title || this.extension.name
++    );
+ 
+     let policy = WebExtensionPolicy.getByID(this.extension.id);
+     let messages = OriginControls.getStateMessageIDs({
+@@ -866,7 +877,7 @@
+       node.ownerDocument.l10n.setAttributes(button, msgId, { extensionTitle });
+ 
+       button.querySelector(".unified-extensions-item-name").textContent =
+-        this.extension?.name;
++        this.tool?.name ?? this.extension?.name;
+ 
+       if (messages) {
+         const messageDefaultElement = button.querySelector(
+@@ -908,7 +919,9 @@
+         ].join("; ")
+       );
+ 
+-      let style = this.iconData.get(tabData.icon);
++      let style = this.tool
++        ? BuiltInTools.buttonStyle(this.tool, tabData.icon)
++        : this.iconData.get(tabData.icon);
+       button.setAttribute("style", style);
+ 
+       // Refresh the unified extensions panel item messagebar
+--- a/browser/components/extensions/ExtensionPopups.sys.mjs
++++ b/browser/components/extensions/ExtensionPopups.sys.mjs
+@@ -7,6 +7,8 @@
+ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
+ 
+ const lazy = XPCOMUtils.declareLazy({
++  BuiltInTools:
++    "moz-src:///browser/components/meliodastools/BuiltInTools.sys.mjs",
+   CustomizableUI:
+     "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
+   ExtensionParent: "resource://gre/modules/ExtensionParent.sys.mjs",
+@@ -195,7 +197,12 @@
+       sheets.push("chrome://browser/content/extension-popup-panel.css");
+     }
+ 
+-    return sheets;
++    return sheets.concat(
++      lazy.BuiltInTools.panelStylesheets(
++        this.extension.id,
++        this.window.document
++      )
++    );
+   }
+ 
+   get panel() {
+--- a/browser/components/customizableui/CustomizableUI.sys.mjs
++++ b/browser/components/customizableui/CustomizableUI.sys.mjs
+@@ -10,6 +10,8 @@
+ ChromeUtils.defineESModuleGetters(lazy, {
+   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
+   AddonManagerPrivate: "resource://gre/modules/AddonManager.sys.mjs",
++  BuiltInTools:
++    "moz-src:///browser/components/meliodastools/BuiltInTools.sys.mjs",
+   BrowserUsageTelemetry: "resource:///modules/BrowserUsageTelemetry.sys.mjs",
+   CustomizableWidgets:
+     "moz-src:///browser/components/customizableui/CustomizableWidgets.sys.mjs",
+@@ -6847,7 +6849,10 @@
+    *   True if the widget was provided by an extension, false otherwise.
+    */
+   isWebExtensionWidget(aWidgetId) {
+-    if (typeof aWidgetId !== "string") {
++    if (
++      typeof aWidgetId !== "string" ||
++      lazy.BuiltInTools.isToolWidget(aWidgetId)
++    ) {
+       return false;
+     }
+     let widget = CustomizableUI.getWidget(aWidgetId);
+--- a/browser/components/customizableui/ToolbarContextMenu.sys.mjs
++++ b/browser/components/customizableui/ToolbarContextMenu.sys.mjs
+@@ -7,6 +7,8 @@
+ const lazy = {};
+ ChromeUtils.defineESModuleGetters(lazy, {
+   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
++  BuiltInTools:
++    "moz-src:///browser/components/meliodastools/BuiltInTools.sys.mjs",
+   CustomizableUI:
+     "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
+   ExtensionsUI: "resource:///modules/ExtensionsUI.sys.mjs",
+@@ -485,7 +487,9 @@
+     let pinToToolbar = popup.querySelector(".customize-context-pinToToolbar");
+     let separator = reportExtension.nextElementSibling;
+     let id = this._getExtensionId(popup);
+-    let addon = id && (await lazy.AddonManager.getAddonByID(id));
++    let tool = lazy.BuiltInTools.get(id);
++    this._updateToolSettingsItem(popup, tool);
++    let addon = id && !tool && (await lazy.AddonManager.getAddonByID(id));
+ 
+     for (let element of [removeExtension, manageExtension, separator]) {
+       element.hidden = !addon;
+@@ -517,7 +521,25 @@
+       if (popup.id === "toolbar-context-menu") {
+         lazy.ExtensionsUI.originControlsMenu(popup, id);
+       }
++    }
++  },
++
++  _updateToolSettingsItem(popup, tool) {
++    popup.querySelector(".customize-context-toolSettings")?.remove();
++    if (!tool) {
++      return;
+     }
++    let item = popup.ownerDocument.createXULElement("menuitem");
++    item.className = "customize-context-toolSettings";
++    popup.ownerDocument.l10n.setAttributes(
++      item,
++      "toolbar-context-menu-tool-settings",
++      { name: tool.name }
++    );
++    item.addEventListener("command", () =>
++      lazy.BuiltInTools.openSettings(tool, popup.documentGlobal)
++    );
++    popup.prepend(item);
+   },
+ 
+   /**
+--- a/browser/locales/en-US/browser/toolbarContextMenu.ftl
++++ b/browser/locales/en-US/browser/toolbarContextMenu.ftl
+@@ -37,6 +37,8 @@
+ toolbar-context-customize-sidebar =
+     .label = Customize Sidebar
+ 
++toolbar-context-menu-tool-settings =
++    .label = { $name } settings
+ toolbar-context-menu-manage-extension =
+     .label = Manage Extension
+     .accesskey = E

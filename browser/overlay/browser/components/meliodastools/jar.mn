@@ -1,0 +1,7 @@
+browser.jar:
+  content/browser/meliodastools/hawk-panel.css (hawk-panel.css)
+  content/browser/meliodastools/icons/hawk.svg (icons/hawk.svg)
+  content/browser/meliodastools/icons/hawk-off.svg (icons/hawk-off.svg)
+  content/browser/meliodastools/icons/boar.svg (icons/boar.svg)
+  content/browser/meliodastools/icons/boar-locked.svg (icons/boar-locked.svg)
+  content/browser/meliodastools/icons/boar-signed-out.svg (icons/boar-signed-out.svg)
