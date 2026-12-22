@@ -1,0 +1,10 @@
+JAR_MANIFESTS += ["jar.mn"]
+
+MOZ_SRC_FILES += [
+    "AppCheck.sys.mjs",
+    "ConnectionLog.sys.mjs",
+    "KnownHosts.sys.mjs",
+    "OpenConnections.sys.mjs",
+    "SelfAudit.sys.mjs",
+    "ServerContents.sys.mjs",
+]

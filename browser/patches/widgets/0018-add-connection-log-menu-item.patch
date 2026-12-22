@@ -1,0 +1,34 @@
+--- a/browser/base/content/browser.xhtml
++++ b/browser/base/content/browser.xhtml
+@@ -113,6 +113,7 @@
+   <link rel="localization" href="preview/aiWindow.ftl"/>
+   <link rel="localization" href="browser/aiWindow.ftl" />
+   <link rel="localization" href="browser/meliodasAccounts.ftl"/>
++  <link rel="localization" href="browser/meliodasAudit.ftl"/>
+ 
+   <title data-l10n-id="browser-main-window-default-title"></title>
+ 
+--- a/browser/base/content/appmenu-viewcache.inc.xhtml
++++ b/browser/base/content/appmenu-viewcache.inc.xhtml
+@@ -144,6 +144,9 @@
+       <toolbarbutton id="appMenu-meliodas-accounts-button"
+                      class="subviewbutton"
+                      data-l10n-id="accounts-menu-item"/>
++      <toolbarbutton id="appMenu-meliodas-audit-button"
++                     class="subviewbutton"
++                     data-l10n-id="audit-menu-item"/>
+       <toolbarbutton id="appMenu-passwords-button"
+                      class="subviewbutton"
+                      data-l10n-id="appmenuitem-passwords"
+--- a/browser/components/customizableui/content/panelUI.js
++++ b/browser/components/customizableui/content/panelUI.js
+@@ -516,6 +516,9 @@
+       case "appMenu-meliodas-accounts-button":
+         openTrustedLinkIn("about:meliodas-accounts", "tab");
+         break;
++      case "appMenu-meliodas-audit-button":
++        openTrustedLinkIn("about:meliodas-audit", "tab");
++        break;
+       case "appMenu-passwords-button":
+         LoginHelper.openPasswordManager(window, { entryPoint: "Mainmenu" });
+         break;

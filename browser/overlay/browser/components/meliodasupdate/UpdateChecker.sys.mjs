@@ -1,3 +1,9 @@
+import {
+  feedFileUrl,
+  fetchSignedNotice,
+  platformName,
+} from "moz-src:///browser/components/meliodasupdate/SignedNotice.sys.mjs";
+
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
@@ -5,28 +11,20 @@ ChromeUtils.defineESModuleGetters(lazy, {
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
   setInterval: "resource://gre/modules/Timer.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
+  UpdateDownload:
+    "moz-src:///browser/components/meliodasupdate/UpdateDownload.sys.mjs",
 });
 
-const MANIFEST_PREF = "meliodas.update.manifestURL";
 const DISMISSED_PREF = "meliodas.update.dismissedBuildID";
 const NOTIFICATION_ID = "meliodas-update-available";
-const SIGNING_PUBLIC_KEY = "qTYzvA6mii7Q+6DCp8y1Q2AvgHC+uYXdlNz0Qo/0uG0=";
 const FIRST_CHECK_DELAY_MS = 60 * 1000;
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const BUILD_ID_PATTERN = /^\d{14}$/;
 const VERSION_PATTERN = /^\d+(\.\d+){1,3}$/;
-
-function platformName() {
-  const platforms = { Darwin: "macos", Linux: "linux", WINNT: "windows" };
-  return platforms[Services.appinfo.OS] ?? "";
-}
+const SHA256_PATTERN = /^[0-9a-f]{64}$/;
 
 function manifestUrl() {
-  const base = Services.prefs.getStringPref(MANIFEST_PREF, "");
-  if (!base.startsWith("https://")) {
-    return "";
-  }
-  return platformName() ? `${base.replace(/\/+$/, "")}/${platformName()}.json` : "";
+  return platformName() ? feedFileUrl(`${platformName()}.json`) : "";
 }
 
 function isNewer(manifest) {
@@ -36,6 +34,7 @@ function isNewer(manifest) {
     typeof manifest.version === "string" &&
     BUILD_ID_PATTERN.test(manifest.buildId) &&
     VERSION_PATTERN.test(manifest.version) &&
+    SHA256_PATTERN.test(manifest.sha256) &&
     manifest.buildId > Services.appinfo.appBuildID &&
     manifest.buildId !== dismissed
   );
@@ -44,43 +43,6 @@ function isNewer(manifest) {
 function trustedDownloadUrl(manifest) {
   const download = new URL(manifest.url, manifestUrl());
   return download.origin === new URL(manifestUrl()).origin ? download.href : "";
-}
-
-async function fetchFeedFile(url) {
-  const response = await fetch(url, { cache: "no-store", credentials: "omit" });
-  return response.ok ? response : null;
-}
-
-async function isSignedByMeliodas(manifestBytes, signatureText) {
-  const publicKey = await crypto.subtle.importKey(
-    "raw",
-    Uint8Array.fromBase64(SIGNING_PUBLIC_KEY),
-    "Ed25519",
-    false,
-    ["verify"]
-  );
-  return crypto.subtle.verify(
-    "Ed25519",
-    publicKey,
-    Uint8Array.fromBase64(signatureText),
-    manifestBytes
-  );
-}
-
-async function fetchSignedManifest() {
-  const manifestResponse = await fetchFeedFile(manifestUrl());
-  if (!manifestResponse) {
-    return null;
-  }
-  const manifestBytes = await manifestResponse.arrayBuffer();
-  const signatureResponse = await fetchFeedFile(`${manifestUrl()}.sig`);
-  const trusted =
-    signatureResponse &&
-    (await isSignedByMeliodas(manifestBytes, await signatureResponse.text()));
-  if (!trusted) {
-    throw new Error("update manifest signature is missing or wrong");
-  }
-  return JSON.parse(new TextDecoder().decode(manifestBytes));
 }
 
 async function showNotification(manifest, downloadUrl) {
@@ -102,7 +64,12 @@ async function showNotification(manifest, downloadUrl) {
     [
       {
         label: "Download",
-        callback: () => win.openTrustedLinkIn(downloadUrl, "tab"),
+        callback: () => {
+          lazy.UpdateDownload.expect(downloadUrl, manifest.sha256).catch(
+            console.error
+          );
+          win.openTrustedLinkIn(downloadUrl, "tab");
+        },
       },
     ]
   );
@@ -127,7 +94,7 @@ export const UpdateChecker = {
 
   async check() {
     try {
-      const manifest = await fetchSignedManifest();
+      const manifest = await fetchSignedNotice(`${platformName()}.json`);
       if (!manifest) {
         return;
       }

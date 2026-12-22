@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src chrome:; object-src 'none'"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="viewport" content="width=device-width" />
+    <title data-l10n-id="audit-page-title"></title>
+    <link rel="localization" href="browser/meliodasAudit.ftl" />
+    <link rel="stylesheet" href="chrome://browser/content/meliodaslook/page.css" />
+    <link rel="stylesheet" href="chrome://browser/content/meliodasaudit/aboutMeliodasAudit.css" />
+    <script type="module" src="chrome://browser/content/meliodasaudit/aboutMeliodasAudit.mjs"></script>
+  </head>
+  <body>
+    <main class="page">
+      <header class="page-head">
+        <div class="names">
+          <h1 data-l10n-id="audit-heading"></h1>
+          <p class="muted">
+            <span id="host-summary"></span>
+            <span id="attention-summary"></span>
+          </p>
+          <p class="muted">
+            <span id="app-result" data-l10n-id="audit-app-checking"></span>
+            <span data-l10n-id="audit-device-only"></span>
+          </p>
+        </div>
+        <button id="clear" data-l10n-id="audit-clear"></button>
+      </header>
+      <p id="empty" class="notice" data-l10n-id="audit-empty" hidden></p>
+      <div id="owners"></div>
+      <p id="secure-dns" class="meta" hidden></p>
+
+      <section class="part">
+        <h2 class="group" data-l10n-id="audit-open-heading"></h2>
+        <p id="open-summary" class="section-text muted"></p>
+        <ul id="open-list" class="rows" hidden></ul>
+      </section>
+
+      <section class="part">
+        <h2 class="group" data-l10n-id="audit-app-heading"></h2>
+        <div class="surface panel">
+          <p id="app-details"></p>
+          <p class="muted" data-l10n-id="audit-app-outside"></p>
+          <code id="outside-command"></code>
+          <button id="copy-command" data-l10n-id="audit-copy-command"></button>
+        </div>
+      </section>
+
+      <section class="part">
+        <h2 class="group" data-l10n-id="audit-server-heading"></h2>
+        <div class="surface panel">
+          <p class="muted" data-l10n-id="audit-server-text"></p>
+          <button id="check-server" data-l10n-id="audit-check-server"></button>
+          <p id="server-message" hidden></p>
+        </div>
+        <div id="server-contents" hidden>
+          <h3 class="group" data-l10n-id="audit-server-readable"></h3>
+          <ul id="server-devices" class="rows"></ul>
+          <p class="section-text muted" data-l10n-id="audit-server-also-readable"></p>
+          <h3 class="group" data-l10n-id="audit-server-encrypted"></h3>
+          <ul id="server-collections" class="rows"></ul>
+        </div>
+      </section>
+
+      <footer data-l10n-id="audit-footer"></footer>
+    </main>
+  </body>
+</html>

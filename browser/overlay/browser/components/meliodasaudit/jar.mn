@@ -1,0 +1,5 @@
+browser.jar:
+    content/browser/meliodasaudit/aboutMeliodasAudit.html  (content/aboutMeliodasAudit.html)
+    content/browser/meliodasaudit/aboutMeliodasAudit.mjs   (content/aboutMeliodasAudit.mjs)
+    content/browser/meliodasaudit/aboutMeliodasAudit.css   (content/aboutMeliodasAudit.css)
+    content/browser/meliodasaudit/auditViews.mjs           (content/auditViews.mjs)

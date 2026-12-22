@@ -35,7 +35,21 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def write_manifest(installer: Path, manifest_path: Path) -> None:
+def code_hash(app: Path) -> str:
+    details = subprocess.run(
+        ["codesign", "--display", "-vvv", str(app)],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stderr
+    for line in details.splitlines():
+        name, _, value = line.partition("=")
+        if name == "CDHash":
+            return value
+    raise SystemExit(f"{app} has no code hash")
+
+
+def write_manifest(installer: Path, manifest_path: Path) -> dict[str, str]:
     version, _ = read_pinned_release()
     application_ini = RELEASE_TARGET.staging_dir / APP_RESOURCES / (
         "application.ini"
@@ -45,8 +59,18 @@ def write_manifest(installer: Path, manifest_path: Path) -> None:
         "buildId": build_id(application_ini),
         "url": installer.name,
         "sha256": file_sha256(installer),
+        "codeHash": code_hash(RELEASE_TARGET.staging_dir / "Meliodas.app"),
     }
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+    return manifest
+
+
+def copy_for_build(notice_path: Path, build: str) -> Path:
+    build_path = notice_path.with_name(
+        notice_path.name.replace("macos", f"macos-{build}", 1)
+    )
+    build_path.write_bytes(notice_path.read_bytes())
+    return build_path
 
 
 def write_signature(manifest_path: Path, signing_host: str) -> Path:
@@ -86,9 +110,13 @@ def main() -> None:
     signing_host = arguments.destination.partition(":")[0]
     with tempfile.TemporaryDirectory() as staging_dir:
         manifest_path = Path(staging_dir) / "macos.json"
-        write_manifest(installer, manifest_path)
+        manifest = write_manifest(installer, manifest_path)
         signature_path = write_signature(manifest_path, signing_host)
-        upload([installer], arguments.destination)
+        build_notices = [
+            copy_for_build(path, manifest["buildId"])
+            for path in (signature_path, manifest_path)
+        ]
+        upload([installer, *build_notices], arguments.destination)
         upload([signature_path, manifest_path], arguments.destination)
     print(f"Published {installer.name}")
 
