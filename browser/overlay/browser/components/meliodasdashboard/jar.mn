@@ -1,0 +1,5 @@
+browser.jar:
+    content/browser/meliodasdashboard       (content/*.html)
+    content/browser/meliodasdashboard       (content/*.css)
+    content/browser/meliodasdashboard       (content/*.mjs)
+    content/browser/meliodasdashboard       (content/*.svg)

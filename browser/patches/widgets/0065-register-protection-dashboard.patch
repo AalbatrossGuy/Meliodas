@@ -1,0 +1,20 @@
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -34,6 +34,7 @@
+     "controlcenter",
+     "meliodasaccounts",
+     "meliodasaudit",
++    "meliodasdashboard",
+     "meliodasdownloads",
+     "meliodaseditor",
+     "meliodasfixer",
+--- a/browser/components/BrowserComponents.manifest
++++ b/browser/components/BrowserComponents.manifest
+@@ -271,6 +271,7 @@
+ category browser-before-ui-startup moz-src:///browser/components/meliodasdownloads/DownloadVerifier.sys.mjs DownloadVerifier.init
+ category browser-before-ui-startup moz-src:///browser/components/meliodashandover/HandoverGuard.sys.mjs HandoverGuard.init
+ category browser-before-ui-startup moz-src:///browser/components/meliodaspages/SavedPages.sys.mjs SavedPages.init
++category browser-before-ui-startup moz-src:///browser/components/meliodasdashboard/BlockedRequestCounter.sys.mjs BlockedRequestCounter.init
+ category browser-before-ui-startup moz-src:///browser/components/meliodasshelf/HomeShelf.sys.mjs HomeShelf.init
+ category browser-before-ui-startup moz-src:///browser/components/meliodasparking/TabParking.sys.mjs TabParking.init
+ category browser-before-ui-startup moz-src:///browser/components/meliodaseditor/MeliodasEditor.sys.mjs MeliodasEditor.init

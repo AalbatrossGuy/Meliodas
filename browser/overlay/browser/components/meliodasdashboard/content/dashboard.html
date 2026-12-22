@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src chrome:; object-src 'none'"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="viewport" content="width=device-width" />
+    <title data-l10n-id="dashboard-page-title"></title>
+    <link rel="localization" href="browser/meliodasDashboard.ftl" />
+    <link rel="stylesheet" href="chrome://browser/content/meliodaslook/tokens.css" />
+    <link rel="stylesheet" href="chrome://browser/content/meliodasdashboard/dashboard.css" />
+    <link rel="stylesheet" href="chrome://browser/content/meliodasdashboard/calendar.css" />
+    <script type="module" src="chrome://browser/content/meliodasdashboard/dashboard.mjs"></script>
+  </head>
+  <body>
+    <main>
+      <section class="band">
+        <div id="this-page" class="this-page" hidden>
+          <span id="page-count" class="page-count"></span>
+          <div>
+            <strong id="page-summary"></strong>
+            <span id="page-site" class="muted"></span>
+          </div>
+        </div>
+        <ul class="statuses">
+          <li id="connection-status" hidden>
+            <span class="status-icon" aria-hidden="true"></span>
+            <strong></strong>
+            <span class="muted"></span>
+          </li>
+          <li id="dns-status">
+            <span class="status-icon" aria-hidden="true"></span>
+            <strong></strong>
+            <span class="muted"></span>
+          </li>
+          <li id="sync-status">
+            <span class="status-icon" aria-hidden="true"></span>
+            <strong></strong>
+            <span class="muted"></span>
+          </li>
+        </ul>
+      </section>
+
+      <header class="headline">
+        <div>
+          <h1 id="headline"></h1>
+          <p id="counting-starts" class="muted" data-l10n-id="dashboard-counting-starts" hidden></p>
+        </div>
+        <ul id="legend" class="legend"></ul>
+      </header>
+
+      <div class="columns">
+        <div class="history">
+          <section id="calendar-part" hidden>
+            <div id="calendar-scroll" class="calendar-scroll">
+              <div id="calendar" class="calendar" role="grid" data-l10n-id="dashboard-calendar"></div>
+            </div>
+            <div id="day-tip" class="day-tip" aria-hidden="true" hidden></div>
+            <details class="day-table">
+              <summary data-l10n-id="dashboard-show-table"></summary>
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col" data-l10n-id="dashboard-table-day"></th>
+                    <th scope="col" data-l10n-id="dashboard-table-count"></th>
+                  </tr>
+                </thead>
+                <tbody id="table-days"></tbody>
+              </table>
+            </details>
+          </section>
+          <section id="hawk-total" class="hawk-total" hidden>
+            <span id="hawk-total-count" class="hawk-total-count"></span>
+            <span id="hawk-total-label"></span>
+            <span class="muted" data-l10n-id="dashboard-all-time"></span>
+          </section>
+        </div>
+        <section id="day-card" class="day-card" aria-live="polite" aria-atomic="true" hidden>
+          <h2 id="day-name"></h2>
+          <p id="day-total" class="muted"></p>
+          <div id="type-bar" class="type-bar" aria-hidden="true"></div>
+          <ul id="type-list" class="type-list"></ul>
+          <h2 data-l10n-id="dashboard-companies"></h2>
+          <p class="muted" data-l10n-id="dashboard-requests-blocked"></p>
+          <p id="no-companies" data-l10n-id="dashboard-no-companies" hidden></p>
+          <ul id="company-list" class="company-list"></ul>
+        </section>
+      </div>
+
+      <footer class="muted"></footer>
+    </main>
+  </body>
+</html>

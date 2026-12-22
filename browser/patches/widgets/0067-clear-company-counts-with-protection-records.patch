@@ -1,0 +1,32 @@
+--- a/toolkit/components/cleardata/ClearDataService.sys.mjs
++++ b/toolkit/components/cleardata/ClearDataService.sys.mjs
+@@ -1735,7 +1735,13 @@
+ 
+ const ContentBlockingCleaner = {
+   deleteAll() {
+-    return lazy.TrackingDBService.clearAll();
++    const { CompanyCounts } = ChromeUtils.importESModule(
++      "moz-src:///browser/components/meliodasdashboard/CompanyCounts.sys.mjs"
++    );
++    return Promise.all([
++      lazy.TrackingDBService.clearAll(),
++      CompanyCounts.clearAll(),
++    ]);
+   },
+ 
+   async deleteByPrincipal(aPrincipal, aIsUserRequest) {
+@@ -1757,7 +1763,13 @@
+   },
+ 
+   deleteByRange(aFrom) {
+-    return lazy.TrackingDBService.clearSince(aFrom);
++    const { CompanyCounts } = ChromeUtils.importESModule(
++      "moz-src:///browser/components/meliodasdashboard/CompanyCounts.sys.mjs"
++    );
++    return Promise.all([
++      lazy.TrackingDBService.clearSince(aFrom / 1000),
++      CompanyCounts.clearSince(aFrom / 1000),
++    ]);
+   },
+ };
+ 
