@@ -1,0 +1,194 @@
+--- a/browser/extensions/newtab/content-src/components/Base/Base.jsx
++++ b/browser/extensions/newtab/content-src/components/Base/Base.jsx
+@@ -8,7 +8,6 @@
+ import { connect } from "react-redux";
+ import { DiscoveryStreamBase } from "content-src/components/DiscoveryStreamBase/DiscoveryStreamBase";
+ import { ErrorBoundary } from "content-src/components/ErrorBoundary/ErrorBoundary";
+-import { CustomizeMenu } from "content-src/components/CustomizeMenu/CustomizeMenu";
+ import { BaseContext } from "content-src/lib/BaseContext";
+ import {
+   CUSTOMIZE_PANEL_SOURCES,
+@@ -616,9 +615,7 @@
+     this.props.dispatch(ac.UserEvent({ event: "OPEN_NEWTAB_PREFS" }));
+   }
+ 
+-  openCustomizationMenu(source) {
+-    this.props.dispatch({ type: at.SHOW_PERSONALIZE, data: { source } });
+-  }
++  openCustomizationMenu() {}
+ 
+   openFromCustomizeButton() {
+     this.openCustomizationMenu(CUSTOMIZE_PANEL_SOURCES.CUSTOMIZE_BUTTON);
+@@ -1415,65 +1412,6 @@
+               <div className="spaces-panel-backdrop" />
+             )}
+             <ConfirmDialog />
+-            <menu className="personalizeButtonWrapper nova-enabled">
+-              <CustomizeMenu
+-                onClose={this.closeCustomizationMenu}
+-                onOpen={this.openFromCustomizeButton}
+-                openPreferences={this.openPreferences}
+-                setPref={this.setPref}
+-                enabledSections={enabledSections}
+-                enabledWidgets={enabledWidgets}
+-                wallpapersEnabled={wallpapersEnabled}
+-                wallpapersUserEnabled={wallpapersUserEnabled}
+-                activeWallpaper={activeWallpaper}
+-                pocketRegion={pocketRegion}
+-                mayHaveTopicSections={mayHavePersonalizedTopicSections}
+-                mayHaveInferredPersonalization={mayHaveInferredPersonalization}
+-                mayHaveWeather={mayHaveWeather}
+-                mayHaveWebNotifications={mayHaveWebNotifications}
+-                mayHaveWidgets={mayHaveWidgets}
+-                // @nova-cleanup(remove-conditional): Delete the eight
+-                // mayHave*Widget props from this render site once the classic
+-                // widget toggle block in ContentSection.jsx is deleted. Keep
+-                // enabledWidgets: its widgetsMaximized and widgetsMayBeMaximized
+-                // members are read by the widget size telemetry in
+-                // ContentSection.jsx.
+-                mayHaveTimerWidget={mayHaveTimerWidget}
+-                mayHaveListsWidget={mayHaveListsWidget}
+-                mayHaveClocksWidget={mayHaveClocksWidget}
+-                mayHavePrivacyWidget={mayHavePrivacyWidget}
+-                mayHaveCrosswordWidget={mayHaveCrosswordWidget}
+-                mayHaveStocksWidget={mayHaveStocksWidget}
+-                mayHavePictureOfTheDayWidget={mayHavePictureOfTheDayWidget}
+-                mayHaveRecentSearchesWidget={mayHaveRecentSearchesWidget}
+-                mayHaveWeatherForecast={
+-                  prefs["widgets.system.weatherForecast.enabled"]
+-                }
+-                weatherDisplay={prefs["weather.display"]}
+-                showing={customizeMenuVisible}
+-                toggleSectionsMgmtPanel={this.toggleSectionsMgmtPanel}
+-                activeSubpanel={this.state.activeSubpanel}
+-                toggleWidgetsManagementPanel={this.toggleWidgetsManagementPanel}
+-                toggleThemesPanel={this.toggleThemesPanel}
+-                wallpapersPanelCategory={this.state.wallpapersPanelCategory}
+-                openWallpapersPanel={this.openWallpapersPanel}
+-                closeWallpapersPanel={this.closeWallpapersPanel}
+-                closeSubpanels={this.closeSubpanels}
+-                widgetsEnabled={widgetsEnabled}
+-                dispatch={this.props.dispatch}
+-              />
+-              {shouldShowOMCHighlight(
+-                this.props.Messages,
+-                "CustomWallpaperHighlight"
+-              ) && (
+-                <MessageWrapper dispatch={this.props.dispatch}>
+-                  <WallpaperFeatureHighlight
+-                    position="inset-block-start inset-inline-start"
+-                    dispatch={this.props.dispatch}
+-                  />
+-                </MessageWrapper>
+-              )}
+-            </menu>
+             {this.props.Notifications?.showNotifications && (
+               <ErrorBoundary>
+                 <Notifications dispatch={this.props.dispatch} />
+@@ -1591,57 +1529,6 @@
+               <TopicSelection supportUrl={supportUrl} />
+             )}
+           </div>
+-          {/* Floating menu for customize menu toggle */}
+-          <menu className="personalizeButtonWrapper">
+-            <CustomizeMenu
+-              onClose={this.closeCustomizationMenu}
+-              onOpen={this.openFromCustomizeButton}
+-              openPreferences={this.openPreferences}
+-              setPref={this.setPref}
+-              enabledSections={enabledSections}
+-              enabledWidgets={enabledWidgets}
+-              wallpapersEnabled={wallpapersEnabled}
+-              wallpapersUserEnabled={wallpapersUserEnabled}
+-              activeWallpaper={activeWallpaper}
+-              pocketRegion={pocketRegion}
+-              mayHaveTopicSections={mayHavePersonalizedTopicSections}
+-              mayHaveInferredPersonalization={mayHaveInferredPersonalization}
+-              mayHaveWeather={mayHaveWeather}
+-              mayHaveWebNotifications={mayHaveWebNotifications}
+-              mayHaveWidgets={mayHaveWidgets}
+-              mayHaveTimerWidget={mayHaveTimerWidget}
+-              mayHaveListsWidget={mayHaveListsWidget}
+-              mayHaveClocksWidget={mayHaveClocksWidget}
+-              mayHavePrivacyWidget={mayHavePrivacyWidget}
+-              mayHaveCrosswordWidget={mayHaveCrosswordWidget}
+-              mayHaveStocksWidget={mayHaveStocksWidget}
+-              mayHavePictureOfTheDayWidget={mayHavePictureOfTheDayWidget}
+-              mayHaveRecentSearchesWidget={mayHaveRecentSearchesWidget}
+-              mayHaveWeatherForecast={
+-                prefs["widgets.system.weatherForecast.enabled"]
+-              }
+-              weatherDisplay={prefs["weather.display"]}
+-              showing={customizeMenuVisible}
+-              toggleSectionsMgmtPanel={this.toggleSectionsMgmtPanel}
+-              activeSubpanel={this.state.activeSubpanel}
+-              toggleThemesPanel={this.toggleThemesPanel}
+-              wallpapersPanelCategory={this.state.wallpapersPanelCategory}
+-              openWallpapersPanel={this.openWallpapersPanel}
+-              closeWallpapersPanel={this.closeWallpapersPanel}
+-              closeSubpanels={this.closeSubpanels}
+-            />
+-            {shouldShowOMCHighlight(
+-              this.props.Messages,
+-              "CustomWallpaperHighlight"
+-            ) && (
+-              <MessageWrapper dispatch={this.props.dispatch}>
+-                <WallpaperFeatureHighlight
+-                  position="inset-block-start inset-inline-start"
+-                  dispatch={this.props.dispatch}
+-                />
+-              </MessageWrapper>
+-            )}
+-          </menu>
+         </div>
+       </BaseContext.Provider>
+     );
+--- a/browser/extensions/newtab/lib/AboutPreferences.sys.mjs
++++ b/browser/extensions/newtab/lib/AboutPreferences.sys.mjs
+@@ -489,16 +489,7 @@
+           l10nId: "home-prefs-firefox-home-disabled-notice",
+           controlAttrs: {
+             type: "info",
+-          },
+-        },
+-        {
+-          id: "chooseWallpaper",
+-          l10nId: "home-prefs-choose-wallpaper-link2",
+-          control: "moz-box-link",
+-          controlAttrs: {
+-            href: HOME_CUSTOMIZE_URL,
+           },
+-          iconSrc: "chrome://browser/skin/customize.svg",
+         },
+         ...(novaEnabled
+           ? [
+@@ -558,14 +549,6 @@
+           // Weather is managed with the other widgets.
+           ...(weatherNested && { subcategory: "weather" }),
+           items: [
+-            {
+-              id: "manageWidgets",
+-              l10nId: "home-prefs-manage-widgets-link",
+-              control: "moz-box-link",
+-              controlAttrs: {
+-                href: HOME_CUSTOMIZE_WIDGETS_URL,
+-              },
+-            },
+           ],
+         },
+         ...(weatherNested
+@@ -584,14 +567,6 @@
+           l10nId: "home-prefs-stories-header2",
+           control: "moz-toggle",
+           items: [
+-            {
+-              id: "manageTopics",
+-              l10nId: "home-prefs-manage-topics-link2",
+-              control: "moz-box-link",
+-              controlAttrs: {
+-                href: HOME_CUSTOMIZE_TOPICS_URL,
+-              },
+-            },
+           ],
+         },
+         {
