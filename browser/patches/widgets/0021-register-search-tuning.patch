@@ -1,0 +1,17 @@
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -37,6 +37,7 @@
+     "meliodasfixer",
+     "meliodasleakguard",
+     "meliodaspaperwork",
++    "meliodassearch",
+     "meliodassync",
+     "meliodastools",
+     "meliodasupdate",
+--- a/browser/components/BrowserComponents.manifest
++++ b/browser/components/BrowserComponents.manifest
+@@ -266,3 +266,4 @@
+ category browser-before-ui-startup moz-src:///browser/components/meliodasaccounts/AccountLedger.sys.mjs AccountLedger.init
+ category browser-before-ui-startup moz-src:///browser/components/meliodasaudit/SelfAudit.sys.mjs SelfAudit.init
+ category browser-before-ui-startup moz-src:///browser/components/meliodaspaperwork/Paperwork.sys.mjs Paperwork.init
++category browser-before-ui-startup moz-src:///browser/components/meliodassearch/SearchTuning.sys.mjs SearchTuning.init

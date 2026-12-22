@@ -1,0 +1,8 @@
+const RESOURCE = "browser/meliodasSearch.ftl";
+
+let localization = null;
+
+export function searchText(id, details = {}) {
+  localization ??= new Localization([RESOURCE], true);
+  return localization.formatValueSync(id, details);
+}

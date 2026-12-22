@@ -1,0 +1,30 @@
+--- a/browser/components/preferences/jar.mn
++++ b/browser/components/preferences/jar.mn
+@@ -28,6 +28,7 @@
+    content/browser/preferences/config/accounts.mjs                      (config/accounts.mjs)
+    content/browser/preferences/config/leak-guard.mjs                    (config/leak-guard.mjs)
+    content/browser/preferences/config/paperwork.mjs                     (config/paperwork.mjs)
++   content/browser/preferences/config/search-tuning.mjs                 (config/search-tuning.mjs)
+    content/browser/preferences/config/site-fixes.mjs                    (config/site-fixes.mjs)
+    content/browser/preferences/config/containers.mjs                    (config/containers.mjs)
+    content/browser/preferences/config/account-sync.mjs                  (config/account-sync.mjs)
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -468,6 +468,7 @@
+       "searchSuggestions",
+       "firefoxSuggest",
+       "addressBarNavigation",
++      "searchTuning",
+     ],
+     iconSrc: "chrome://browser/skin/preferences/category-search.svg",
+     module: "chrome://browser/content/preferences/config/search.mjs",
+--- a/browser/components/preferences/config/search.mjs
++++ b/browser/components/preferences/config/search.mjs
+@@ -4,6 +4,7 @@
+ 
+ import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
+ import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
++import "chrome://browser/content/preferences/config/search-tuning.mjs";
+ 
+ const { XPCOMUtils } = ChromeUtils.importESModule(
+   "resource://gre/modules/XPCOMUtils.sys.mjs"

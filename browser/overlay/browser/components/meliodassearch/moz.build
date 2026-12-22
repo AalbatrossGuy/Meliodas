@@ -1,0 +1,13 @@
+MOZ_SRC_FILES += [
+    "ResultsPage.sys.mjs",
+    "SearchCounts.sys.mjs",
+    "SearchLearner.sys.mjs",
+    "SearchMenu.sys.mjs",
+    "SearchResultsChild.sys.mjs",
+    "SearchResultsParent.sys.mjs",
+    "SearchSuggestions.sys.mjs",
+    "SearchText.sys.mjs",
+    "SearchTuning.sys.mjs",
+    "SiteRules.sys.mjs",
+    "VisitSignals.sys.mjs",
+]
