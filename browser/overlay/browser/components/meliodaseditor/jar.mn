@@ -1,0 +1,7 @@
+browser.jar:
+    content/browser/meliodaseditor/                 (content/*.mjs)
+    content/browser/meliodaseditor/editor.html      (content/editor.html)
+    content/browser/meliodaseditor/                 (content/*.css)
+    content/browser/meliodaseditor/icons/           (content/icons/*.svg)
+    content/browser/meliodaseditor/engine/          (content/engine/*.mjs)
+    content/browser/meliodaseditor/engine/LICENSES.txt (content/engine/LICENSES.txt)

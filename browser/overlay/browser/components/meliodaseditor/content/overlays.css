@@ -1,0 +1,287 @@
+#menu {
+  position: fixed;
+  position-anchor: --menu-button;
+  position-area: block-end span-inline-start;
+  inset: auto;
+  box-sizing: border-box;
+  overflow: auto;
+  width: 236px;
+  max-height: calc(100% - 8px);
+  margin: 6px 0 0;
+  margin-inline-end: -4px;
+  padding: 6px;
+}
+
+#menu:focus {
+  outline: none;
+}
+
+.menu-group {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--meliodas-glass-line);
+}
+
+#menu-open + .menu-group,
+.menu-group:first-child {
+  padding-top: 0;
+}
+
+.menu-group:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+#editor:has(#folders:not([hidden])) #menu-open {
+  display: none;
+}
+
+#editor:has(#folders[hidden]) #menu-open + .menu-group {
+  padding-top: 4px;
+}
+
+#menu button {
+  flex: none;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 0 10px;
+}
+
+#menu button:hover:not(:disabled),
+#menu button:focus-visible {
+  background: var(--meliodas-glass-row);
+}
+
+#menu button:focus-visible {
+  outline-offset: -2px;
+}
+
+dialog {
+  box-sizing: border-box;
+  overflow: auto;
+  width: min(400px, calc(100% - 24px));
+  max-width: none;
+  max-height: calc(100% - 24px);
+  padding: 20px;
+}
+
+dialog.wide {
+  width: min(560px, calc(100% - 24px));
+}
+
+dialog::backdrop {
+  background: var(--editor-veil);
+}
+
+dialog form,
+dialog label:has(input[type="text"]),
+.wide[open],
+#gitea-browser {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+dialog h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+dialog p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.wide label:has(input:not([type="radio"], [type="checkbox"]), select, textarea) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+}
+
+dialog label > span:first-child {
+  color: var(--meliodas-glass-muted);
+}
+
+dialog label:has([type="radio"], [type="checkbox"]) {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 26px;
+}
+
+dialog input[type="radio"],
+dialog input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+}
+
+#settings label:has(select) {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+textarea,
+input:not([type="radio"], [type="checkbox"]) {
+  box-sizing: border-box;
+  min-height: 36px;
+  min-width: 0;
+  padding: 6px 11px;
+  border: 1px solid var(--meliodas-glass-line);
+  border-radius: 9px;
+  background: var(--meliodas-surface);
+  color: var(--meliodas-text);
+}
+
+::placeholder {
+  color: var(--meliodas-muted);
+  opacity: 1;
+}
+
+#commit-branch-name {
+  margin-inline-start: 22px;
+}
+
+textarea,
+dialog pre,
+#regex-pattern,
+#commit-branch-name,
+#regex-matches {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 12.5px;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+dialog .choices,
+.wide form.choices {
+  display: flex;
+  justify-content: flex-end;
+}
+
+dialog .choices.reversed {
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+}
+
+dialog #regex-flags,
+dialog .draft-list .choices {
+  justify-content: flex-start;
+}
+
+dialog button {
+  background: var(--meliodas-glass-row);
+}
+
+dialog button:hover:not(:disabled) {
+  background: var(--meliodas-pressed);
+}
+
+dialog .choices button {
+  min-width: 84px;
+  min-height: 32px;
+}
+
+dialog button.primary {
+  background: var(--meliodas-accent);
+}
+
+dialog button.primary:hover:not(:disabled) {
+  background: var(--meliodas-accent-hover);
+}
+
+dialog #gitea-disconnect,
+dialog #snippet-save-selection {
+  justify-self: start;
+}
+
+.draft-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  max-height: 300px;
+  margin: 0;
+  padding: 2px;
+  overflow: auto;
+  list-style: none;
+}
+
+.draft-list:empty {
+  display: none;
+}
+
+.draft-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+.draft-list .entry-name {
+  flex: 1;
+  min-width: 0;
+  text-align: start;
+}
+
+.draft-list button.entry-name {
+  justify-content: flex-start;
+  background: none;
+  white-space: normal;
+}
+
+#elsewhere-drafts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+dialog pre {
+  box-sizing: border-box;
+  overflow: auto;
+  width: 100%;
+  max-height: 160px;
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: var(--meliodas-sunken);
+  white-space: pre-wrap;
+}
+
+dialog pre:empty {
+  display: none;
+}
+
+mark {
+  border-radius: 3px;
+  background: var(--editor-selection);
+  color: inherit;
+}
+
+.quiet {
+  color: var(--meliodas-glass-muted);
+}
+
+.problem {
+  color: var(--meliodas-danger);
+}
+
+.problem:empty {
+  display: none;
+}
+
+@media (forced-colors) {
+  dialog button {
+    border: 1px solid ButtonText;
+  }
+}

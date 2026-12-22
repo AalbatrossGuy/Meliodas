@@ -1,0 +1,58 @@
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -35,6 +35,7 @@
+     "meliodasaccounts",
+     "meliodasaudit",
+     "meliodasdownloads",
++    "meliodaseditor",
+     "meliodasfixer",
+     "meliodashandover",
+     "meliodasleakguard",
+--- a/browser/components/BrowserComponents.manifest
++++ b/browser/components/BrowserComponents.manifest
+@@ -272,3 +272,4 @@
+ category browser-before-ui-startup moz-src:///browser/components/meliodaspages/SavedPages.sys.mjs SavedPages.init
+ category browser-before-ui-startup moz-src:///browser/components/meliodasshelf/HomeShelf.sys.mjs HomeShelf.init
+ category browser-before-ui-startup moz-src:///browser/components/meliodasparking/TabParking.sys.mjs TabParking.init
++category browser-before-ui-startup moz-src:///browser/components/meliodaseditor/MeliodasEditor.sys.mjs MeliodasEditor.init
+--- a/browser/components/about/components.conf
++++ b/browser/components/about/components.conf
+@@ -19,6 +19,7 @@
+     'meliodas-pages',
+     'meliodas-parked',
+     'meliodas-audit',
++    'meliodas-editor',
+     'meliodas-sync',
+     'policies',
+     'preferences',
+--- a/browser/components/about/AboutRedirector.cpp
++++ b/browser/components/about/AboutRedirector.cpp
+@@ -101,6 +101,8 @@
+     {"meliodas-pages",
+      "chrome://browser/content/meliodaspages/savedPages.html",
+      nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI},
++    {"meliodas-editor", "chrome://browser/content/meliodaseditor/editor.html",
++     nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI},
+     {"meliodas-parked",
+      "chrome://browser/content/meliodasparking/parkedTabs.html",
+      nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI},
+--- a/dom/base/nsFrameLoader.cpp
++++ b/dom/base/nsFrameLoader.cpp
+@@ -2630,6 +2630,7 @@
+       const bool allowed = [&] {
+         const nsLiteralCString kAllowedURIs[] = {
+             "about:addons"_ns,
++            "about:meliodas-editor"_ns,
+             "about:meliodas-pages"_ns,
+             "chrome://browser/content/aiwindow/aiWindow.html"_ns,
+             "chrome://mozapps/content/extensions/aboutaddons.html"_ns,
+--- a/browser/base/content/browser.xhtml
++++ b/browser/base/content/browser.xhtml
+@@ -115,6 +115,7 @@
+   <link rel="localization" href="browser/meliodasAccounts.ftl"/>
+   <link rel="localization" href="browser/meliodasAudit.ftl"/>
+   <link rel="localization" href="browser/meliodasDownloads.ftl"/>
++  <link rel="localization" href="browser/meliodasEditor.ftl"/>
+   <link rel="localization" href="browser/meliodasPages.ftl"/>
+   <link rel="localization" href="browser/meliodasPaperwork.ftl"/>
+   <link rel="localization" href="browser/meliodasParking.ftl"/>

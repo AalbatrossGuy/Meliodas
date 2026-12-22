@@ -1,0 +1,21 @@
+--- a/toolkit/mozapps/handling/ContentDispatchChooser.sys.mjs
++++ b/toolkit/mozapps/handling/ContentDispatchChooser.sys.mjs
+@@ -12,6 +12,8 @@
+ 
+ ChromeUtils.defineESModuleGetters(lazy, {
+   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
++  PreviewGuard:
++    "moz-src:///browser/components/meliodaseditor/PreviewGuard.sys.mjs",
+ });
+ 
+ const DIALOG_URL_APP_CHOOSER =
+@@ -65,6 +67,9 @@
+     aTriggeredExternally = false,
+     aHasValidUserGestureActivation = false
+   ) {
++    if (lazy.PreviewGuard.blocksOtherApp(aBrowsingContext, aURI)) {
++      return;
++    }
+     const isStandardProtocol = E10SUtils.STANDARD_SAFE_PROTOCOLS.includes(
+       aURI.scheme
+     );

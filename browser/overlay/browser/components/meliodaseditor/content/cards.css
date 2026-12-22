@@ -1,0 +1,412 @@
+#folders {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  width: 184px;
+  min-height: 0;
+  color: var(--meliodas-muted);
+}
+
+.side-head {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  align-items: center;
+  min-height: 38px;
+}
+
+.side-head #toggle-folders {
+  padding: 0 8px;
+}
+
+#folders ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#folders ul ul {
+  padding-inline-start: 16px;
+}
+
+#folder-list {
+  overflow: auto;
+}
+
+#folder-list ~ #no-folders {
+  margin: 0;
+  padding: 0 8px;
+}
+
+#folder-list:not(:empty) ~ #no-folders {
+  display: none;
+}
+
+#folders summary,
+.file-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: 30px;
+  border-radius: var(--editor-button-radius);
+}
+
+#folders summary {
+  gap: 4px;
+  padding-inline-start: 6px;
+}
+
+#folders summary::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: url("icons/chevron-right.svg") center / contain no-repeat;
+  -moz-context-properties: fill;
+  fill: currentColor;
+}
+
+#folders details[open] > summary::before {
+  background-image: url("icons/chevron-down.svg");
+}
+
+#folders summary:hover,
+.file-entry:hover {
+  background: var(--meliodas-hover);
+}
+
+.file-entry:has([aria-current]) {
+  background: var(--meliodas-active-tab);
+  color: var(--meliodas-text);
+  font-weight: 600;
+}
+
+#folders .entry-name {
+  overflow: hidden;
+  flex: 1;
+  min-width: 40px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+}
+
+#folders button.entry-name {
+  justify-content: flex-start;
+  padding-inline: 8px 4px;
+  background: none;
+}
+
+#folders button.entry-name::before {
+  margin-inline-end: 1px;
+}
+
+.commands {
+  display: none;
+  margin-inline-start: auto;
+}
+
+.commands button {
+  min-width: 24px;
+  min-height: 26px;
+  padding: 0;
+}
+
+#folders .commands button[data-icon]:empty {
+  width: 24px;
+}
+
+.commands button::before {
+  width: 14px;
+  height: 14px;
+}
+
+:is(.file-entry, summary):is(:hover, :focus-within) > .commands {
+  display: flex;
+}
+
+#work-area {
+  display: flex;
+  flex: 1;
+  gap: var(--meliodas-gap);
+  min-height: 0;
+}
+
+#sheet,
+#preview {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--meliodas-card-radius);
+}
+
+#sheet {
+  flex: 1;
+  background: var(--meliodas-surface);
+  box-shadow: var(--meliodas-island-shadow);
+}
+
+#code {
+  flex: 1;
+  min-height: 0;
+}
+
+#sheet:has(#comparison:not([hidden])) {
+  background: var(--meliodas-sunken);
+  box-shadow: none;
+
+  & #code {
+    display: none;
+  }
+}
+
+#status {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  align-items: center;
+  min-height: 40px;
+  padding: 4px 16px 4px 10px;
+  color: var(--meliodas-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+#source {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#saved {
+  margin-inline-start: auto;
+}
+
+select {
+  appearance: none;
+  box-sizing: border-box;
+  min-height: var(--editor-button-height);
+  padding-block: 0;
+  padding-inline: 8px 26px;
+  border: 1px solid var(--meliodas-line);
+  border-radius: var(--editor-button-radius);
+  background: url("icons/chevron-down.svg") right 8px center / 14px no-repeat;
+  background-color: var(--meliodas-surface);
+  -moz-context-properties: fill;
+  fill: currentColor;
+  text-overflow: ellipsis;
+}
+
+select:dir(rtl) {
+  background-position-x: left 8px;
+}
+
+#language {
+  field-sizing: content;
+  max-width: 180px;
+  border-color: transparent;
+  background-color: transparent;
+}
+
+#language:hover:not(:disabled) {
+  background-color: var(--meliodas-hover);
+}
+
+#language:disabled {
+  opacity: 0.42;
+}
+
+#comparison {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#comparison > header,
+#preview > header {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 2px;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 5px;
+  color: var(--meliodas-muted);
+  font-size: 12px;
+}
+
+#comparison > header label,
+#preview > header label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  padding: 0 8px;
+}
+
+#compare-with {
+  min-width: 0;
+  max-width: 240px;
+}
+
+#nothing-to-compare {
+  margin: 0;
+  padding: 12px 14px;
+}
+
+#comparison-view {
+  overflow: auto;
+  flex: 1;
+  margin: 0 6px;
+  border-radius: 8px;
+  background: var(--meliodas-surface);
+}
+
+#comparison-view:empty {
+  background: none;
+}
+
+#comparison-view .cm-merge-revert button {
+  color: var(--meliodas-accent);
+}
+
+#preview {
+  flex: 0 1 392px;
+  background: var(--meliodas-sunken);
+}
+
+#preview-page {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  min-height: 0;
+  margin: 0 6px;
+  border-radius: 8px;
+  color-scheme: light;
+  background: Canvas;
+}
+
+#preview-frame {
+  flex: 1;
+}
+
+#log {
+  position: relative;
+  display: flex;
+  flex: 0 0 150px;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#preview[data-mode="run"] > #preview-page {
+  flex: 0 0 0;
+}
+
+#preview[data-mode="run"] > #log {
+  flex: 1;
+}
+
+#output {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 36px 14px 8px;
+  font: 12px/1.7 ui-monospace, Menlo, monospace;
+  list-style: none;
+}
+
+#output li {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+#output .error {
+  color: var(--editor-code-invalid);
+}
+
+#output .warn {
+  color: var(--meliodas-warning);
+}
+
+#output .note {
+  color: var(--meliodas-muted);
+  font: italic 12.5px/1.5 system-ui;
+}
+
+#clear-output {
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 5px;
+  color: var(--meliodas-muted);
+  font-size: 12px;
+}
+
+#messages:empty {
+  display: none;
+}
+
+.message {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 6px 4px 14px;
+  border-radius: var(--meliodas-card-radius);
+  background: var(--meliodas-warning-soft);
+}
+
+.message > span {
+  flex: 1;
+  min-width: 180px;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}
+
+.message button {
+  background: var(--meliodas-hover);
+}
+
+.message button:hover:not(:disabled) {
+  background: var(--meliodas-pressed);
+}
+
+@media (max-width: 760px) {
+  #work-area {
+    flex-direction: column;
+  }
+
+  #preview {
+    flex: 0 0 50%;
+  }
+
+  #log {
+    flex-basis: 110px;
+  }
+}
+
+@media (max-width: 700px) {
+  #editor {
+    flex-direction: column;
+  }
+
+  #folders {
+    width: auto;
+    max-height: 30%;
+  }
+}
+
+@media (forced-colors) {
+  #sheet,
+  #preview,
+  .message,
+  .file-entry:has([aria-current]) {
+    border: 1px solid CanvasText;
+  }
+}

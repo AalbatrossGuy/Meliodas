@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src chrome:; style-src chrome: 'unsafe-inline'; img-src chrome: data:; object-src 'none'"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="viewport" content="width=device-width" />
+    <title data-l10n-id="editor-page-title"></title>
+    <link rel="localization" href="browser/meliodasEditor.ftl" />
+    <link rel="stylesheet" href="chrome://browser/content/meliodaslook/tokens.css" />
+    <link rel="stylesheet" href="chrome://browser/content/meliodaslook/frame.css" />
+    <link rel="stylesheet" href="chrome://browser/content/meliodaseditor/editor.css" />
+    <link rel="stylesheet" href="chrome://browser/content/meliodaseditor/cards.css" />
+    <link rel="stylesheet" href="chrome://browser/content/meliodaseditor/overlays.css" />
+    <script type="module" src="chrome://browser/content/meliodaseditor/editor.mjs"></script>
+  </head>
+  <body>
+    <div id="editor" hidden>
+      <nav id="folders" data-l10n-id="editor-folder-panel" hidden>
+        <div class="side-head">
+          <button id="toggle-folders" data-icon="folder"><span data-l10n-id="editor-folders"></span></button>
+          <span class="grow"></span>
+          <button id="open-files" data-icon="open-file" data-l10n-id="editor-open-button"></button>
+          <button id="open-folder" data-icon="open-folder" data-l10n-id="editor-open-folder-button"></button>
+        </div>
+        <ul id="folder-list"></ul>
+        <p id="no-folders" data-l10n-id="editor-no-folders"></p>
+      </nav>
+      <div id="stage">
+        <div id="toolbar" role="toolbar" data-l10n-id="editor-toolbar">
+          <button id="show-folders" data-icon="folder" data-l10n-id="editor-folders-button" hidden></button>
+          <div id="file-tabs" role="tablist" data-l10n-id="editor-open-files"></div>
+          <button id="new-file" data-icon="plus" data-l10n-id="editor-new-button"></button>
+          <span class="grow"></span>
+          <div class="island">
+            <button id="show-preview" data-icon="preview" hidden><span data-l10n-id="editor-preview"></span></button>
+            <button id="run-script" data-icon="run" hidden><span data-l10n-id="editor-run"></span></button>
+            <button id="save" data-icon="save"><span data-l10n-id="editor-save"></span></button>
+            <button id="menu-button" data-icon="menu" data-l10n-id="editor-menu-button" popovertarget="menu" aria-haspopup="menu" aria-expanded="false"></button>
+          </div>
+        </div>
+        <div id="menu" class="meliodas-glass" popover="auto" role="menu" tabindex="-1" data-l10n-id="editor-toolbar">
+          <div class="menu-group" role="group" id="menu-open">
+            <button id="menu-open-files" role="menuitem" tabindex="-1" data-icon="open-file"><span data-l10n-id="editor-open"></span></button>
+            <button id="menu-open-folder" role="menuitem" tabindex="-1" data-icon="open-folder"><span data-l10n-id="editor-open-folder"></span></button>
+          </div>
+          <div class="menu-group" role="group">
+            <button id="search" role="menuitem" tabindex="-1" data-icon="search"><span data-l10n-id="editor-search"></span></button>
+            <button id="tidy" role="menuitem" tabindex="-1" data-icon="tidy"><span data-l10n-id="editor-tidy"></span></button>
+            <button id="compare" role="menuitem" tabindex="-1" data-icon="compare"><span data-l10n-id="editor-compare"></span></button>
+            <button id="try-on-page" role="menuitem" tabindex="-1" data-icon="try"><span data-l10n-id="editor-try"></span></button>
+          </div>
+          <div class="menu-group" role="group">
+            <button id="show-snippets" role="menuitem" tabindex="-1" data-icon="snippets"><span data-l10n-id="editor-snippets"></span></button>
+            <button id="test-regex" role="menuitem" tabindex="-1" data-icon="pattern"><span data-l10n-id="editor-regex"></span></button>
+          </div>
+          <div class="menu-group" role="group">
+            <button id="save-as" role="menuitem" tabindex="-1" data-icon="save-as"><span data-l10n-id="editor-save-as"></span></button>
+            <button id="open-gitea" role="menuitem" tabindex="-1" data-icon="gitea"><span data-l10n-id="editor-gitea"></span></button>
+            <button id="show-closed" role="menuitem" tabindex="-1" data-icon="recent"><span data-l10n-id="editor-recently-closed"></span></button>
+          </div>
+          <div class="menu-group" role="group">
+            <button id="show-settings" role="menuitem" tabindex="-1" data-icon="settings"><span data-l10n-id="editor-settings"></span></button>
+            <button id="toggle-split" role="menuitem" tabindex="-1" data-icon="split"><span data-l10n-id="editor-to-split"></span></button>
+          </div>
+        </div>
+        <div id="messages" aria-live="polite"></div>
+        <div id="trial" class="message" hidden>
+          <span id="trial-text"></span>
+          <button id="run-on-page" data-l10n-id="editor-run-on-page"></button>
+          <button id="keep-for-site" data-l10n-id="editor-keep"></button>
+          <button id="end-trial" data-l10n-id="editor-end-trial"></button>
+        </div>
+        <div id="work-area">
+          <div id="sheet">
+            <section id="comparison" data-l10n-id="editor-comparison" hidden>
+              <header>
+                <label>
+                  <span data-l10n-id="editor-compare-with"></span>
+                  <select id="compare-with"></select>
+                </label>
+                <span class="grow"></span>
+                <button id="close-comparison" data-icon="close" data-l10n-id="editor-close-button"></button>
+              </header>
+              <p id="nothing-to-compare" data-l10n-id="editor-nothing-to-compare" hidden></p>
+              <div id="comparison-view"></div>
+            </section>
+            <main id="code"></main>
+            <footer id="status">
+              <label>
+                <span class="visually-hidden" data-l10n-id="editor-language"></span>
+                <select id="language"></select>
+              </label>
+              <span id="position"></span>
+              <span id="source"></span>
+              <span id="large" data-l10n-id="editor-large" hidden></span>
+              <span id="saved"></span>
+            </footer>
+          </div>
+          <section id="preview" data-l10n-id="editor-preview-panel" hidden>
+            <header>
+              <button id="restart-preview" data-l10n-id="editor-restart"></button>
+              <button id="stop-preview" data-l10n-id="editor-stop"></button>
+              <label><input id="internet" type="checkbox" /> <span data-l10n-id="editor-internet"></span></label>
+              <span class="grow"></span>
+              <button id="close-preview" data-icon="close" data-l10n-id="editor-close-button"></button>
+            </header>
+            <div id="preview-page"></div>
+            <div id="log">
+              <ol id="output" data-l10n-id="editor-output" tabindex="0"></ol>
+              <button id="clear-output" data-l10n-id="editor-clear-output"></button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <p id="elsewhere" hidden>
+      <span data-l10n-id="editor-elsewhere"></span>
+      <button id="go-elsewhere" data-l10n-id="editor-go-elsewhere"></button>
+    </p>
+
+    <dialog id="name-question" class="meliodas-glass">
+      <form method="dialog">
+        <label>
+          <span id="name-title"></span>
+          <input id="name-text" type="text" required />
+        </label>
+        <div class="choices reversed">
+          <button class="primary" value="accept" data-l10n-id="editor-accept"></button>
+          <button value="" formnovalidate data-l10n-id="editor-choice-cancel"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="choice-question" class="meliodas-glass">
+      <form method="dialog">
+        <p id="choice-title"></p>
+        <div id="choice-buttons" class="choices"></div>
+      </form>
+    </dialog>
+
+    <dialog id="closed-files" class="meliodas-glass">
+      <form method="dialog">
+        <h2 data-l10n-id="editor-recently-closed"></h2>
+        <p data-l10n-id="editor-closed-note"></p>
+        <ul id="closed-list" class="draft-list"></ul>
+        <section id="elsewhere-drafts" hidden>
+          <h2 data-l10n-id="editor-elsewhere-drafts"></h2>
+          <ul id="elsewhere-list" class="draft-list"></ul>
+        </section>
+        <div class="choices">
+          <button class="primary" data-l10n-id="editor-done"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="gitea" class="wide meliodas-glass">
+      <h2 data-l10n-id="editor-gitea"></h2>
+      <p id="gitea-problem" class="problem" role="alert"></p>
+      <form id="gitea-connect-form">
+        <p data-l10n-id="editor-gitea-explanation"></p>
+        <label><span data-l10n-id="editor-gitea-address"></span> <input id="gitea-address" type="url" required /></label>
+        <label><span data-l10n-id="editor-gitea-key"></span> <input id="gitea-key" type="password" autocomplete="off" required /></label>
+        <div class="choices">
+          <button class="primary" data-l10n-id="editor-gitea-connect"></button>
+        </div>
+      </form>
+      <div id="gitea-browser" hidden>
+        <label><span data-l10n-id="editor-gitea-find"></span> <input id="gitea-search" type="search" /></label>
+        <label><span data-l10n-id="editor-gitea-repository"></span> <select id="gitea-repository"></select></label>
+        <label><span data-l10n-id="editor-gitea-branch"></span> <select id="gitea-branch"></select></label>
+        <p id="gitea-folder"></p>
+        <ul id="gitea-files" class="draft-list"></ul>
+        <button id="gitea-disconnect" type="button" data-l10n-id="editor-gitea-disconnect"></button>
+      </div>
+      <form method="dialog" class="choices">
+        <button data-l10n-id="editor-close"></button>
+      </form>
+    </dialog>
+
+    <dialog id="commit" class="wide meliodas-glass">
+      <form id="commit-form" method="dialog">
+        <h2 data-l10n-id="editor-commit"></h2>
+        <label><span data-l10n-id="editor-commit-message"></span> <input id="commit-message" type="text" required /></label>
+        <label><input id="commit-new" type="radio" name="target" value="new" /> <span data-l10n-id="editor-commit-new-branch"></span></label>
+        <input id="commit-branch-name" type="text" data-l10n-id="editor-commit-branch-name" />
+        <label><input type="radio" name="target" value="same" /> <span id="commit-same-branch"></span></label>
+        <div class="choices reversed">
+          <button class="primary" value="commit" data-l10n-id="editor-commit-button"></button>
+          <button value="" formnovalidate data-l10n-id="editor-choice-cancel"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="snippets" class="wide meliodas-glass">
+      <h2 data-l10n-id="editor-snippets"></h2>
+      <p id="snippets-private" class="quiet" data-l10n-id="editor-snippets-private" hidden></p>
+      <input id="snippet-search" type="search" data-l10n-id="editor-snippet-search" />
+      <button id="snippet-save-selection" type="button" data-l10n-id="editor-snippet-save-selection"></button>
+      <form id="snippet-form" hidden>
+        <label><span data-l10n-id="editor-snippet-name"></span> <input id="snippet-name" type="text" maxlength="100" required /></label>
+        <label><span data-l10n-id="editor-language"></span> <select id="snippet-language"></select></label>
+        <label><span data-l10n-id="editor-snippet-tags"></span> <input id="snippet-tags" type="text" maxlength="200" /></label>
+        <label><span data-l10n-id="editor-snippet-code"></span> <textarea id="snippet-code" rows="6" required></textarea></label>
+        <div class="choices reversed">
+          <button class="primary" data-l10n-id="editor-snippet-save"></button>
+          <button id="snippet-cancel" type="button" data-l10n-id="editor-choice-cancel"></button>
+        </div>
+      </form>
+      <ul id="snippet-list" class="draft-list"></ul>
+      <p id="no-snippets" data-l10n-id="editor-no-snippets"></p>
+      <form method="dialog" class="choices">
+        <button data-l10n-id="editor-close"></button>
+      </form>
+    </dialog>
+
+    <dialog id="regex" class="wide meliodas-glass">
+      <h2 data-l10n-id="editor-regex"></h2>
+      <label><span data-l10n-id="editor-regex-pattern"></span> <input id="regex-pattern" type="text" spellcheck="false" /></label>
+      <div id="regex-flags" class="choices"></div>
+      <label><span data-l10n-id="editor-regex-text"></span> <textarea id="regex-text" rows="5" spellcheck="false"></textarea></label>
+      <p id="regex-status" aria-live="polite"></p>
+      <pre id="regex-result"></pre>
+      <ol id="regex-matches" class="draft-list"></ol>
+      <form method="dialog" class="choices">
+        <button data-l10n-id="editor-close"></button>
+      </form>
+    </dialog>
+
+    <dialog id="settings" class="meliodas-glass">
+      <form method="dialog">
+        <h2 data-l10n-id="editor-settings"></h2>
+        <label><span data-l10n-id="editor-font-size"></span> <select id="fontSize"></select></label>
+        <label><span data-l10n-id="editor-tab-size"></span> <select id="tabSize"></select></label>
+        <label><input id="wrapsLines" type="checkbox" /> <span data-l10n-id="editor-wrap"></span></label>
+        <label><input id="usesVimKeys" type="checkbox" /> <span data-l10n-id="editor-vim"></span></label>
+        <label><input id="tidiesOnSave" type="checkbox" /> <span data-l10n-id="editor-tidy-on-save"></span></label>
+        <div class="choices">
+          <button class="primary" data-l10n-id="editor-done"></button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

@@ -1,0 +1,305 @@
+:root {
+  --editor-code-comment: light-dark(#4a5f59, #a8bfb8);
+  --editor-code-keyword: light-dark(#80398f, #dcb4ec);
+  --editor-code-string: light-dark(#2f6a25, #aedb98);
+  --editor-code-value: light-dark(#964510, #f2bd89);
+  --editor-code-name: light-dark(#22589c, #a0c6f7);
+  --editor-code-property: light-dark(#0a655c, #8fd6c4);
+  --editor-code-invalid: light-dark(#a3262f, #ff9aa2);
+  --editor-active-line: light-dark(rgba(23, 97, 79, 0.07), rgba(143, 214, 196, 0.09));
+  --editor-selection: light-dark(#d3e8e2, #29433c);
+  --editor-removed-line: light-dark(rgba(163, 38, 47, 0.09), rgba(255, 154, 162, 0.12));
+  --editor-veil: light-dark(rgba(10, 40, 30, 0.16), rgba(0, 0, 0, 0.34));
+  --editor-button-height: 30px;
+  --editor-button-radius: 8px;
+
+  color-scheme: light dark;
+  font: message-box;
+  font-size: 13px;
+  accent-color: var(--meliodas-accent);
+  scrollbar-color: var(--meliodas-divider) transparent;
+  background: var(--meliodas-frame);
+  color: var(--meliodas-text);
+}
+
+:root:-moz-window-inactive {
+  background: var(--meliodas-frame-inactive);
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+::selection {
+  background: var(--editor-selection);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button,
+select,
+input,
+textarea {
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  appearance: none;
+  box-sizing: border-box;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--editor-button-height);
+  min-height: var(--editor-button-height);
+  margin: 0;
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--editor-button-radius);
+  background: none;
+  white-space: nowrap;
+}
+
+button:hover:not(:disabled) {
+  background: var(--meliodas-hover);
+}
+
+button:active:not(:disabled) {
+  background: var(--meliodas-pressed);
+}
+
+button:disabled {
+  opacity: 0.42;
+}
+
+button.primary,
+button.primary:hover:not(:disabled) {
+  background: var(--meliodas-accent);
+  color: var(--meliodas-on-accent);
+  font-weight: 600;
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--meliodas-accent-hover);
+}
+
+button[data-icon]:empty {
+  width: var(--editor-button-height);
+  padding: 0;
+}
+
+[data-icon]::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: var(--icon) center / contain no-repeat;
+  -moz-context-properties: fill;
+  fill: currentColor;
+}
+
+[data-icon="folder"] { --icon: url("icons/folder.svg"); }
+[data-icon="open-file"] { --icon: url("icons/open-file.svg"); }
+[data-icon="open-folder"] { --icon: url("icons/open-folder.svg"); }
+[data-icon="file"] { --icon: url("icons/file.svg"); }
+[data-icon="new-file"] { --icon: url("icons/new-file.svg"); }
+[data-icon="new-folder"] { --icon: url("icons/new-folder.svg"); }
+[data-icon="rename"] { --icon: url("icons/rename.svg"); }
+[data-icon="bin"] { --icon: url("icons/bin.svg"); }
+[data-icon="plus"] { --icon: url("icons/plus.svg"); }
+[data-icon="close"] { --icon: url("icons/close.svg"); }
+[data-icon="preview"] { --icon: url("icons/preview.svg"); }
+[data-icon="run"] { --icon: url("icons/run.svg"); }
+[data-icon="save"] { --icon: url("icons/save.svg"); }
+[data-icon="save-as"] { --icon: url("icons/save-as.svg"); }
+[data-icon="menu"] { --icon: url("icons/menu.svg"); }
+[data-icon="search"] { --icon: url("icons/search.svg"); }
+[data-icon="tidy"] { --icon: url("icons/tidy.svg"); }
+[data-icon="compare"] { --icon: url("icons/compare.svg"); }
+[data-icon="try"] { --icon: url("icons/try.svg"); }
+[data-icon="snippets"] { --icon: url("icons/snippets.svg"); }
+[data-icon="pattern"] { --icon: url("icons/pattern.svg"); }
+[data-icon="gitea"] { --icon: url("icons/gitea.svg"); }
+[data-icon="recent"] { --icon: url("icons/recent.svg"); }
+[data-icon="settings"] { --icon: url("icons/settings.svg"); }
+[data-icon="split"] { --icon: url("icons/split.svg"); }
+[data-icon="own-tab"] { --icon: url("icons/own-tab.svg"); }
+
+:focus-visible {
+  outline: 2px solid var(--meliodas-accent);
+  outline-offset: 1px;
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.visually-hidden {
+  position: absolute;
+  overflow: hidden;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+}
+
+#editor {
+  display: flex;
+  gap: var(--meliodas-gap);
+  height: 100%;
+}
+
+#stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--meliodas-gap);
+  min-width: 0;
+  min-height: 0;
+}
+
+#toolbar {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+  min-height: 38px;
+}
+
+#toolbar > button {
+  color: var(--meliodas-muted);
+}
+
+#file-tabs {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 4px 2px;
+  scrollbar-width: none;
+}
+
+.file-tab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border-radius: 9px;
+  color: var(--meliodas-muted);
+}
+
+.file-tab:hover {
+  background: var(--meliodas-hover);
+}
+
+.file-tab.active {
+  background: var(--meliodas-surface);
+  box-shadow: var(--meliodas-island-shadow);
+  color: var(--meliodas-text);
+  font-weight: 600;
+}
+
+.file-tab [role="tab"] {
+  gap: 4px;
+  padding-inline: 11px 4px;
+}
+
+.tab-name {
+  overflow: hidden;
+  max-width: 180px;
+  text-overflow: ellipsis;
+}
+
+.file-tab [role="tab"].changed::after {
+  content: "•";
+}
+
+.file-tab button:hover:not(:disabled),
+.file-tab button:active:not(:disabled) {
+  background: none;
+}
+
+.file-tab .close-file {
+  min-width: 26px;
+  width: 26px;
+  margin-inline-end: 2px;
+  color: var(--meliodas-muted);
+}
+
+.file-tab .close-file::before {
+  width: 13px;
+  height: 13px;
+}
+
+.file-tab .close-file:hover:not(:disabled) {
+  background: var(--meliodas-hover);
+}
+
+.file-tab:not(.active, :hover, :focus-within) .close-file {
+  opacity: 0;
+}
+
+#menu-button {
+  anchor-name: --menu-button;
+}
+
+.island {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+  padding: 4px;
+  border-radius: var(--meliodas-card-radius);
+  background: var(--meliodas-island);
+  box-shadow: var(--meliodas-island-shadow);
+}
+
+#editor:has(#preview:not([hidden])[data-mode="page"]) #show-preview,
+#editor:has(#preview:not([hidden])[data-mode="run"]) #run-script,
+#menu-button[aria-expanded="true"] {
+  background: var(--meliodas-active-tab);
+  font-weight: 600;
+}
+
+#elsewhere {
+  margin: 0;
+  padding: 24px;
+}
+
+#elsewhere button {
+  margin-inline-start: 8px;
+  background: var(--meliodas-island);
+  box-shadow: var(--meliodas-island-shadow);
+}
+
+@media (max-width: 500px) {
+  #show-preview,
+  #run-script,
+  #save {
+    gap: 0;
+    width: var(--editor-button-height);
+    padding: 0;
+    font-size: 0;
+  }
+
+  .tab-name {
+    max-width: 110px;
+  }
+}
+
+@media (forced-colors) {
+  .island,
+  .file-tab.active,
+  button.primary {
+    border: 1px solid CanvasText;
+  }
+
+  [data-icon]::before {
+    fill: CanvasText;
+  }
+}
