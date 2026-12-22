@@ -1,0 +1,40 @@
+--- a/browser/base/content/browser-addons.js
++++ b/browser/base/content/browser-addons.js
+@@ -12,6 +12,8 @@
+   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
+   AMBrowserExtensionsImport: "resource://gre/modules/AddonManager.sys.mjs",
+   AbuseReporter: "resource://gre/modules/AbuseReporter.sys.mjs",
++  BuiltInTools:
++    "moz-src:///browser/components/meliodastools/BuiltInTools.sys.mjs",
+   ExtensionCommon: "resource://gre/modules/ExtensionCommon.sys.mjs",
+   ExtensionParent: "resource://gre/modules/ExtensionParent.sys.mjs",
+   ExtensionPermissions: "resource://gre/modules/ExtensionPermissions.sys.mjs",
+@@ -2293,6 +2295,7 @@
+       // cannot do anything with those extensions anyway.
+       if (
+         extension.isHidden ||
++        lazy.BuiltInTools.get(extension.id) ||
+         // NOTE: policy.canAccessWindow() sounds generic, but it really only
+         // enforces private browsing access.
+         (!skipPBMCheck && !policy.canAccessWindow(window))
+--- a/toolkit/mozapps/extensions/internal/XPIDatabase.sys.mjs
++++ b/toolkit/mozapps/extensions/internal/XPIDatabase.sys.mjs
+@@ -21,6 +21,8 @@
+   AddonManagerPrivate: "resource://gre/modules/AddonManager.sys.mjs",
+   AddonRepository: "resource://gre/modules/addons/AddonRepository.sys.mjs",
+   AddonSettings: "resource://gre/modules/addons/AddonSettings.sys.mjs",
++  BuiltInTools:
++    "moz-src:///browser/components/meliodastools/BuiltInTools.sys.mjs",
+   Blocklist: "resource://gre/modules/Blocklist.sys.mjs",
+   DeferredTask: "resource://gre/modules/DeferredTask.sys.mjs",
+   ExtensionData: "resource://gre/modules/Extension.sys.mjs",
+@@ -1374,7 +1376,8 @@
+   }
+ 
+   get hidden() {
+-    return addonFor(this).hidden;
++    let addon = addonFor(this);
++    return addon.hidden || !!lazy.BuiltInTools.get(addon.id);
+   }
+ 
+   get isSystem() {
