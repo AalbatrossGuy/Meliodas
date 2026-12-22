@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src chrome:; img-src chrome: page-icon:; object-src 'none'"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="viewport" content="width=device-width" />
+    <title data-l10n-id="pages-page-title"></title>
+    <link rel="localization" href="browser/meliodasPages.ftl" />
+    <link rel="stylesheet" href="chrome://browser/content/meliodaslook/page.css" />
+    <link rel="stylesheet" href="chrome://browser/content/meliodaspages/savedPages.css" />
+    <script type="module" src="chrome://browser/content/meliodaspages/savedPages.mjs"></script>
+  </head>
+  <body>
+    <main id="list-view" class="page" hidden>
+      <header class="page-head">
+        <div>
+          <h1 data-l10n-id="pages-heading"></h1>
+          <p id="total" class="muted"></p>
+        </div>
+        <label class="search-field">
+          <img src="chrome://browser/content/meliodaslook/icons/search.svg" alt="" />
+          <input id="search" type="search" data-l10n-id="pages-search" />
+        </label>
+      </header>
+      <p id="empty" class="notice" hidden></p>
+      <div id="page-list"></div>
+      <footer data-l10n-id="pages-footer"></footer>
+    </main>
+
+    <div id="reading-view" hidden>
+      <header class="reading-head">
+        <div class="names">
+          <h1 id="copy-title" class="one-line"></h1>
+          <p id="copy-details" class="muted one-line"></p>
+        </div>
+        <div class="controls">
+          <div class="views segmented" role="group" data-l10n-id="pages-views">
+            <button id="show-text" data-l10n-id="pages-show-text"></button>
+            <button id="show-picture" data-l10n-id="pages-show-picture"></button>
+            <button id="show-changes" data-l10n-id="pages-show-changes"></button>
+          </div>
+          <button id="open-live" data-l10n-id="pages-open-live"></button>
+          <button id="remove-copy" data-l10n-id="pages-delete"></button>
+        </div>
+      </header>
+      <div id="copy"></div>
+      <p id="no-picture" class="notice" data-l10n-id="pages-no-picture" hidden></p>
+      <section id="changes" hidden>
+        <p id="changes-status" class="notice" aria-live="polite"></p>
+        <div id="changes-list"></div>
+      </section>
+    </div>
+
+    <template id="page-template">
+      <li>
+        <a class="row">
+          <img class="site-icon" alt="" />
+          <span class="names">
+            <strong class="title one-line"></strong>
+            <span class="details meta one-line"></span>
+            <span class="excerpt meta"></span>
+          </span>
+        </a>
+      </li>
+    </template>
+  </body>
+</html>

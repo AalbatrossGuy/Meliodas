@@ -1,0 +1,49 @@
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -38,6 +38,7 @@
+     "meliodasfixer",
+     "meliodashandover",
+     "meliodasleakguard",
++    "meliodaspages",
+     "meliodaspaperwork",
+     "meliodassearch",
+     "meliodassync",
+--- a/browser/components/BrowserComponents.manifest
++++ b/browser/components/BrowserComponents.manifest
+@@ -269,3 +269,4 @@
+ category browser-before-ui-startup moz-src:///browser/components/meliodassearch/SearchTuning.sys.mjs SearchTuning.init
+ category browser-before-ui-startup moz-src:///browser/components/meliodasdownloads/DownloadVerifier.sys.mjs DownloadVerifier.init
+ category browser-before-ui-startup moz-src:///browser/components/meliodashandover/HandoverGuard.sys.mjs HandoverGuard.init
++category browser-before-ui-startup moz-src:///browser/components/meliodaspages/SavedPages.sys.mjs SavedPages.init
+--- a/browser/components/about/components.conf
++++ b/browser/components/about/components.conf
+@@ -16,6 +16,7 @@
+     'messagepreview',
+     'opentabs',
+     'meliodas-accounts',
++    'meliodas-pages',
+     'meliodas-audit',
+     'meliodas-sync',
+     'policies',
+--- a/browser/components/about/AboutRedirector.cpp
++++ b/browser/components/about/AboutRedirector.cpp
+@@ -98,6 +98,9 @@
+     {"opentabs", "chrome://browser/content/tabbrowser/opentabs.html",
+      nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI |
+          nsIAboutModule::HIDE_FROM_ABOUTABOUT},
++    {"meliodas-pages",
++     "chrome://browser/content/meliodaspages/savedPages.html",
++     nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI},
+     {"meliodas-accounts",
+      "chrome://browser/content/meliodasaccounts/aboutMeliodasAccounts.html",
+      nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI},
+--- a/dom/base/nsFrameLoader.cpp
++++ b/dom/base/nsFrameLoader.cpp
+@@ -2630,6 +2630,7 @@
+       const bool allowed = [&] {
+         const nsLiteralCString kAllowedURIs[] = {
+             "about:addons"_ns,
++            "about:meliodas-pages"_ns,
+             "chrome://browser/content/aiwindow/aiWindow.html"_ns,
+             "chrome://mozapps/content/extensions/aboutaddons.html"_ns,
+ #ifdef MOZ_THUNDERBIRD

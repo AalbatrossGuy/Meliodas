@@ -1,0 +1,7 @@
+browser.jar:
+    content/browser/meliodaspages/savedPages.html   (content/savedPages.html)
+    content/browser/meliodaspages/savedPages.css    (content/savedPages.css)
+    content/browser/meliodaspages/savedPages.mjs    (content/savedPages.mjs)
+    content/browser/meliodaspages/dayGroups.mjs     (content/dayGroups.mjs)
+    content/browser/meliodaspages/readingView.mjs   (content/readingView.mjs)
+    content/browser/meliodaspages/copyDocument.mjs  (content/copyDocument.mjs)

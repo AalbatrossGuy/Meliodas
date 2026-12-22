@@ -1,0 +1,14 @@
+JAR_MANIFESTS += ["jar.mn"]
+
+MOZ_SRC_FILES += [
+    "GonePages.sys.mjs",
+    "LivePage.sys.mjs",
+    "PageAddress.sys.mjs",
+    "PageBars.sys.mjs",
+    "PageCaptureChild.sys.mjs",
+    "PageComparison.sys.mjs",
+    "PageMarkup.sys.mjs",
+    "PageSnapshot.sys.mjs",
+    "PageStore.sys.mjs",
+    "SavedPages.sys.mjs",
+]
