@@ -4,10 +4,14 @@ XPCOM_MANIFESTS += ["components.conf"]
 
 MOZ_SRC_FILES += [
     "AcceptRules.sys.mjs",
+    "HomeServices.sys.mjs",
     "HomeShelf.sys.mjs",
     "ImmichShelf.sys.mjs",
+    "OriginalPhotoSites.sys.mjs",
     "PaperlessShelf.sys.mjs",
     "PdfShrinker.sys.mjs",
+    "PhotoLocation.sys.mjs",
+    "PhotoLocationNote.sys.mjs",
     "PhotoPreparer.sys.mjs",
     "SeafileShelf.sys.mjs",
     "ServiceRequest.sys.mjs",

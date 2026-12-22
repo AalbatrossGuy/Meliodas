@@ -52,6 +52,7 @@ shelf-problem =
         [wrong-key] The service refused the key. Connect it again in Settings.
         [not-allowed] This key isn’t allowed to view or download files. Check its permissions.
         [too-large] This file is too large for the service that shrinks PDFs.
+        [no-room] This computer doesn’t have enough free space for this file.
         [photo-unreadable] This photo’s location couldn’t be removed, so it wasn’t attached. Turn on “Keep photo location” to attach it as it is.
        *[unknown] Something went wrong. Try again.
     }

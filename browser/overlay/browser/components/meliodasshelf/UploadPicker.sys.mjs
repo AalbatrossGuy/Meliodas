@@ -1,9 +1,12 @@
 import { AcceptRules } from "moz-src:///browser/components/meliodasshelf/AcceptRules.sys.mjs";
+import { ShelfFiles } from "moz-src:///browser/components/meliodasshelf/ShelfFiles.sys.mjs";
 import { ShelfStore } from "moz-src:///browser/components/meliodasshelf/ShelfStore.sys.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
+  PhotoLocation:
+    "moz-src:///browser/components/meliodasshelf/PhotoLocation.sys.mjs",
 });
 
 const ENABLED_PREF = "meliodas.shelf.enabled";
@@ -17,7 +20,6 @@ const PASSED_ON = [
   "capture",
   "defaultExtension",
   "defaultString",
-  "displayDirectory",
   "displaySpecialDirectory",
   "filterIndex",
   "okButtonLabel",
@@ -132,14 +134,33 @@ export class UploadPicker {
         picker[name] = this[name];
       }
     }
-    picker.open(result => {
-      if (result !== returnCancel) {
-        this.chosenFiles =
-          this.mode === modeOpenMultiple
-            ? [...picker.files].map(file => file.QueryInterface(Ci.nsIFile))
-            : [picker.file].filter(Boolean);
+    const folder = ShelfFiles.folderToShow(this.displayDirectory);
+    if (folder) {
+      picker.displayDirectory = folder;
+    }
+    picker.open(result => this.takeNativeFiles(picker, result, callback));
+  }
+
+  async takeNativeFiles(picker, result, callback) {
+    try {
+      if (result === returnCancel) {
+        return;
       }
+      this.chosenFiles =
+        this.mode === modeOpenMultiple
+          ? [...picker.files].map(file => file.QueryInterface(Ci.nsIFile))
+          : [picker.file].filter(Boolean);
+      if ([modeOpen, modeOpenMultiple].includes(this.mode)) {
+        ShelfFiles.lastPickedFolder = this.chosenFiles[0]?.parent.path;
+        this.chosenFiles = await lazy.PhotoLocation.clean(
+          this.context,
+          this.chosenFiles
+        );
+      }
+    } catch (error) {
+      console.error("A chosen file was passed on unchanged", error.name);
+    } finally {
       callback.done(result);
-    });
+    }
   }
 }

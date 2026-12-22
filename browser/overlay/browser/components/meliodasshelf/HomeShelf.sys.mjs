@@ -5,7 +5,9 @@ const ENABLED_PREF = "meliodas.shelf.enabled";
 
 export const HomeShelf = {
   init() {
-    Services.prefs.getDefaultBranch("").setBoolPref(ENABLED_PREF, true);
+    const defaults = Services.prefs.getDefaultBranch("");
+    defaults.setBoolPref(ENABLED_PREF, true);
+    defaults.setBoolPref("meliodas.photoLocation.enabled", true);
     ShelfFiles.init();
     ShelfStore.init().catch(console.error);
   },
