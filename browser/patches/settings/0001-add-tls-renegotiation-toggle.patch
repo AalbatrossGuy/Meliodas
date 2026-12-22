@@ -1,0 +1,45 @@
+--- a/browser/components/preferences/config/privacy.mjs
++++ b/browser/components/preferences/config/privacy.mjs
+@@ -430,6 +430,7 @@
+   { id: "dom.security.https_only_mode_pbm", type: "bool" },
+   { id: "dom.security.https_first", type: "bool" },
+   { id: "dom.security.https_first_pbm", type: "bool" },
++  { id: "security.ssl.require_safe_negotiation", type: "bool" },
+ 
+   // DoH
+   { id: "network.trr.mode", type: "int" },
+@@ -556,6 +557,10 @@
+         supportPage: "automatically-trust-third-party-certificates",
+       },
+       {
++        id: "requireSafeNegotiation",
++        l10nId: "certs-require-safe-negotiation",
++      },
++      {
+         id: "certificateButtonGroup",
+         control: "moz-box-group",
+         items: [
+@@ -2557,6 +2562,10 @@
+   },
+ });
+ Preferences.addSetting({
++  id: "requireSafeNegotiation",
++  pref: "security.ssl.require_safe_negotiation",
++});
++Preferences.addSetting({
+   id: "httpsFirstEnabled",
+   pref: "dom.security.https_first",
+ });
+--- a/browser/locales/en-US/browser/preferences/preferences.ftl
++++ b/browser/locales/en-US/browser/preferences/preferences.ftl
+@@ -2019,6 +2019,10 @@
+ httpsonly-radio-enabled-pbm =
+     .label = Enable HTTPS-Only Mode in private windows only
+ 
++certs-require-safe-negotiation =
++    .label = Block servers with outdated TLS renegotiation
++    .description = Turn this off if an old router or NAS page refuses to open.
++
+ httpsonly-radio-disabled3 =
+     .label = Don’t enable HTTPS-Only Mode
+     .description = { -brand-short-name } may still upgrade some connections
