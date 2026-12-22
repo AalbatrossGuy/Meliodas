@@ -1,0 +1,4 @@
+browser.jar:
+    content/browser/meliodaslook       (content/*.css)
+    content/browser/meliodaslook       (content/*.mjs)
+    content/browser/meliodaslook/icons (content/icons/*.svg)

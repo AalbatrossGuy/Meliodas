@@ -1,0 +1,53 @@
+@media not (forced-colors) {
+  :root:is([theme-in-app], :not([lwtheme])),
+  :host {
+    --toolbox-background-color: var(--meliodas-frame);
+    --toolbox-background-color-inactive: var(--meliodas-frame-inactive);
+    --toolbox-background-gradient: none;
+    --toolbox-text-color: var(--meliodas-text);
+    --toolbox-text-color-inactive: var(--meliodas-muted);
+    --toolbar-background-color: transparent;
+    --toolbar-text-color: var(--meliodas-text);
+    --toolbar-field-background-color: var(--meliodas-island);
+    --toolbar-field-background-color-focus: var(--meliodas-island);
+    --toolbar-field-text-color: var(--meliodas-text);
+    --toolbar-field-text-color-focus: var(--meliodas-text);
+    --toolbar-field-border-color: transparent;
+    --toolbar-field-border-color-focus: var(--meliodas-accent);
+    --toolbarbutton-icon-fill: var(--meliodas-text);
+    --toolbarbutton-icon-fill-attention: var(--meliodas-accent);
+    --toolbarbutton-background-color-hover: var(--meliodas-hover);
+    --toolbarbutton-background-color-active: var(--meliodas-pressed);
+    --tab-background-color-selected: var(--meliodas-active-tab);
+    --tab-background-color-hover: var(--meliodas-hover);
+    --tab-text-color-selected: var(--meliodas-text);
+    --tab-border-color-accent: none;
+    --tab-border-color-selected: transparent;
+    --tab-icon-fill-loading: var(--meliodas-accent);
+    --chrome-content-separator-color: transparent;
+    --sidebar-background-color: transparent;
+    --sidebar-text-color: var(--meliodas-text);
+    --sidebar-border-color: transparent;
+
+    --color-accent-primary: var(--meliodas-accent);
+    --color-accent-primary-hover: var(--meliodas-accent-hover);
+    --color-accent-primary-active: var(--meliodas-accent-pressed);
+    --color-accent-attention: var(--meliodas-accent);
+    --focus-outline-color: var(--meliodas-accent);
+    --link-color: var(--meliodas-accent);
+    --link-color-hover: var(--meliodas-accent-hover);
+    --link-color-active: var(--meliodas-accent-pressed);
+    --button-background-color-primary: var(--meliodas-accent);
+    --button-background-color-primary-hover: var(--meliodas-accent-hover);
+    --button-background-color-primary-active: var(--meliodas-accent-pressed);
+    --button-text-color-primary: var(--meliodas-on-accent);
+    --button-text-color-primary-hover: var(--meliodas-on-accent);
+    --button-text-color-primary-active: var(--meliodas-on-accent);
+
+    --panel-background-color: var(--meliodas-glass-solid);
+    --panel-text-color: var(--meliodas-glass-text);
+    --panel-border-color: var(--meliodas-glass-line);
+    --panel-separator-color: var(--meliodas-glass-line);
+    --panel-item-hover-bgcolor: var(--meliodas-glass-row);
+  }
+}

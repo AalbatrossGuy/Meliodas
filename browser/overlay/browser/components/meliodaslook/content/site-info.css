@@ -1,0 +1,235 @@
+#trustpanel-popup {
+  & .panel-viewstack panelview {
+    width: 300px;
+    min-width: 300px;
+    max-width: 300px;
+  }
+
+  & #trustpanel-popup-mainView > #trustpanel-header-section {
+    padding: 8px;
+  }
+
+  & #trustpanel-header-row {
+    padding: 0;
+    margin: 0;
+  }
+
+  & :is(#trustpanel-popup-host-wrapper, #trustpanel-graphic-image, #trustpanel-graphic-image-legacy, #trustpanel-connection-label) {
+    display: none;
+  }
+
+  & #trustpanel-popup-connection {
+    flex: 1;
+    align-items: center;
+    min-width: 0;
+    margin: 0;
+    padding: 8px;
+    border-radius: 12px;
+
+    & > #trustpanel-connection-icon {
+      box-sizing: border-box;
+      width: 44px;
+      height: 44px;
+      margin-inline-end: 14px;
+      padding: 14px;
+      border-radius: 50%;
+      background: var(--meliodas-glass-row);
+      list-style-image: url("chrome://browser/content/meliodaslook/icons/lock.svg");
+      -moz-context-properties: fill, stroke;
+      fill: currentColor;
+      stroke: currentColor;
+    }
+
+    & > :is(.toolbarbutton-icon, .toolbarbutton-text) {
+      display: none;
+    }
+  }
+
+  &:not([meliodas-connection="secure"], [meliodas-connection="own"], [meliodas-connection="file"]) #trustpanel-connection-icon {
+    list-style-image: url("chrome://browser/content/meliodaslook/icons/not-secure.svg");
+    color: var(--meliodas-danger);
+  }
+
+  & .meliodas-connection-words {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    text-align: start;
+  }
+
+  & .meliodas-connection-title {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  & .meliodas-connection-site {
+    max-height: 54px;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+
+  & :is(.meliodas-site-permissions, #trustpanel-clear-cookies-footer) {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--meliodas-glass-line);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  & #trustpanel-clear-cookies-footer > toolbarseparator {
+    display: none;
+  }
+
+  & .meliodas-permission,
+  & #trustpanel-clear-cookies-button,
+  & #trustpanel-header-section > .subviewbutton,
+  & #trustpanel-header-section > #trustpanel-leak-guard .subviewbutton {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 36px;
+    margin: 0;
+    padding: 0 8px;
+    border: none;
+    border-radius: 8px;
+    color: inherit;
+    background: none;
+    font: inherit;
+    text-align: start;
+    appearance: none;
+  }
+
+  & button.meliodas-permission:hover {
+    background: var(--meliodas-glass-row);
+  }
+
+  & button.meliodas-permission:focus-visible {
+    outline: 2px solid var(--focus-outline-color);
+    outline-offset: -2px;
+  }
+
+  & .meliodas-permission-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-inline-end: 14px;
+    background: currentColor;
+    mask: var(--site-row-icon) center / contain no-repeat;
+  }
+
+  & .meliodas-permission-name {
+    flex: 1;
+    min-width: 0;
+  }
+
+  & .meliodas-permission-state,
+  & #trustpanel-clear-cookies-button::after {
+    color: var(--meliodas-glass-muted);
+    font-size: 12px;
+  }
+
+  & #trustpanel-clear-cookies-button > .toolbarbutton-text {
+    flex: 1;
+    text-align: start;
+  }
+
+  & #trustpanel-clear-cookies-button::after {
+    content: attr(meliodas-size);
+    display: block;
+    width: auto;
+    height: auto;
+    background: none;
+    -moz-context-properties: none;
+  }
+
+  & :is(#trustpanel-clear-cookies-button, #trustpanel-site-fixer, #trustpanel-privacy-link) {
+    & > .toolbarbutton-icon {
+      display: none;
+    }
+
+    &::before {
+      content: "";
+      flex: none;
+      width: 16px;
+      height: 16px;
+      margin-inline-end: 14px;
+      background: currentColor;
+      mask: var(--site-row-icon) center / contain no-repeat;
+    }
+  }
+
+  & #trustpanel-clear-cookies-button {
+    --site-row-icon: url("chrome://browser/content/meliodaslook/icons/site-clear-mask.svg");
+  }
+
+  & #trustpanel-site-fixer {
+    --site-row-icon: url("chrome://browser/content/meliodaslook/icons/site-fix-mask.svg");
+  }
+
+  & #trustpanel-privacy-link {
+    --site-row-icon: url("chrome://browser/content/meliodaslook/icons/site-privacy-mask.svg");
+  }
+
+  & #trustpanel-header-section > toolbarseparator {
+    margin: 6px 0;
+  }
+
+  & #trustpanel-graphic-section {
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+
+    & .trustpanel-card-main {
+      display: none;
+    }
+
+    & .trustpanel-card-content {
+      margin: 0;
+      padding: 8px;
+      border: none;
+    }
+
+    & .trustpanel-header {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    & label {
+      margin-inline: 0;
+    }
+  }
+
+  & #trustpanel-toggle-section {
+    margin: 6px 0 0;
+    padding: 8px;
+    border: none;
+    border-top: 1px solid var(--meliodas-glass-line);
+    border-radius: 0;
+    background: none;
+  }
+
+  & #trustpanel-toggle-section label {
+    margin-inline: 0;
+  }
+}
+
+.meliodas-permission-location {
+  --site-row-icon: url("chrome://browser/content/meliodaslook/icons/site-location-mask.svg");
+}
+
+.meliodas-permission-notifications {
+  --site-row-icon: url("chrome://browser/content/meliodaslook/icons/site-notifications-mask.svg");
+}
+
+.meliodas-permission-camera {
+  --site-row-icon: url("chrome://browser/content/meliodaslook/icons/site-camera-mask.svg");
+}
+
+.meliodas-permission-permission {
+  --site-row-icon: url("chrome://browser/content/meliodaslook/icons/site-permission-mask.svg");
+}

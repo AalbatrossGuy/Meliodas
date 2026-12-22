@@ -1,0 +1,152 @@
+@import url("chrome://browser/content/meliodaslook/tokens.css");
+@import url("chrome://browser/content/meliodaslook/firefox-colors.css");
+
+:root:root {
+  --meliodas-field: light-dark(rgba(255, 255, 255, 0.75), rgba(0, 0, 0, 0.24));
+  color-scheme: light dark;
+  font: message-box;
+  font-size: 13px;
+  line-height: 1.45;
+  background: transparent;
+  color: var(--meliodas-glass-text);
+
+  --input-background-color: var(--meliodas-field);
+  --input-text-color: var(--meliodas-glass-text);
+  --input-border-color: var(--meliodas-glass-line);
+  --input-border: 1px solid var(--meliodas-glass-line);
+  --input-border-radius: 9px;
+  --input-min-height: 34px;
+  --select-background-color: var(--meliodas-field);
+  --select-background-color-hover: var(--meliodas-glass-row);
+  --select-border: 1px solid var(--meliodas-glass-line);
+  --select-border-color-hover: var(--meliodas-glass-line);
+  --select-border-radius: 9px;
+  --select-min-height: 34px;
+  --select-text-color: var(--meliodas-glass-text);
+  --text-color-deemphasized: var(--meliodas-glass-muted);
+}
+
+:root:root body {
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+}
+
+body {
+  display: grid;
+  gap: 14px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 20px;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+:root h1 {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+:root h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+form {
+  display: grid;
+  gap: 14px;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+
+.pair > * {
+  min-width: 0;
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: end;
+}
+
+moz-input-text,
+moz-input-password,
+moz-select,
+moz-checkbox {
+  margin: 0;
+}
+
+moz-select {
+  --select-border-radius: 9px;
+  --select-font-weight: 400;
+  --select-min-height: 34px;
+  --select-border: 1px solid var(--meliodas-glass-line);
+  --select-background-color: var(--meliodas-field);
+}
+
+moz-button {
+  --button-min-height: 32px;
+  --button-font-size: 13px;
+  --button-border-radius: 9px;
+  --button-padding: 0 14px;
+  --button-font-weight: 400;
+  --button-background-color: var(--meliodas-glass-row);
+  --button-background-color-hover: var(--meliodas-pressed);
+  --button-background-color-active: var(--meliodas-pressed);
+  --button-text-color: var(--meliodas-glass-text);
+  --button-border: 1px solid transparent;
+  --button-border-color-hover: transparent;
+  --button-border-color-active: transparent;
+  --button-border-color-primary: transparent;
+  --button-border-color-primary-disabled: transparent;
+  --button-background-color-primary-disabled: var(--meliodas-accent);
+  --button-text-color-primary-disabled: var(--meliodas-on-accent);
+}
+
+moz-button[type="primary"] {
+  --button-font-weight: 600;
+}
+
+moz-message-bar {
+  --message-bar-border-radius: 10px;
+  --message-bar-border-color: transparent;
+  --message-bar-icon-container-border: none;
+  --message-bar-text-color: var(--meliodas-text);
+  --message-bar-text-color-warning: var(--meliodas-text);
+  --message-bar-text-color-critical: var(--meliodas-text);
+  --message-bar-background-color: var(--meliodas-glass-row);
+  --message-bar-background-color-warning: var(--meliodas-warning-soft);
+  --message-bar-background-color-critical: var(--meliodas-warning-soft);
+  --message-bar-icon-background-color: transparent;
+  --message-bar-icon-background-color-warning: transparent;
+  --message-bar-icon-background-color-critical: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--meliodas-accent);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (forced-colors) {
+  :root:root,
+  :root:root body {
+    background: Canvas;
+    color: CanvasText;
+  }
+}

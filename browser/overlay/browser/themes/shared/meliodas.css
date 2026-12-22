@@ -1,3 +1,5 @@
+@import url("chrome://browser/content/meliodaslook/look.css");
+
 #firefox-view-button {
   display: none !important;
 }

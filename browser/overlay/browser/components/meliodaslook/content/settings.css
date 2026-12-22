@@ -1,0 +1,63 @@
+@import url("tokens.css");
+@import url("firefox-colors.css");
+@import url("settings-side.css");
+@import url("settings-cards.css");
+
+:root {
+  --meliodas-field-edge: light-dark(#6d8a81, #7d9890);
+  --font-size-root: 13px;
+
+  font-size: 13px;
+}
+
+@media not (forced-colors) {
+  :root {
+    --background-color-canvas: var(--meliodas-page);
+    --background-color-box: var(--meliodas-surface);
+    --text-color: var(--meliodas-text);
+    --text-color-deemphasized: var(--meliodas-muted);
+    --border-color: var(--meliodas-line);
+    --border-color-deemphasized: var(--meliodas-line);
+    --border-color-interactive: var(--meliodas-field-edge);
+    --border-color-selected: var(--meliodas-accent);
+    --icon-color: var(--meliodas-text);
+    --icon-color-information: var(--meliodas-accent);
+    --background-color-information: var(--meliodas-accent-soft);
+    --input-text-background-color: var(--meliodas-surface);
+    --input-background-color: var(--meliodas-surface);
+    --checkbox-background-color: var(--meliodas-surface);
+    --radio-background-color: var(--meliodas-surface);
+    --background-color-input: var(--meliodas-surface);
+    --button-background-color: var(--meliodas-sunken);
+    --button-background-color-hover: var(--meliodas-active-tab);
+    --button-background-color-active: var(--meliodas-active-tab);
+    --button-background-color-ghost-hover: var(--meliodas-hover);
+    --button-background-color-ghost-active: var(--meliodas-pressed);
+    --button-background-color-menu-hover: var(--meliodas-hover);
+    --button-background-color-menu-active: var(--meliodas-pressed);
+    --button-text-color: var(--meliodas-text);
+    --button-text-color-hover: var(--meliodas-text);
+    --button-text-color-active: var(--meliodas-text);
+    --button-text-color-ghost: var(--meliodas-text);
+    --button-text-color-ghost-hover: var(--meliodas-text);
+    --button-text-color-ghost-active: var(--meliodas-text);
+
+    background-color: var(--meliodas-page);
+    color: var(--meliodas-text);
+  }
+
+  :root .ai-controls-description {
+    --ai-controls-description-background-color: var(--meliodas-accent-soft);
+  }
+
+  ::selection {
+    background-color: var(--meliodas-active-tab);
+    color: var(--meliodas-text);
+  }
+}
+
+#policies-container-content,
+setting-group[groupid="newsletter"],
+#supportShareIdeas {
+  display: none !important;
+}

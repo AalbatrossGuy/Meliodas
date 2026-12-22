@@ -1,0 +1,14 @@
+@media not (forced-colors) {
+  :root {
+    --background-color-canvas: var(--meliodas-page);
+    --background-color-box: var(--meliodas-surface);
+    --text-color: var(--meliodas-text);
+    --text-color-deemphasized: var(--meliodas-muted);
+    --border-color: var(--meliodas-line);
+    --border-color-card: var(--meliodas-line);
+    --card-background-color: var(--meliodas-surface);
+    --card-border-color: var(--meliodas-line);
+    --page-nav-button-background-color-selected: var(--meliodas-accent-soft);
+    accent-color: var(--meliodas-accent);
+  }
+}

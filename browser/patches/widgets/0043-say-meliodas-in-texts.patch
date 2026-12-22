@@ -1,0 +1,377 @@
+--- a/toolkit/locales/en-US/toolkit/branding/brandings.ftl
++++ b/toolkit/locales/en-US/toolkit/branding/brandings.ftl
+@@ -15,19 +15,19 @@
+ ## https://mozilla-l10n.github.io/styleguides/mozilla_general/#brands-copyright-and-trademark
+ 
+ -facebook-container-brand-name = Facebook Container
+--monitor-brand-name = Firefox Monitor
++-monitor-brand-name = Monitor
+ -monitor-brand-short-name = Monitor
+ -mozmonitor-brand-name = Mozilla Monitor
+ -pocket-brand-name = Pocket
+--send-brand-name = Firefox Send
+--screenshots-brand-name = Firefox Screenshots
++-send-brand-name = Send
++-screenshots-brand-name = Screenshots
+ -mozilla-vpn-brand-name = Mozilla VPN
+--profiler-brand-name = Firefox Profiler
+--translations-brand-name = Firefox Translations
+--relay-brand-name = Firefox Relay
++-profiler-brand-name = Profiler
++-translations-brand-name = Translations
++-relay-brand-name = Relay
+ -relay-brand-short-name = Relay
+ -fakespot-brand-name = Fakespot
+--firefox-enterprise-brand-name = Firefox Enterprise
++-firefox-enterprise-brand-name = Meliodas Enterprise
+ -thunderbird-brand-name = Mozilla Thunderbird
+ -thunderbird-brand-short-name = Thunderbird
+ -mdn-brand-name = MDN Web Docs
+@@ -43,21 +43,21 @@
+ 
+ # “Suggest” can be localized, “Firefox” must be treated as a brand
+ # and kept in English.
+--firefox-suggest-brand-name = Firefox Suggest
++-firefox-suggest-brand-name = Meliodas Suggest
+ 
+ # ”Home" can be localized, “Firefox” must be treated as a brand
+ # and kept in English.
+--firefox-home-brand-name = Firefox Home
++-firefox-home-brand-name = Meliodas Home
+ 
+ # View" can be localized, “Firefox” must be treated as a brand
+ # and kept in English.
+--firefoxview-brand-name = Firefox View
++-firefoxview-brand-name = Meliodas View
+ 
+ # Firefox Labs is the name for a page in Settings to allow users to learn about
+ # experimental and in-development features, and turn those features on and off.
+ # The "Labs" portion can be localized, “Firefox” must be treated as a brand
+ # and kept in English.
+--firefoxlabs-brand-name = Firefox Labs
++-firefoxlabs-brand-name = Meliodas Labs
+ 
+ -smart-window-brand-name =
+     { $plural-form ->
+--- a/toolkit/locales/en-US/toolkit/about/aboutAddons.ftl
++++ b/toolkit/locales/en-US/toolkit/about/aboutAddons.ftl
+@@ -328,7 +328,7 @@
+     Extensions and themes let you customize { -brand-product-name }. They can boost privacy,
+     enhance productivity, improve media, change the way { -brand-product-name } looks, and
+     so much more. These small software programs are often developed by a third party. Here’s
+-    a selection Firefox <a data-l10n-name="learn-more-trigger">recommends</a> for
++    a selection Mozilla <a data-l10n-name="learn-more-trigger">recommends</a> for
+     exceptional security, performance, and functionality.
+ 
+ # Notice to make user aware that the recommendations are personalized.
+@@ -493,7 +493,7 @@
+ # recommendation. As such, we hard code "Firefox" and avoid personalising
+ # language like the words "our" or "we".
+ addon-badge-recommended4 =
+-  .title = Firefox only recommends extensions that meet standards for security and performance
++  .title = Mozilla only recommends extensions that meet standards for security and performance
+ # We hard code "Mozilla" in the string below because the extensions are built
+ # by Mozilla and we don't want forks to display "by Fork".
+ addon-badge-line4 =
+@@ -535,7 +535,7 @@
+ 
+ # A recommendation for the Firefox Color theme shown at the bottom of the theme
+ # list view. The "Firefox Color" name itself should not be translated.
+-recommended-theme-1 = Feeling creative? <a data-l10n-name="link">Build your own theme with Firefox Color.</a>
++recommended-theme-1 = Feeling creative? <a data-l10n-name="link">Build your own theme.</a>
+ 
+ ## Page headings
+ 
+--- a/toolkit/locales/en-US/toolkit/about/aboutTelemetry.ftl
++++ b/toolkit/locales/en-US/toolkit/about/aboutTelemetry.ftl
+@@ -17,8 +17,8 @@
+ about-telemetry-page-title = Telemetry Data
+ about-telemetry-current-store = Current Store:
+ about-telemetry-more-information = Looking for more information?
+-about-telemetry-firefox-data-doc = The <a data-l10n-name="data-doc-link">Firefox Data Documentation</a> contains guides about how to work with our data tools.
+-about-telemetry-telemetry-client-doc = The <a data-l10n-name="client-doc-link">Firefox Telemetry client documentation</a> includes definitions for concepts, API documentation and data references.
++about-telemetry-firefox-data-doc = The <a data-l10n-name="data-doc-link">Data Documentation</a> contains guides about how to work with our data tools.
++about-telemetry-telemetry-client-doc = The <a data-l10n-name="client-doc-link">Telemetry client documentation</a> includes definitions for concepts, API documentation and data references.
+ about-telemetry-telemetry-dashboard = The <a data-l10n-name="dashboard-link">Telemetry dashboards</a> allow you to visualize the data Mozilla receives via Telemetry.
+ about-telemetry-telemetry-probe-dictionary = The <a data-l10n-name="probe-dictionary-link">Probe Dictionary</a> provides details and descriptions for the probes collected by Telemetry.
+ about-telemetry-show-in-Firefox-json-viewer = Open in the JSON viewer
+--- a/dom/locales/en-US/chrome/appstrings.properties
++++ b/dom/locales/en-US/chrome/appstrings.properties
+@@ -41,4 +41,4 @@
+ blockedByPolicy=Your organization has blocked access to this page or website.
+ blockedByCORP=This page has not been loaded because it looks like the security configuration doesn’t match the previous page.
+ invalidHeaderValue=%S sent back a header with empty characters not allowed by web security standards.
+-networkProtocolError=Firefox has experienced a network protocol violation that cannot be repaired.
++networkProtocolError=Meliodas has experienced a network protocol violation that cannot be repaired.
+--- a/browser/locales/en-US/chrome/overrides/appstrings.properties
++++ b/browser/locales/en-US/chrome/overrides/appstrings.properties
+@@ -3,29 +3,29 @@
+ # file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ 
+ malformedURI2=Please check that the URL is correct and try again.
+-fileNotFound=Firefox can’t find the file at %S.
++fileNotFound=Meliodas can’t find the file at %S.
+ fileAccessDenied=The file at %S is not readable.
+ # %S is replaced by the uri host
+ httpErrorPage=%S sent back an error.
+ serverError=%S might have a temporary problem or it could have moved.
+ dnsNotFound2=We can’t connect to the server at %S.
+ basicHttpAuthDisabled=Someone pretending to be the site could try to steal things like your username, password, or email.
+-unknownProtocolFound=Firefox doesn’t know how to open this address, because one of the following protocols (%S) isn’t associated with any program or is not allowed in this context.
+-connectionFailure=Firefox can’t establish a connection to the server at %S.
++unknownProtocolFound=Meliodas doesn’t know how to open this address, because one of the following protocols (%S) isn’t associated with any program or is not allowed in this context.
++connectionFailure=Meliodas can’t establish a connection to the server at %S.
+ netInterrupt=The connection to %S was interrupted while the page was loading.
+ netTimeout=The server at %S is taking too long to respond.
+-redirectLoop=Firefox has detected that the server is redirecting the request for this address in a way that will never complete.
++redirectLoop=Meliodas has detected that the server is redirecting the request for this address in a way that will never complete.
+ ## LOCALIZATION NOTE (confirmRepostPrompt): In this item, don’t translate "%S"
+ confirmRepostPrompt=To display this page, %S must send information that will repeat any action (such as a search or order confirmation) that was performed earlier.
+ resendButton.label=Resend
+-clientSocketMisconfiguration=Firefox doesn’t know how to communicate with the server.
++clientSocketMisconfiguration=Meliodas doesn’t know how to communicate with the server.
+ netReset=The connection to the server was reset while the page was loading.
+ notCached=This document is no longer available.
+-netOffline=Firefox is currently in offline mode and can’t browse the Web.
++netOffline=Meliodas is currently in offline mode and can’t browse the Web.
+ isprinting=The document cannot change while Printing or in Print Preview.
+-deniedPortAccess=This address uses a network port which is normally used for purposes other than Web browsing. Firefox has canceled the request for your protection.
+-proxyResolveFailure=Firefox is configured to use a proxy server that can’t be found.
+-proxyConnectFailure=Firefox is configured to use a proxy server that is refusing connections.
++deniedPortAccess=This address uses a network port which is normally used for purposes other than Web browsing. Meliodas has canceled the request for your protection.
++proxyResolveFailure=Meliodas is configured to use a proxy server that can’t be found.
++proxyConnectFailure=Meliodas is configured to use a proxy server that is refusing connections.
+ contentEncodingError=The page you are trying to view cannot be shown because it uses an invalid or unsupported form of compression.
+ unsafeContentType=The page you are trying to view cannot be shown because it is contained in a file type that may not be safe to open. Please contact the website owners to inform them of this problem.
+ malwareBlocked=The site at %S has been reported as an attack site and has been blocked based on your security preferences.
+@@ -37,9 +37,9 @@
+ xfoBlocked=This page has an X-Frame-Options policy that prevents it from being loaded in this context.
+ corruptedContentErrorv2=The site at %S has experienced a network protocol violation that cannot be repaired.
+ ## LOCALIZATION NOTE (sslv3Used) - Do not translate "%S".
+-sslv3Used=Firefox cannot guarantee the safety of your data on %S because it uses SSLv3, a broken security protocol.
++sslv3Used=Meliodas cannot guarantee the safety of your data on %S because it uses SSLv3, a broken security protocol.
+ inadequateSecurityError=The website tried to negotiate an inadequate level of security.
+ blockedByPolicy=Your organization has blocked access to this page or website.
+-blockedByCORP=Firefox didn’t load this page because it looks like the security configuration doesn’t match the previous page.
++blockedByCORP=Meliodas didn’t load this page because it looks like the security configuration doesn’t match the previous page.
+ invalidHeaderValue=%S sent back a header with empty characters not allowed by web security standards.
+-networkProtocolError=Firefox has experienced a network protocol violation that cannot be repaired.
++networkProtocolError=Meliodas has experienced a network protocol violation that cannot be repaired.
+--- a/browser/locales/en-US/browser/appExtensionFields.ftl
++++ b/browser/locales/en-US/browser/appExtensionFields.ftl
+@@ -14,7 +14,7 @@
+ extension-firefox-compact-dark-name=Dark
+ extension-firefox-compact-dark-description=A theme with a dark color scheme.
+ 
+-extension-firefox-alpenglow-name=Firefox Alpenglow
++extension-firefox-alpenglow-name=Alpenglow
+ extension-firefox-alpenglow-description=Use a colorful appearance for buttons, menus, and windows.
+ 
+ ## Theme names shown in the Firefox Themes picker in about:addons and theme add-on card,
+--- a/browser/locales/en-US/browser/policies/policies-descriptions.ftl
++++ b/browser/locales/en-US/browser/policies/policies-descriptions.ftl
+@@ -89,7 +89,7 @@
+ policy-DisableFirefoxAccounts1 = Disable account-based services, including sync.
+ 
+ # Firefox Screenshots is the name of the feature, and should not be translated.
+-policy-DisableFirefoxScreenshots = Disable the Firefox Screenshots feature.
++policy-DisableFirefoxScreenshots = Disable the Screenshots feature.
+ 
+ policy-DisableFirefoxStudies = Prevent { -brand-short-name } from running studies.
+ 
+--- a/browser/locales/en-US/browser/profile/default-bookmarks.ftl
++++ b/browser/locales/en-US/browser/profile/default-bookmarks.ftl
+@@ -10,13 +10,13 @@
+ default-bookmarks-heading = Bookmarks
+ 
+ # Firefox links folder name
+-default-bookmarks-firefox-heading = Mozilla Firefox
++default-bookmarks-firefox-heading = Browser help
+ 
+ # link title for https://www.mozilla.org/firefox/help/
+ default-bookmarks-firefox-get-help = Get Help
+ 
+ # link title for https://www.mozilla.org/firefox/customize/
+-default-bookmarks-firefox-customize = Customize Firefox
++default-bookmarks-firefox-customize = Customize Meliodas
+ 
+ # link title for https://www.mozilla.org/contribute/
+ default-bookmarks-firefox-community = Get Involved
+@@ -25,10 +25,10 @@
+ default-bookmarks-firefox-about = About Us
+ 
+ # Firefox Nightly links folder name
+-default-bookmarks-nightly-heading = Firefox Nightly Resources
++default-bookmarks-nightly-heading = Development Resources
+ 
+ # Nightly builds only, link title for https://blog.nightly.mozilla.org/
+-default-bookmarks-nightly-blog = Firefox Nightly blog
++default-bookmarks-nightly-blog = Development blog
+ 
+ # Nightly builds only, link title for https://bugzilla.mozilla.org/
+ default-bookmarks-bugzilla = Mozilla Bug Tracker
+--- a/toolkit/content/neterror/supportpages/connection-not-secure.html
++++ b/toolkit/content/neterror/supportpages/connection-not-secure.html
+@@ -21,11 +21,11 @@
+       id="favicon"
+       href="chrome://branding/content/icon32.png"
+     />
+-    <title>Secure connection failed and Firefox did not connect</title>
++    <title>Secure connection failed and Meliodas did not connect</title>
+   </head>
+   <body>
+     <div id="offlineSupportContainer">
+-      <h1>Secure connection failed and Firefox did not connect</h1>
++      <h1>Secure connection failed and Meliodas did not connect</h1>
+       <p>
+         This article explains why you may see a
+         <em>Secure Connection Failed</em> or a
+@@ -104,9 +104,9 @@
+       </h1>
+       <p>
+         When a website that requires a secure (<strong>https</strong>)
+-        connection tries to secure communication with your computer, Firefox
++        connection tries to secure communication with your computer, Meliodas
+         cross-checks this attempt to make sure that the website certificate and
+-        the connection method are actually secure. If Firefox cannot establish a
++        the connection method are actually secure. If Meliodas cannot establish a
+         secure connection, it will display an error page.
+       </p>
+       <h2 id="w_secure-connection-failed">Secure Connection Failed</h2>
+@@ -152,25 +152,25 @@
+       <p>
+         Some websites try using outdated (no longer secure) Transport Layer
+         Security(<em>TLS</em>) mechanisms in an attempt to secure your
+-        connection. Firefox protects you by preventing navigation to such sites
++        connection. Meliodas protects you by preventing navigation to such sites
+         if there is a problem in securely establishing a connection. Contact the
+         owners of the website and ask them to update their TLS version to a
+         version that is still current and still secure.
+       </p>
+       <p>
+-        Starting in Firefox version 74, the minimum TLS version allowed by
++        Starting in Meliodas version 74, the minimum TLS version allowed by
+         default is TLS 1.2. Websites that don't support TLS version 1.2 or
+         higher will display a <em>Secure Connection Failed</em> error page with
+         Error code: SSL_ERROR_UNSUPPORTED_VERSION and a message that
+         <em
+           >This website might not support the TLS 1.2 protocol, which is the
+-          minimum version supported by Firefox.</em
++          minimum version supported by Meliodas.</em
+         >
+         The error page may also include a button,
+         <span class="button">Enable TLS 1.0 and 1.1</span> that will allow you
+         to override the minimum TLS requirement; however, Mozilla plans to
+         remove this option and permanently disable TLS 1.0 and 1.1 in a future
+-        version of Firefox.
++        version of Meliodas.
+       </p>
+       <h2 id="w_hsts-required">HSTS required</h2>
+       <p>
+@@ -194,9 +194,9 @@
+       <p></p>
+       <h1 id="w_incorrect-system-clock">Incorrect system clock</h1>
+       <p>
+-        Firefox uses certificates on secure websites to ensure that your
++        Meliodas uses certificates on secure websites to ensure that your
+         information is being sent to the intended recipient and can't be read by
+-        eavesdroppers. An incorrect system date can cause Firefox to detect that
++        eavesdroppers. An incorrect system date can cause Meliodas to detect that
+         the website's security certificate is expired or invalid. Make sure your
+         computer is set to the correct date, time and time zone.
+       </p>
+--- a/toolkit/content/neterror/supportpages/time-errors.html
++++ b/toolkit/content/neterror/supportpages/time-errors.html
+@@ -30,7 +30,7 @@
+         Certificates for secure websites (the address begins with
+         <strong>https://</strong>) are valid only for a certain period of time.
+         If a website presents a certificate with validity dates that don't match
+-        the date on your computer's clock, Firefox can't verify that it is
++        the date on your computer's clock, Meliodas can't verify that it is
+         secure and will show you an error page.
+       </p>
+       <p>
+@@ -124,7 +124,7 @@
+         <sub>MOZILLA_PKIX_ERROR_NOT_YET_VALID_ISSUER_CERTIFICATE</sub>
+       </p>
+       <p>
+-        The text on the error page will warn you when Firefox detects that your
++        The text on the error page will warn you when Meliodas detects that your
+         system date and time is probably wrong and will also show the date and
+         time currently set in your system. If the clock settings are incorrect
+         you should set it to the right time<span class="for" data-for="win,mac">
+--- a/devtools/client/locales/en-US/aboutdebugging.ftl
++++ b/devtools/client/locales/en-US/aboutdebugging.ftl
+@@ -146,7 +146,7 @@
+ about-debugging-setup-usb-step-enable-file-transfer = Enable file transfer and ensure that your device is not in charging-only mode.
+ 
+ # USB section step by step guide
+-about-debugging-setup-usb-step-enable-debug-firefox2 = Enable USB Debugging in Firefox on the Android device.
++about-debugging-setup-usb-step-enable-debug-firefox2 = Enable USB Debugging in the mobile browser on the Android device.
+ 
+ # USB section step by step guide
+ about-debugging-setup-usb-step-plug-device = Connect the Android device to your computer.
+@@ -236,7 +236,7 @@
+ 
+ # Dedicated message for a backward compatibility issue that occurs when connecting:
+ # from Fx 70+ to the old Firefox for Android (aka Fennec) which uses Fx 68.
+-about-debugging-browser-version-too-old-fennec = This version of Firefox cannot debug Firefox for Android (68). We recommend installing Firefox for Android Nightly on your phone for testing. <a>More details</a>
++about-debugging-browser-version-too-old-fennec = This version of Meliodas cannot debug Meliodas for Android (68). We recommend installing Meliodas for Android Nightly on your phone for testing. <a>More details</a>
+ 
+ # This string is displayed in the runtime page if the remote browser version is too recent.
+ # "Troubleshooting" link points to https://firefox-source-docs.mozilla.org/devtools-user/about_colon_debugging/
+@@ -244,7 +244,7 @@
+ # { $localID } is the build ID of the current Firefox instance (same format)
+ # { $runtimeVersion } is the version of the remote browser (for instance "67.0a1")
+ # { $localVersion } is the version of your current browser (same format)
+-about-debugging-browser-version-too-recent = The connected browser is more recent ({ $runtimeVersion }, buildID { $runtimeID }) than your { -brand-shorter-name } ({ $localVersion }, buildID { $localID }). This is an unsupported setup and may cause DevTools to fail. Please update Firefox. <a>Troubleshooting</a>
++about-debugging-browser-version-too-recent = The connected browser is more recent ({ $runtimeVersion }, buildID { $runtimeID }) than your { -brand-shorter-name } ({ $localVersion }, buildID { $localID }). This is an unsupported setup and may cause DevTools to fail. Please update Meliodas. <a>Troubleshooting</a>
+ 
+ # Displayed for runtime info in runtime pages.
+ # { $name } is brand name such as "Firefox Nightly"
+--- a/devtools/client/locales/en-US/application.ftl
++++ b/devtools/client/locales/en-US/application.ftl
+@@ -92,7 +92,7 @@
+ 
+ # Text displayed as an error when there has been a Firefox DevTools error while
+ # trying to load the manifest
+-manifest-loaded-devtools-error = Firefox DevTools error
++manifest-loaded-devtools-error = Meliodas DevTools error
+ 
+ # Text displayed when the page has no manifest available
+ manifest-non-existing = No manifest found to inspect.
+--- a/devtools/client/locales/en-US/jsonview.properties
++++ b/devtools/client/locales/en-US/jsonview.properties
+@@ -47,8 +47,8 @@
+ # LOCALIZATION NOTE (jsonViewer.sizeProfilerButton): Tooltip for the toolbar
+ # button that opens the Firefox Profiler with a profile showing how much space
+ # each part of the JSON document uses.
+-jsonViewer.sizeProfilerButton=Investigate JSON size in the Firefox Profiler
++jsonViewer.sizeProfilerButton=Investigate JSON size in the Profiler
+ 
+ # LOCALIZATION NOTE (jsonViewer.sizeProfilerButtonDisabled): Tooltip for the
+ # toolbar button when it is disabled because the JSON document is invalid.
+-jsonViewer.sizeProfilerButtonDisabled=Investigate JSON size in the Firefox Profiler (disabled for invalid JSON)
++jsonViewer.sizeProfilerButtonDisabled=Investigate JSON size in the Profiler (disabled for invalid JSON)
+--- a/devtools/client/locales/en-US/responsive.properties
++++ b/devtools/client/locales/en-US/responsive.properties
+@@ -45,7 +45,7 @@
+ # LOCALIZATION NOTE (responsive.remoteOnly): Message displayed in the tab's
+ # notification box if a user tries to open Responsive Design Mode in a
+ # non-remote tab.
+-responsive.remoteOnly=Responsive Design Mode is only available for remote browser tabs, such as those used for web content in multi-process Firefox.
++responsive.remoteOnly=Responsive Design Mode is only available for remote browser tabs, such as those used for web content in multi-process Meliodas.
+ 
+ # LOCALIZATION NOTE (responsive.changeDevicePixelRatio): Tooltip for the
+ # device pixel ratio dropdown when is enabled.
+--- a/devtools/client/locales/en-US/memory.properties
++++ b/devtools/client/locales/en-US/memory.properties
+@@ -28,7 +28,7 @@
+ 
+ # LOCALIZATION NOTE (snapshot.io.filter): The title for the filter used to
+ # filter file types (*.fxsnapshot)
+-snapshot.io.filter=Firefox Snapshots
++snapshot.io.filter=Meliodas Snapshots
+ 
+ # LOCALIZATION NOTE (aggregate.mb): The label annotating the number of bytes (in
+ # megabytes) in a snapshot. %S represents the value, rounded to 2 decimal

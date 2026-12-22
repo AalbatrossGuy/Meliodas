@@ -1,0 +1,277 @@
+@import url("chrome://browser/content/meliodaslook/tokens.css");
+
+#downloadsListBox > richlistitem {
+  & .downloadContainer {
+    flex-flow: row wrap;
+    align-content: center;
+    align-items: center;
+    min-width: 0;
+
+    &::after {
+      content: "";
+      flex: 1;
+    }
+
+    & > :is(.downloadTarget, .downloadProgress) {
+      flex: 0 0 100%;
+      min-width: 0;
+    }
+
+    & > .downloadDetails {
+      flex: 0 1 auto;
+      text-align: start;
+      min-width: 0;
+      margin: 0;
+    }
+  }
+
+  & .downloadTarget {
+    margin: 0;
+    text-align: start;
+    font-weight: 600;
+  }
+
+  & .downloadDetails {
+    opacity: 1;
+    font-size: 12px;
+    color: var(--meliodas-glass-muted);
+  }
+
+  & .downloadCheckMark:not([hidden]) {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    margin-inline-start: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--meliodas-accent);
+
+    &::before {
+      content: "·";
+      font-weight: 400;
+      color: var(--meliodas-glass-muted);
+    }
+
+    &::after {
+      content: "";
+      order: -1;
+      width: 13px;
+      height: 13px;
+      background: url("chrome://browser/content/meliodaslook/icons/downloads-verified.svg") center / contain no-repeat;
+      -moz-context-properties: fill;
+      fill: currentColor;
+    }
+
+    &::before {
+      order: -2;
+    }
+
+    &[check="downloads-not-verified"] {
+      color: var(--meliodas-warning);
+
+      &::after {
+        background-image: url("chrome://browser/content/meliodaslook/icons/downloads-not-verified.svg");
+      }
+    }
+  }
+
+  &[verdict="NotVerified"] {
+    & .downloadCheckMark {
+      margin-inline-start: 0;
+    }
+
+    & .downloadDetails,
+    & .downloadCheckMark::before,
+    & .downloadBlockedBadge {
+      display: none;
+    }
+  }
+
+  & .downloadProgress {
+    height: 4px;
+    margin: 5px 0 4px;
+    border-radius: 2px;
+    background: var(--meliodas-glass-line);
+
+    &::-moz-progress-bar {
+      border-radius: 2px;
+      background-color: var(--meliodas-accent);
+    }
+
+    &[paused]::-moz-progress-bar {
+      background-color: var(--meliodas-muted);
+    }
+  }
+
+  & .downloadIconCancel > .button-box > .button-icon {
+    list-style-image: url("chrome://browser/content/meliodaslook/icons/downloads-cancel.svg");
+  }
+
+  & .downloadIconShow > .button-box > .button-icon {
+    list-style-image: url("chrome://browser/content/meliodaslook/icons/downloads-folder.svg");
+  }
+
+  & .downloadIconRetry > .button-box > .button-icon {
+    list-style-image: url("chrome://browser/content/meliodaslook/icons/reload.svg");
+  }
+
+  & .downloadIconSubviewArrow > .button-box > .button-icon:-moz-locale-dir(ltr),
+  & .downloadIconSubviewArrow > .button-box > .button-icon {
+    list-style-image: url("chrome://browser/content/meliodaslook/icons/downloads-more.svg");
+
+    &:-moz-locale-dir(rtl) {
+      transform: scaleX(-1);
+    }
+  }
+
+  & .downloadButton > .button-box > .button-icon {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    -moz-context-properties: fill;
+    fill: currentColor;
+  }
+}
+
+#downloadsPanel {
+  & #downloadsPanel-mainView {
+    min-width: 400px;
+    width: 400px;
+    max-width: calc(100vw - 32px);
+    padding: 8px;
+  }
+
+  & #downloadsListBox {
+    min-width: 0 !important;
+    width: 100% !important;
+    color: var(--meliodas-glass-text);
+  }
+
+  & #downloadsListBox > richlistitem {
+    min-height: 60px;
+    margin: 0;
+    padding: 0 6px 0 10px;
+    align-items: center;
+    border-radius: 8px;
+    color: var(--meliodas-glass-text);
+
+    &:is(:hover, [verdict="NotVerified"]) {
+      color: var(--meliodas-glass-text);
+      background: var(--meliodas-glass-row);
+    }
+
+    & .downloadMainArea {
+      padding: 6px 0;
+    }
+
+    & .downloadTypeIcon {
+      box-sizing: border-box;
+      width: 32px;
+      height: 32px;
+      margin: 0 12px 0 0;
+      margin-inline: 0 12px;
+      padding: 8px;
+      border-radius: 8px;
+      background: var(--meliodas-glass-row);
+    }
+
+    & .downloadButton {
+      width: 30px;
+      min-width: 30px;
+      height: 30px;
+      margin-inline-start: 12px;
+      border: none;
+      border-radius: 8px;
+      color: inherit;
+      background: none;
+
+      &:hover {
+        background: var(--meliodas-glass-row);
+      }
+
+      &:hover:active {
+        background: var(--meliodas-pressed);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--meliodas-accent);
+      }
+    }
+  }
+
+  & #downloadsFooterButtons > toolbarseparator {
+    height: 0;
+    margin: 6px 0;
+    padding: 0;
+    border-top: 1px solid var(--meliodas-glass-line);
+  }
+
+  & #downloadsHistory {
+    min-height: 34px;
+    margin: 0;
+    padding: 0 10px;
+    justify-content: flex-start;
+    border-radius: 8px;
+    color: var(--meliodas-glass-text);
+
+    & .toolbarbutton-text {
+      text-align: start;
+    }
+
+    &:hover {
+      background: var(--meliodas-glass-row);
+    }
+  }
+}
+
+#downloadsListBox.allDownloadsListBox > richlistitem {
+  &[selected] {
+    color: var(--meliodas-text);
+    background: var(--meliodas-active-tab);
+  }
+
+  & .downloadDetails {
+    color: var(--meliodas-muted);
+  }
+
+  &[selected] :is(.downloadDetails, .downloadCheckMark, .downloadCheckMark::before) {
+    color: inherit;
+  }
+
+  &[selected] .downloadProgress::-moz-progress-bar {
+    background-color: var(--meliodas-accent);
+  }
+}
+
+#downloads-button {
+  & #downloads-indicator-anchor {
+    list-style-image: url("chrome://browser/content/meliodaslook/icons/downloads-arrow.svg");
+  }
+
+  &[progress]:not([notification]) > .toolbarbutton-badge-stack {
+    & > #downloads-indicator-anchor > #downloads-indicator-icon {
+      visibility: visible;
+    }
+
+    & > #downloads-indicator-progress-outer {
+      align-items: flex-end;
+      justify-content: center;
+      background: none;
+
+      & > #downloads-indicator-progress-inner {
+        width: 16px;
+        height: 3px;
+        margin-bottom: 2px;
+        border-radius: 2px;
+        background: linear-gradient(to right, var(--meliodas-accent) var(--download-progress-pcent), var(--meliodas-divider) var(--download-progress-pcent));
+      }
+    }
+  }
+}
+
+@media (forced-colors) {
+  #downloadsListBox > richlistitem .downloadCheckMark:not([hidden]) {
+    color: CanvasText;
+  }
+}

@@ -1,0 +1,30 @@
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -39,6 +39,7 @@
+     "meliodasfixer",
+     "meliodashandover",
+     "meliodasleakguard",
++    "meliodaslook",
+     "meliodaspages",
+     "meliodaspaperwork",
+     "meliodasparking",
+--- a/browser/components/BrowserComponents.manifest
++++ b/browser/components/BrowserComponents.manifest
+@@ -49,6 +49,7 @@
+ category browser-window-domcontentloaded moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs CustomizableUI.handleNewBrowserWindow
+ category browser-window-domcontentloaded chrome://browser/content/browser-addons.js gUnifiedExtensions.init
+ category browser-window-domcontentloaded chrome://browser/content/browser.js FirefoxViewHandler.init
++category browser-window-domcontentloaded moz-src:///browser/components/meliodaslook/MeliodasLook.sys.mjs MeliodasLook.setUpWindow
+ 
+ category browser-window-load-before-sessionstore-init chrome://browser/content/browser-captivePortal.js CaptivePortalWatcher.init
+ category browser-window-load-before-sessionstore-init resource:///modules/ZoomUI.sys.mjs ZoomUI.init
+--- a/browser/base/content/browser.xhtml
++++ b/browser/base/content/browser.xhtml
+@@ -116,6 +116,7 @@
+   <link rel="localization" href="browser/meliodasAudit.ftl"/>
+   <link rel="localization" href="browser/meliodasDownloads.ftl"/>
+   <link rel="localization" href="browser/meliodasEditor.ftl"/>
++  <link rel="localization" href="browser/meliodasLook.ftl"/>
+   <link rel="localization" href="browser/meliodasPages.ftl"/>
+   <link rel="localization" href="browser/meliodasPaperwork.ftl"/>
+   <link rel="localization" href="browser/meliodasParking.ftl"/>

@@ -1,0 +1,11 @@
+--- a/browser/components/urlbar/content/UrlbarInputBase.mjs
++++ b/browser/components/urlbar/content/UrlbarInputBase.mjs
+@@ -644,7 +644,7 @@
+       // layer.
+       (typeof ChromeUtils == "undefined"
+         ? this.hasAttribute("in-page")
+-        : !!this.closest("toolbar")) &&
++        : !!this.closest("toolbar") && this.id != "urlbar") &&
+       !document.documentElement.hasAttribute("customizing");
+     this.updatePopover();
+ 

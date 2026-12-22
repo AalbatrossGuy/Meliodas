@@ -1,0 +1,70 @@
+#meliodas-name-strip {
+  display: none;
+}
+
+@media -moz-pref("sidebar.verticalTabs") and -moz-pref("meliodas.sidebar.autoHide") {
+  :root:not([popup-window], [taskbartab], [mini-window], [customizing], [inDOMFullscreen], [fullscreenNavToolboxHidden]) {
+    --meliodas-card-margin: 36px var(--meliodas-gap) var(--meliodas-gap);
+
+    & #sidebar-container {
+      position: absolute;
+      inset-block: 0;
+      left: 0;
+      z-index: 6;
+      height: 100%;
+      background: var(--meliodas-glass-solid);
+      border-radius: 0 var(--meliodas-glass-radius) var(--meliodas-glass-radius) 0;
+      box-shadow: var(--meliodas-glass-shadow);
+      transition: translate 160ms ease-out, visibility 160ms;
+    }
+
+    & #navigator-toolbox {
+      z-index: 7;
+      transition: translate 160ms ease-out;
+    }
+
+    & #sidebar-launcher-splitter {
+      display: none;
+    }
+
+    &:not([meliodas-sidebar-shown]) {
+      & #sidebar-container {
+        translate: calc(-100% - 60px);
+        visibility: hidden;
+      }
+
+      & #navigator-toolbox:not(:has(#urlbar:is([focused], [open]))) {
+        translate: calc(-100% - 60px);
+      }
+
+      & #urlbar-container {
+        background: none;
+      }
+
+      & #navigator-toolbox:has(#urlbar:is([focused], [open])) #nav-bar :is(.titlebar-buttonbox-container, .toolbarbutton-1, #meliodas-site, #PanelUI-button) {
+        visibility: hidden;
+      }
+    }
+
+    & #meliodas-name-strip {
+      position: absolute;
+      top: 0;
+      inset-inline: 80px;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      justify-content: center;
+      height: 36px;
+      color: var(--meliodas-text);
+      font-size: 13px;
+      font-weight: 600;
+      -moz-window-dragging: drag;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      & :is(#sidebar-container, #navigator-toolbox) {
+        transition: none;
+      }
+    }
+  }
+}

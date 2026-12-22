@@ -1,0 +1,148 @@
+#categories {
+  --page-nav-margin-inline-start: 0;
+  --page-nav-margin-block-start: 0;
+  --page-nav-gap: 12px;
+  --page-nav-button-gap: 1px;
+  --page-nav-button-background-color: transparent;
+  --page-nav-button-padding: 0 4px 0 10px;
+  --page-nav-button-border-radius: 9px;
+  --page-nav-button-border-radius-focused: 9px;
+  --page-nav-button-indicator-width: 0;
+  --page-nav-hr-background-color: transparent;
+  --font-size-xlarge: 17px;
+  --space-medium: 10px;
+
+  box-sizing: border-box;
+  width: 212px;
+  margin: 0;
+  padding: 22px 12px 12px;
+  border-inline-end: 1px solid var(--meliodas-line, GrayText);
+}
+
+#categories::part(logo) {
+  display: none;
+}
+
+#categories::part(heading) {
+  padding-inline: 10px;
+  letter-spacing: -0.01em;
+}
+
+#categories::part(nav) {
+  flex: 1;
+  min-height: 0;
+  gap: 8px;
+  scrollbar-gutter: auto;
+}
+
+#categories::part(footer) {
+  margin-block-start: auto;
+}
+
+#categories .nav-separator {
+  width: auto;
+  margin: 8px 10px;
+  border: 0;
+  border-block-start: 1px solid var(--meliodas-line, GrayText);
+}
+
+#searchInput {
+  --input-search-border-radius: 10px;
+  --input-min-height: 32px;
+  --input-text-min-height: 32px;
+
+  width: 100%;
+  margin: 0;
+}
+
+moz-page-nav-button::part(button) {
+  min-height: 30px;
+}
+
+moz-page-nav-button::part(icon) {
+  width: 16px;
+  height: 16px;
+  -moz-context-properties: fill;
+}
+
+#category-sync::part(icon) {
+  content: url("icons/settings-sync.svg");
+}
+
+#category-home::part(icon) {
+  content: url("icons/settings-home.svg");
+}
+
+#category-search::part(icon) {
+  content: url("icons/settings-search.svg");
+}
+
+#category-privacy::part(icon) {
+  content: url("icons/settings-privacy.svg");
+}
+
+#category-passwords-autofill::part(icon) {
+  content: url("icons/settings-passwords.svg");
+}
+
+#category-appearance::part(icon) {
+  content: url("icons/settings-appearance.svg");
+}
+
+#category-downloads::part(icon) {
+  content: url("icons/settings-downloads.svg");
+}
+
+#category-tabs-browsing::part(icon) {
+  content: url("icons/settings-tabs.svg");
+}
+
+#category-accessibility::part(icon) {
+  content: url("icons/settings-accessibility.svg");
+}
+
+#category-languages::part(icon) {
+  content: url("icons/settings-languages.svg");
+}
+
+#category-ai-features::part(icon) {
+  content: url("icons/settings-ai.svg");
+}
+
+#category-permissions-data::part(icon) {
+  content: url("icons/settings-permissions.svg");
+}
+
+#category-about-firefox::part(icon) {
+  content: url("icons/settings-about.svg");
+}
+
+#addonsButton::part(icon) {
+  content: url("icons/settings-extensions.svg");
+}
+
+#helpButton::part(icon) {
+  content: url("icons/settings-support.svg");
+}
+
+@media not (forced-colors) {
+  #categories {
+    --page-nav-button-background-color-selected: var(--meliodas-accent-soft);
+    --page-nav-button-text-color-selected: var(--meliodas-text);
+    --page-nav-button-background-color-hover: var(--meliodas-hover);
+    --page-nav-button-background-color-active: var(--meliodas-pressed);
+
+    background-color: var(--meliodas-surface);
+  }
+
+  moz-page-nav-button::part(selected-icon) {
+    fill: var(--meliodas-accent);
+  }
+}
+
+@media (max-width: 600px) {
+  #categories {
+    width: 176px;
+    padding-inline: 8px;
+  }
+}

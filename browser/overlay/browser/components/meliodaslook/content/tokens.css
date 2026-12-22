@@ -1,0 +1,57 @@
+:root,
+:host {
+  --meliodas-frame: light-dark(#d9e6e2, #17211f);
+  --meliodas-frame-inactive: light-dark(#e2ebe8, #1a2321);
+  --meliodas-text: light-dark(#17302a, #e2ece9);
+  --meliodas-muted: light-dark(#48635c, #a3b8b2);
+  --meliodas-island: light-dark(#ffffff, #263431);
+  --meliodas-active-tab: light-dark(#d3e4df, #3b4f4a);
+  --meliodas-hover: light-dark(rgba(23, 48, 42, 0.07), rgba(226, 236, 233, 0.09));
+  --meliodas-pressed: light-dark(rgba(23, 48, 42, 0.13), rgba(226, 236, 233, 0.16));
+  --meliodas-divider: light-dark(#a9c0b9, #40544f);
+  --meliodas-page: light-dark(#f3f7f5, #131a18);
+  --meliodas-surface: light-dark(#ffffff, #1c2624);
+  --meliodas-sunken: light-dark(#e8f0ed, #22302d);
+  --meliodas-line: light-dark(#c9d8d3, #33443f);
+  --meliodas-accent: light-dark(#17614f, #8fd6c4);
+  --meliodas-accent-hover: light-dark(#124d3f, #a5e0d1);
+  --meliodas-accent-pressed: light-dark(#0d3b30, #bbe9dd);
+  --meliodas-on-accent: light-dark(#ffffff, #10211c);
+  --meliodas-accent-soft: light-dark(rgba(23, 97, 79, 0.1), rgba(143, 214, 196, 0.14));
+  --meliodas-warning: light-dark(#8a4b00, #f0c27a);
+  --meliodas-warning-soft: light-dark(#fbeed8, #3b2f18);
+  --meliodas-danger: light-dark(#a3262f, #ff9aa2);
+
+  --meliodas-glass: light-dark(rgba(250, 253, 252, 0.84), rgba(26, 32, 31, 0.84));
+  --meliodas-glass-solid: light-dark(#fafdfc, #1a201f);
+  --meliodas-glass-inner-edge: light-dark(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.15));
+  --meliodas-glass-outer-edge: light-dark(rgba(10, 40, 30, 0.12), rgba(0, 0, 0, 0.5));
+  --meliodas-glass-text: light-dark(#17302a, #e2ece9);
+  --meliodas-glass-muted: light-dark(#2f4640, #dbe6e3);
+  --meliodas-glass-row: light-dark(rgba(15, 70, 55, 0.1), rgba(255, 255, 255, 0.13));
+  --meliodas-glass-line: light-dark(rgba(15, 50, 40, 0.16), rgba(255, 255, 255, 0.16));
+  --meliodas-glass-blur: blur(30px) saturate(1.3);
+  --meliodas-glass-shadow:
+    inset 0 0 0 1px var(--meliodas-glass-inner-edge),
+    0 0 0 1px var(--meliodas-glass-outer-edge),
+    0 16px 44px rgba(0, 0, 0, 0.28);
+
+  --meliodas-side-field: light-dark(#e8f0ed, #22302d);
+  --meliodas-side-active-tab: light-dark(#ffffff, #30423e);
+  --meliodas-glass-frame: light-dark(rgba(240, 243, 250, 0.62), rgba(24, 27, 42, 0.66));
+  --meliodas-glass-frame-text: light-dark(#1a2033, #f2f4fa);
+  --meliodas-glass-frame-muted: light-dark(#3a435c, #d0d5e2);
+  --meliodas-glass-frame-field: light-dark(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.1));
+  --meliodas-glass-frame-active-tab: light-dark(rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.18));
+
+  --meliodas-island-shadow: 0 1px 3px light-dark(rgba(10, 40, 30, 0.14), rgba(0, 0, 0, 0.3));
+  --meliodas-card-shadow: 0 1px 4px light-dark(rgba(10, 40, 30, 0.16), rgba(0, 0, 0, 0.35));
+  --meliodas-card-radius: 12px;
+  --meliodas-glass-radius: 18px;
+  --meliodas-gap: 8px;
+
+  @media (prefers-reduced-transparency) or (prefers-contrast) or (-moz-platform: linux) {
+    --meliodas-glass: var(--meliodas-glass-solid);
+    --meliodas-glass-blur: none;
+  }
+}

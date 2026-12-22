@@ -1,0 +1,8 @@
+.buttons-wrapper,
+#sidebar-tools-and-extensions-splitter {
+  display: none !important;
+}
+
+.wrapper {
+  width: 100% !important;
+}

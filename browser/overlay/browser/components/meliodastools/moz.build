@@ -2,4 +2,8 @@ JAR_MANIFESTS += ["jar.mn"]
 
 MOZ_SRC_FILES += [
     "BuiltInTools.sys.mjs",
+    "HawkPanelChild.sys.mjs",
+    "HawkPanelElements.sys.mjs",
+    "HawkPanelSummary.sys.mjs",
+    "HawkPanelTiles.sys.mjs",
 ]

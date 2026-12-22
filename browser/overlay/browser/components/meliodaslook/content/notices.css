@@ -1,0 +1,118 @@
+#tabbrowser-tabbox {
+  anchor-name: --meliodas-page-card;
+}
+
+#notifications-toolbar {
+  position: fixed;
+  position-anchor: --meliodas-page-card;
+  top: calc(anchor(top) + 10px);
+  left: anchor(left);
+  right: anchor(right);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none !important;
+  background: none !important;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+#notifications-toolbar,
+#tab-notification-deck,
+.notificationbox-stack {
+  overflow: visible !important;
+}
+
+#tabbrowser-tabpanels .browserContainer > .notificationbox-stack {
+  position: absolute;
+  z-index: 3;
+  inset-inline: 0;
+  top: 10px;
+  pointer-events: none;
+}
+
+:root .notificationbox-stack > notification-message[message-bar-type="infobar"] {
+  box-sizing: border-box;
+  align-self: center;
+  width: calc(100% - 24px);
+  max-width: 760px;
+  margin: 0 auto 8px;
+  border: none;
+  border-radius: 22px;
+  color: var(--meliodas-glass-text);
+  background: var(--meliodas-glass);
+  backdrop-filter: var(--meliodas-glass-blur);
+  box-shadow: var(--meliodas-glass-shadow);
+  font-size: 13px;
+  line-height: 1.45;
+  pointer-events: auto;
+  text-shadow: none;
+}
+
+notification-message .notification-button-container {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+notification-message .notification-button {
+  --meliodas-button-rest: color-mix(in srgb, var(--meliodas-glass-text) 8%, transparent);
+  --meliodas-button-hover: color-mix(in srgb, var(--meliodas-glass-text) 14%, transparent);
+  --meliodas-button-pressed: color-mix(in srgb, var(--meliodas-glass-text) 20%, transparent);
+  margin: 0;
+}
+
+notification-message .notification-button[type="primary"],
+notification-message .notification-button-container:not(:has([type="primary"])) > .notification-button:first-child {
+  --meliodas-button-rest: color-mix(in srgb, var(--meliodas-glass-text) 18%, transparent);
+  --meliodas-button-hover: color-mix(in srgb, var(--meliodas-glass-text) 23%, transparent);
+  --meliodas-button-pressed: color-mix(in srgb, var(--meliodas-glass-text) 28%, transparent);
+}
+
+notification-message .notification-button::part(button) {
+  box-sizing: border-box;
+  height: 32px;
+  min-height: 32px;
+  margin: 0;
+  padding: 0 14px;
+  border: none;
+  border-radius: 16px;
+  color: var(--meliodas-glass-text);
+  background: var(--meliodas-button-rest);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+notification-message .notification-button:not([disabled]):hover::part(button) {
+  background: var(--meliodas-button-hover);
+}
+
+notification-message .notification-button:not([disabled]):hover:active::part(button) {
+  background: var(--meliodas-button-pressed);
+}
+
+notification-message .notification-button[disabled]::part(button) {
+  opacity: 0.5;
+}
+
+notification-message .notification-link {
+  color: var(--meliodas-accent);
+}
+
+@media (forced-colors) {
+  :root .notificationbox-stack > notification-message[message-bar-type="infobar"] {
+    color: CanvasText;
+    background: Canvas;
+    border: 1px solid CanvasText;
+  }
+
+  notification-message .notification-button::part(button) {
+    color: ButtonText;
+    background: ButtonFace;
+    border: 1px solid ButtonText;
+  }
+}

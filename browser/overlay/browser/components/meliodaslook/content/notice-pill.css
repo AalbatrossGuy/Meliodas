@@ -1,0 +1,140 @@
+:host(.infobar[message-bar-type="infobar"]) .container {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 0;
+  padding: 6px;
+}
+
+:host(.infobar[message-bar-type="infobar"]) .icon-container {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--meliodas-glass-text) 8%, transparent);
+}
+
+:host(.infobar[message-bar-type="infobar"]) .icon {
+  content: url("chrome://browser/content/meliodaslook/icons/notice-info.svg");
+  width: 16px;
+  height: 16px;
+  color: var(--meliodas-accent);
+  -moz-context-properties: fill;
+  fill: currentColor;
+}
+
+:host(.infobar[type="warning"]) .icon {
+  content: url("chrome://browser/content/meliodaslook/icons/notice-warning.svg");
+  color: var(--meliodas-warning);
+}
+
+:host(.infobar[type="critical"]) .icon {
+  content: url("chrome://browser/content/meliodaslook/icons/notice-warning.svg");
+  color: var(--meliodas-danger);
+}
+
+:host(.infobar[value="meliodas-site-fixer"]) .icon {
+  content: url("chrome://browser/content/meliodaslook/icons/notice-fix.svg");
+}
+
+:host(.infobar[value="meliodas-leak-guard"]) .icon,
+:host(.infobar[value="meliodas-handover"]) .icon {
+  content: url("chrome://browser/content/meliodaslook/icons/notice-shield.svg");
+}
+
+:host(.infobar[value^="meliodas-parking"]) .icon {
+  content: url("chrome://browser/content/meliodaslook/icons/notice-park.svg");
+}
+
+:host(.infobar[value^="meliodas-paperwork"]) .icon {
+  content: url("chrome://browser/content/meliodaslook/icons/page.svg");
+}
+
+:host(.infobar[value^="meliodas-page-"]) .icon {
+  content: url("chrome://browser/content/meliodaslook/icons/notice-saved.svg");
+}
+
+:host(.infobar[message-bar-type="infobar"]) .content {
+  display: flex;
+  flex: 1;
+  flex-wrap: nowrap;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  padding: 0;
+}
+
+:host(.infobar[message-bar-type="infobar"]) .text-container {
+  flex: 1 0 auto;
+  align-items: center;
+  margin: 0;
+  padding: 0 6px 0 4px;
+  white-space: nowrap;
+}
+
+:host(.infobar[message-bar-type="infobar"]) .text-content {
+  margin: 0;
+  padding: 0;
+  line-height: 1.45;
+}
+
+:host(.infobar[message-bar-type="infobar"]) .actions {
+  flex: none;
+  margin: 0;
+  padding: 0;
+}
+
+:host(.infobar[message-bar-type="infobar"]) .close {
+  align-self: center;
+  margin: 0;
+}
+
+.close::part(button) {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 16px;
+}
+
+:host(.infobar[stacked]) .container {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 32px;
+}
+
+:host(.infobar[stacked]) .content {
+  display: contents;
+}
+
+:host(.infobar[stacked]) .icon-container {
+  grid-area: 1 / 1;
+  align-self: start;
+}
+
+:host(.infobar[stacked]) .text-container {
+  grid-area: 1 / 2;
+  min-width: 0;
+  min-height: 32px;
+  white-space: normal;
+  text-wrap: pretty;
+}
+
+:host(.infobar[stacked]) .close {
+  grid-area: 1 / 3;
+  align-self: start;
+}
+
+:host(.infobar[stacked]) .actions {
+  grid-area: 2 / 2 / auto / 4;
+  justify-self: end;
+  min-width: 0;
+}

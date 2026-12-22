@@ -1,0 +1,4 @@
+MOZ_SRC_FILES += [
+    "EarlyRequests.sys.mjs",
+    "LateStart.sys.mjs",
+]

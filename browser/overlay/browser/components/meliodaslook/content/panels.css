@@ -1,0 +1,28 @@
+:root {
+  --meliodas-panel-tint: color-mix(in srgb, var(--meliodas-glass-solid) 60%, transparent);
+}
+
+panel[type="arrow"]:not(.autoscroller) {
+  --panel-border-radius: var(--meliodas-glass-radius);
+}
+
+#customizationui-widget-panel:has([id*="ublock0_raymondhill_net"]) {
+  --panel-border-radius: 28px;
+}
+
+@media (-moz-platform: macos) and (not (prefers-reduced-transparency)) and (not (prefers-contrast)) and (not (forced-colors)) {
+  panel[type="arrow"]:not(.autoscroller) {
+    appearance: auto;
+    -moz-default-appearance: menupopup;
+    background-color: transparent;
+    --panel-background-color: var(--meliodas-panel-tint);
+    --panel-border-color: transparent;
+    --panel-border-radius: 12px;
+    --panel-box-shadow: none;
+    --panel-box-shadow-margin: 0px;
+  }
+
+  #customizationui-widget-panel:has([id*="ublock0_raymondhill_net"]) {
+    --panel-border-radius: 12px;
+  }
+}

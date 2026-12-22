@@ -1,0 +1,259 @@
+.main-content {
+  --page-space-block-start: 22px;
+
+  padding-inline: 24px;
+  scroll-padding-block-start: 22px;
+}
+
+.pane-container {
+  width: min(100%, 680px);
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.pane-container #search-container:has(nav-notice:not([hidden])) {
+  padding-block-end: 16px;
+}
+
+#search-container {
+  position: static;
+  width: 100%;
+  margin: 0;
+  padding: var(--page-space-block-start) 0 0;
+  background: none;
+}
+
+#mainPrefPane {
+  padding-block-end: 22px;
+}
+
+setting-pane section {
+  gap: 14px;
+}
+
+setting-group[data-category],
+html|div[data-category],
+groupbox[data-category] {
+  margin-block-end: 14px;
+}
+
+moz-page-header {
+  --font-size-heading-xlarge: 22px;
+  --heading-font-size-xlarge: 22px;
+  --font-size-xlarge: 22px;
+
+  margin-block-end: 2px;
+  letter-spacing: -0.01em;
+}
+
+moz-card {
+  --card-header-background-color: var(--meliodas-surface, Canvas);
+  --card-header-background-color-hover: var(--meliodas-hover, ButtonFace);
+  --card-header-background-color-active: var(--meliodas-pressed, ButtonFace);
+}
+
+setting-group moz-card,
+security-privacy-card {
+  --card-background-color: var(--meliodas-surface, Canvas);
+  --card-border: 0;
+  --card-border-radius: 12px;
+  --card-box-shadow: 0 0 0 1px var(--meliodas-line, GrayText);
+  --card-padding: 16px;
+  --card-padding-block: 16px;
+  --card-padding-inline: 20px;
+
+  margin-inline: 1px;
+}
+
+security-privacy-card {
+  --card-border-color: var(--meliodas-line, GrayText);
+}
+
+setting-group {
+  --font-size-heading-large: 15px;
+  --font-size-heading-medium: 15px;
+  --font-size-large: 15px;
+  --space-large: 10px;
+}
+
+#meliodasTabLayout::part(label),
+moz-fieldset[headinglevel="3"]::part(label) {
+  font-size: 15px;
+}
+
+moz-fieldset[headinglevel="4"]::part(label) {
+  color: var(--text-color-deemphasized);
+  font-size: 13px;
+}
+
+moz-toggle {
+  --toggle-width: 34px;
+  --toggle-height: 20px;
+  --toggle-dot-margin: 2px;
+  --toggle-border-width: 1px;
+}
+
+moz-checkbox,
+moz-radio {
+  --checkbox-size: 16px;
+  --checkbox-border-radius: 5px;
+  --checkbox-border-color: var(--meliodas-field-edge);
+}
+
+moz-button,
+moz-select {
+  --button-border-radius: 8px;
+  --button-font-weight: 500;
+}
+
+moz-box-group {
+  --box-border-color: var(--meliodas-line, GrayText);
+
+  outline: 0;
+  border-radius: 8px;
+  margin-inline: -8px;
+}
+
+moz-box-item,
+moz-box-button,
+moz-box-link {
+  --box-border-color: var(--meliodas-line, GrayText);
+  --box-border-inline-start: 0 none;
+  --box-border-inline-end: 0 none;
+  --box-border-radius: 8px;
+  --box-padding: 8px;
+  --box-button-background-color: transparent;
+  --box-button-background-color-hover: var(--meliodas-hover, ButtonFace);
+  --box-button-background-color-active: var(--meliodas-pressed, ButtonFace);
+}
+
+moz-box-button:not(moz-box-group *),
+moz-box-link:not(moz-box-group *),
+moz-box-item:not(moz-box-group *) {
+  --box-border-block-start: 1px solid var(--meliodas-line, GrayText);
+  --box-border-block-end: 0 none;
+  --box-border-radius: 0;
+
+  margin-inline: -8px;
+}
+
+moz-box-button[id^="builtInTool"]::part(box-text) {
+  grid-template-areas:
+    "icon label"
+    "icon description";
+  grid-template-columns: 30px 1fr;
+  column-gap: 12px;
+}
+
+moz-box-button[id^="builtInTool"]::part(box-icon) {
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  padding: 7px;
+  border-radius: 9px;
+  background: var(--meliodas-accent-soft, transparent);
+  fill: var(--meliodas-accent, currentColor);
+  stroke: transparent;
+}
+
+moz-visual-picker-item {
+  --visual-picker-item-border-color: var(--meliodas-line, GrayText);
+  --visual-picker-item-border-radius: 12px;
+  --visual-picker-item-border-width-checked: 2px;
+}
+
+moz-visual-picker-item::part(text) {
+  position: relative;
+  align-self: stretch;
+  padding: 10px 10px 12px 34px;
+  text-align: start;
+}
+
+moz-visual-picker-item::part(text)::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 11px;
+  inset-inline-start: 10px;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--meliodas-field-edge, GrayText);
+  border-radius: 50%;
+}
+
+moz-visual-picker-item::part(checked-text)::before {
+  border: 5px solid var(--meliodas-accent, SelectedItem);
+}
+
+moz-visual-picker-item::part(picker-label) {
+  font-weight: 600;
+}
+
+#browserLayoutRadioGroup moz-visual-picker-item::part(image),
+#meliodasTabLayout moz-visual-picker-item::part(image) {
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  border: 0;
+  padding: 10px 10px 0;
+  box-shadow: none;
+  -moz-context-properties: fill, stroke;
+  fill: var(--meliodas-muted, CanvasText);
+  stroke: var(--meliodas-accent, SelectedItem);
+}
+
+#browserLayoutHorizontalTabs::part(image) {
+  content: url("icons/browser-layout-horizontal.svg");
+}
+
+#browserLayoutVerticalTabs::part(image) {
+  content: url("icons/browser-layout-vertical.svg");
+}
+
+#setting-control-meliodasTabLayout,
+#setting-control-meliodasSidebarGlass {
+  display: block;
+  margin-block-start: 6px;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--meliodas-line, GrayText);
+}
+
+moz-promo {
+  --promo-border-radius: 8px;
+}
+
+moz-promo:is(#isDefaultPane, #isNotDefaultPane) {
+  --promo-image-size: 0;
+}
+
+img[src$="fox-ai.svg"] {
+  display: none;
+}
+
+@media (not (forced-colors)) and (not (prefers-contrast)) {
+  moz-button::part(button) {
+    border-color: transparent;
+  }
+}
+
+@media (forced-colors) {
+  setting-group moz-card,
+  security-privacy-card {
+    --card-border: 1px solid CanvasText;
+    --card-box-shadow: none;
+  }
+}
+
+@media not (forced-colors) {
+  moz-promo:is(#isDefaultPane, #isNotDefaultPane) {
+    --promo-background-color: var(--meliodas-sunken);
+    --promo-message-text-color: var(--meliodas-text);
+    --promo-border: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .main-content {
+    padding-inline: 14px;
+  }
+}

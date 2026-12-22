@@ -1,0 +1,260 @@
+@import url("chrome://browser/content/meliodaslook/site-info.css");
+
+#appMenu-popup {
+  & panelview {
+    min-width: 300px;
+    max-width: 300px;
+  }
+
+  & .subviewbutton {
+    min-height: 34px;
+    margin-block: 0;
+    padding-block: 0;
+    padding-inline: 10px;
+    border-radius: 8px;
+    font-size: 13px;
+
+    & > .toolbarbutton-shortcut,
+    &::after {
+      color: var(--meliodas-glass-muted);
+    }
+  }
+}
+
+#appMenu-mainView {
+  & > .panel-subview-body {
+    padding: 8px !important;
+  }
+
+  & > .panel-subview-body > toolbarseparator {
+    appearance: none;
+    height: 1px;
+    min-height: 1px;
+    margin: 6px 10px;
+    padding: 0;
+    border: none;
+    background: var(--meliodas-glass-line);
+  }
+
+  & > .panel-subview-body > .subviewbutton {
+    margin-inline: 0;
+
+    & > .toolbarbutton-icon {
+      display: flex !important;
+      width: 16px;
+      height: 16px;
+      margin-inline-end: 14px;
+      -moz-context-properties: fill;
+      fill: currentColor;
+    }
+
+    & > .toolbarbutton-text {
+      padding-inline: 0 !important;
+    }
+  }
+
+  & #appMenu-meliodas-back {
+    font-weight: 600;
+  }
+
+  &:not([meliodas-page="more"], [meliodas-filtering]) > .panel-subview-body > :not(.meliodas-menu-primary, #meliodas-menu-search, #appMenu-addon-banners, #appMenu-update-banner, #appMenu-menu-message),
+  &[meliodas-page="more"]:not([meliodas-filtering]) > .panel-subview-body > .meliodas-menu-primary,
+  &[meliodas-filtering] > .panel-subview-body > :is(toolbarseparator, #appMenu-meliodas-more, #appMenu-meliodas-back, .meliodas-menu-mismatch) {
+    display: none !important;
+  }
+}
+
+#meliodas-menu-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  height: 38px;
+  margin-bottom: 4px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--meliodas-glass-row);
+
+  &:focus-within {
+    outline: 2px solid var(--focus-outline-color);
+    outline-offset: -2px;
+  }
+
+  & > img {
+    width: 16px;
+    height: 16px;
+    -moz-context-properties: fill;
+    fill: currentColor;
+  }
+
+  & > input {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+    outline: none;
+    color: inherit;
+    background: none;
+    font: inherit;
+    font-size: 13px;
+    appearance: none;
+
+    &::placeholder {
+      color: var(--meliodas-glass-muted);
+      opacity: 1;
+    }
+  }
+}
+
+#appMenu-new-window-button2 {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-new-window.svg");
+}
+
+#appMenu-new-private-window-button2 {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-private.svg");
+}
+
+#appMenu-bookmarks-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-bookmarks.svg");
+}
+
+#appMenu-history-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-history.svg");
+}
+
+#appMenu-downloads-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-downloads.svg");
+}
+
+#appMenu-meliodas-boar-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-passwords.svg");
+}
+
+#appMenu-find-button2 {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-find.svg");
+}
+
+#appMenu-meliodas-dashboard-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-dashboard.svg");
+}
+
+#appMenu-settings-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-settings.svg");
+}
+
+#appMenu-meliodas-more {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-more.svg");
+}
+
+#appMenu-meliodas-back {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-back.svg");
+}
+
+#appMenu-new-tab-button2 {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-new-tab.svg");
+}
+
+#appMenu-new-classic-window-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-new-window.svg");
+}
+
+#appMenu-new-ai-window-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-new-window.svg");
+}
+
+#appMenu-meliodas-reload-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-reload.svg");
+}
+
+#appMenu-meliodas-bookmark-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-bookmark-page.svg");
+}
+
+#appMenu-meliodas-sync-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-sync.svg");
+}
+
+#appMenu-meliodas-sidebar-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-sidebar.svg");
+}
+
+#appMenu-tab-groups-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-tab-groups.svg");
+}
+
+#appMenu-meliodas-accounts-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-accounts.svg");
+}
+
+#appMenu-meliodas-save-page-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-save-page.svg");
+}
+
+#appMenu-meliodas-pages-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-pages.svg");
+}
+
+#appMenu-meliodas-editor-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-editor.svg");
+}
+
+#appMenu-meliodas-park-tab-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-park.svg");
+}
+
+#appMenu-meliodas-parked-tabs-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-parked.svg");
+}
+
+#appMenu-meliodas-paperwork-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-paperwork.svg");
+}
+
+#appMenu-meliodas-audit-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-audit.svg");
+}
+
+#appMenu-extensions-themes-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-extensions.svg");
+}
+
+#appMenu-unified-extensions-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-extensions.svg");
+}
+
+#appMenu-print-button2 {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-print.svg");
+}
+
+#appMenu-save-file-button2 {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-save-as.svg");
+}
+
+#appMenu-translate-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-translate.svg");
+}
+
+#appMenu-more-button2 {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-tools.svg");
+}
+
+#appMenu-help-button2 {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-help.svg");
+}
+
+#appMenu-referrals-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-share.svg");
+}
+
+#appMenu-quit-button2 {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-quit.svg");
+}
+
+#appMenu-chats-history-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-history.svg");
+}
+
+#appMenu-create-profile-button {
+  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-accounts.svg");
+}

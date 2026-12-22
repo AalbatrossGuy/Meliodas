@@ -1,0 +1,185 @@
+:root:not([popup-window], [taskbartab], [mini-window], [customizing]) {
+  & #urlbar:is([focused], [open]) {
+    position: fixed;
+    z-index: 10;
+    inset: calc(var(--meliodas-toolbar-height) + 16px) auto auto 50%;
+    display: block;
+    width: min(640px, 100vw - 32px);
+    padding: 8px;
+    translate: -50%;
+    color: var(--meliodas-glass-text);
+    background: var(--meliodas-glass);
+    backdrop-filter: var(--meliodas-glass-blur);
+    border-radius: var(--meliodas-glass-radius);
+    box-shadow: var(--meliodas-glass-shadow);
+    -moz-window-dragging: no-drag;
+
+    & .urlbar-background,
+    & .urlbarView-background {
+      display: none;
+    }
+
+    & > .urlbar-input-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 48px;
+      padding: 0 14px;
+      border: none;
+      outline: none;
+      background: none;
+      box-shadow: none;
+
+      &::before {
+        content: "";
+        flex: none;
+        width: 20px;
+        height: 20px;
+        background: var(--meliodas-accent);
+        mask: url("chrome://browser/content/meliodaslook/icons/search.svg") center / contain no-repeat;
+      }
+    }
+
+    & :is(#trust-icon-container, #tracking-protection-icon-container, #identity-box, #page-action-buttons, .searchmode-switcher:not([searchmode]), .urlbar-go-button) {
+      display: none;
+    }
+
+    & .urlbar-input-box {
+      flex: 1;
+      height: 100%;
+    }
+
+    & .urlbar-input {
+      height: 100%;
+      font-size: 19px;
+      color: inherit;
+
+      &::selection {
+        color: inherit;
+        background: var(--meliodas-glass-row);
+      }
+
+      &::placeholder {
+        color: var(--meliodas-glass-muted);
+        opacity: 1;
+      }
+    }
+  }
+
+  & #urlbar[open] > .urlbarView {
+    display: block;
+    position: static;
+    width: auto;
+    margin: 0;
+    padding: 6px 0 0;
+    border: none;
+    border-top: 1px solid var(--meliodas-glass-line);
+    color: inherit;
+    background: none;
+  }
+
+  & #urlbar .urlbarView-results {
+    padding: 0;
+  }
+
+  & #urlbar .urlbarView-row {
+    margin: 0;
+    padding: 0;
+    border-radius: 8px;
+    background: none;
+
+    &::before {
+      display: none;
+    }
+
+    & > .urlbarView-row-inner {
+      align-items: center;
+      min-height: 40px;
+      padding: 0 12px;
+      border: none;
+      border-radius: 8px;
+      outline: none;
+      color: inherit;
+      background: none;
+      font-size: 14px;
+    }
+
+    &:is([selected], :hover) > .urlbarView-row-inner,
+    & > .urlbarView-row-inner:is([selected], :hover) {
+      background: var(--meliodas-glass-row);
+    }
+
+    &[selected] > .urlbarView-row-inner,
+    & > .urlbarView-row-inner[selected] {
+      font-weight: 600;
+    }
+
+    & :is(.urlbarView-row-body, .urlbarView-row-body-top, .urlbarView-row-body-top-no-wrap) {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      min-width: 0;
+    }
+
+    & .urlbarView-title {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    & .urlbarView-title-separator {
+      display: none;
+    }
+
+    & .urlbarView-favicon {
+      width: 20px;
+      height: 20px;
+      margin-inline-end: 10px;
+    }
+
+    & .urlbarView-url {
+      flex: 0 1 auto;
+      min-width: 0;
+      margin-inline-start: 10px;
+      overflow: hidden;
+      color: var(--meliodas-glass-muted);
+      font-size: 13px;
+      font-weight: 400;
+      text-overflow: ellipsis;
+    }
+
+    & .urlbarView-action {
+      margin-inline-start: auto;
+      padding: 0 0 0 12px;
+      border: none;
+      color: var(--meliodas-glass-muted);
+      background: none;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+  }
+}
+
+#meliodas-search-footer {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  padding: 9px 12px 3px;
+  border-top: 1px solid var(--meliodas-glass-line);
+  color: var(--meliodas-glass-muted);
+  font-size: 12px;
+
+  & > [data-action] {
+    display: none;
+  }
+
+  .urlbarView-results:has([type="switchtab"][selected], [type="switchtab"] > [selected]) ~ & > [data-action="switch"],
+  .urlbarView-results:has([type^="search"][selected], [type^="search"] > [selected]) ~ & > [data-action="search"],
+  .urlbarView-results:not(:has(:is([type="switchtab"], [type^="search"])[selected], :is([type="switchtab"], [type^="search"]) > [selected])) ~ & > [data-action="open"] {
+    display: inline;
+  }
+}
+
+#urlbar .search-one-offs {
+  display: none;
+}

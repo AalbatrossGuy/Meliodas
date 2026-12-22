@@ -1,4 +1,7 @@
 const CONTENT_ROOT = "chrome://browser/content/meliodastools";
+const TOKENS_STYLESHEET = "chrome://browser/content/meliodaslook/tokens.css";
+
+let isPanelActorRegistered = false;
 
 const TOOLS = [
   {
@@ -8,9 +11,16 @@ const TOOLS = [
     credit: "Raymond Hill and contributors",
     icon: `${CONTENT_ROOT}/icons/hawk.svg`,
     stateIcons: [
-      { marker: "-off.", icon: `${CONTENT_ROOT}/icons/hawk-off.svg` },
+      {
+        marker: "-off.",
+        icon: `${CONTENT_ROOT}/icons/hawk-off.svg`,
+        word: "Off",
+      },
     ],
-    panelStylesheet: `${CONTENT_ROOT}/hawk-panel.css`,
+    panelStylesheets: [
+      `${CONTENT_ROOT}/hawk-panel.css`,
+      `${CONTENT_ROOT}/hawk-panel-tiles.css`,
+    ],
     settingsPage: "dashboard.html",
   },
   {
@@ -27,27 +37,25 @@ const TOOLS = [
   },
 ];
 
-const PANEL_COLORS = {
-  "--meliodas-panel-background": "--panel-background-color",
-  "--meliodas-panel-text": "--panel-text-color",
-  "--meliodas-panel-accent": "--color-accent-primary",
-};
-
 function widgetId(tool) {
   const safeId = tool.extensionId.toLowerCase().replace(/[^a-z0-9_-]/g, "_");
   return `${safeId}-browser-action`;
 }
 
-function themeColorSheet(document) {
-  const probe = document.createXULElement("box");
-  document.documentElement.append(probe);
-  const declarations = Object.entries(PANEL_COLORS).map(([name, token]) => {
-    probe.style.color = `var(${token})`;
-    return `${name}:${document.defaultView.getComputedStyle(probe).color}`;
+function registerPanelActor() {
+  if (isPanelActorRegistered) {
+    return;
+  }
+  isPanelActorRegistered = true;
+  ChromeUtils.registerWindowActor("HawkPanel", {
+    child: {
+      esModuleURI:
+        "moz-src:///browser/components/meliodastools/HawkPanelChild.sys.mjs",
+      events: { DOMContentLoaded: {} },
+    },
+    matches: ["moz-extension://*/popup-fenix.html*"],
+    remoteTypes: ["extension"],
   });
-  probe.remove();
-  const css = `:root{${declarations.join(";")}}`;
-  return `data:text/css,${encodeURIComponent(css)}`;
 }
 
 export const BuiltInTools = {
@@ -78,12 +86,20 @@ export const BuiltInTools = {
       "--webextension-menupanel-image-dark",
     ]
       .map(property => `${property}: ${image}`)
+      .concat(`--meliodas-tool-word: "${state?.word ?? ""}"`)
       .join("; ");
   },
 
-  panelStylesheets(extensionId, document) {
-    const stylesheet = this.get(extensionId)?.panelStylesheet;
-    return stylesheet ? [themeColorSheet(document), stylesheet] : [];
+  hasOwnPanelLook(extensionId) {
+    return Boolean(this.get(extensionId)?.panelStylesheets);
+  },
+
+  panelStylesheets(extensionId) {
+    if (!this.hasOwnPanelLook(extensionId)) {
+      return [];
+    }
+    registerPanelActor();
+    return [TOKENS_STYLESHEET, ...this.get(extensionId).panelStylesheets];
   },
 
   openSettings(tool, win) {

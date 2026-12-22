@@ -1,0 +1,40 @@
+#navigator-toolbox {
+  position: relative;
+  z-index: 5;
+  overflow: visible !important;
+}
+
+#browser {
+  background: none !important;
+}
+
+:root:not([inDOMFullscreen], [fullscreenNavToolboxHidden], [popup-window], [mini-window]) {
+  & #tabbrowser-tabbox {
+    margin: var(--meliodas-card-margin, 0 var(--meliodas-gap) var(--meliodas-gap)) !important;
+  }
+
+  & #tabbrowser-tabpanels .browserContainer {
+    border: none !important;
+    border-radius: var(--meliodas-card-radius) !important;
+    box-shadow: var(--meliodas-card-shadow) !important;
+    overflow: clip;
+    --content-scrollbar-inset-block: var(--meliodas-card-radius) !important;
+  }
+}
+
+.meliodas-glass {
+  color: var(--meliodas-glass-text);
+  background: var(--meliodas-glass);
+  backdrop-filter: var(--meliodas-glass-blur);
+  border: none;
+  border-radius: var(--meliodas-glass-radius);
+  box-shadow: var(--meliodas-glass-shadow);
+}
+
+@media (forced-colors) {
+  .meliodas-glass {
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid CanvasText;
+  }
+}

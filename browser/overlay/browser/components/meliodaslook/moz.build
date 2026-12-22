@@ -1,0 +1,21 @@
+JAR_MANIFESTS += ["jar.mn"]
+
+MOZ_SRC_FILES += [
+    "MainMenu.sys.mjs",
+    "MainMenuRows.sys.mjs",
+    "MainMenuSearch.sys.mjs",
+    "MeliodasLook.sys.mjs",
+    "SearchBox.sys.mjs",
+    "SidebarHiding.sys.mjs",
+    "SidebarSetup.sys.mjs",
+    "SiteChip.sys.mjs",
+    "SiteInfo.sys.mjs",
+    "SiteName.sys.mjs",
+    "SitePermissionRows.sys.mjs",
+    "TabCycling.sys.mjs",
+    "TabList.sys.mjs",
+    "TabListRows.sys.mjs",
+    "TabsButton.sys.mjs",
+    "ToolAttention.sys.mjs",
+    "ToolbarArrangement.sys.mjs",
+]

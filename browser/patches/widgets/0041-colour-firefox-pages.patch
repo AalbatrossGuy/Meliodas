@@ -1,0 +1,12 @@
+--- a/toolkit/themes/shared/in-content/common-shared.css
++++ b/toolkit/themes/shared/in-content/common-shared.css
+@@ -4,6 +4,9 @@
+ 
+ @import url("chrome://global/skin/design-system/tokens-brand.css");
+ @import url("chrome://global/skin/design-system/text-and-typography.css");
++@import url("chrome://browser/content/meliodaslook/tokens.css");
++@import url("chrome://browser/content/meliodaslook/firefox-colors.css");
++@import url("chrome://browser/content/meliodaslook/firefox-pages.css");
+ 
+ @namespace html "http://www.w3.org/1999/xhtml";
+ @namespace xul "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";

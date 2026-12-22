@@ -1,0 +1,47 @@
+:root {
+  --meliodas-scrim: rgba(5, 20, 15, 0.3);
+}
+
+:root .dialogOverlay[topmost="true"]:not([hideContent="true"]),
+#window-modal-dialog::backdrop {
+  background-color: var(--meliodas-scrim);
+}
+
+:root #window-modal-dialog > .dialogOverlay[topmost="true"] {
+  background-color: transparent;
+}
+
+:root .dialogBox:not(.spotlightBox) {
+  outline: none;
+  border-radius: var(--meliodas-glass-radius);
+  color: var(--meliodas-glass-text);
+  background-color: var(--meliodas-glass);
+  backdrop-filter: var(--meliodas-glass-blur);
+  box-shadow: var(--meliodas-glass-shadow);
+}
+
+:root .dialogStack:not(.content-prompt-dialog) > .dialogOverlay {
+  justify-content: center;
+
+  > .dialogBox:not(.spotlightBox) {
+    margin-top: 0;
+  }
+}
+
+:root .dialogTitleBar {
+  color: inherit;
+  background: none;
+  border-bottom-color: var(--meliodas-glass-line);
+}
+
+:root .dialogTitle {
+  font-weight: 600;
+}
+
+@media (forced-colors) {
+  :root .dialogBox:not(.spotlightBox) {
+    color: CanvasText;
+    background-color: Canvas;
+    outline: 1px solid CanvasText;
+  }
+}

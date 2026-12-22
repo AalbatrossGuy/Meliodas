@@ -1,0 +1,235 @@
+#meliodas-tab-list {
+  position: fixed;
+  inset: 62px auto auto 50%;
+  box-sizing: border-box;
+  width: min(900px, 100vw - 32px);
+  max-height: min(620px, 100vh - 90px);
+  margin: 0;
+  padding: 8px;
+  translate: -50%;
+  font: 13px system-ui, sans-serif;
+
+  &:popover-open {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+#meliodas-tab-list-search {
+  flex: none;
+  height: 42px;
+  margin: 0;
+  padding: 0 12px 0 40px;
+  border: none;
+  outline: none;
+  color: inherit;
+  background: url("chrome://browser/content/meliodaslook/icons/search.svg") 12px center / 16px no-repeat;
+  -moz-context-properties: fill, stroke;
+  fill: currentColor;
+  stroke: currentColor;
+  font: inherit;
+  font-size: 14px;
+  appearance: none;
+
+  &::placeholder {
+    color: var(--meliodas-glass-muted);
+    opacity: 1;
+  }
+
+  &:-moz-locale-dir(rtl) {
+    padding: 0 40px 0 12px;
+    background-position-x: calc(100% - 12px);
+  }
+}
+
+#meliodas-tab-list-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  min-height: 0;
+  padding-block: 8px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  border-block: 1px solid var(--meliodas-glass-line);
+
+  @media (max-width: 760px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 520px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.meliodas-tab-list-row {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  border-radius: 9px;
+
+  &:is([marked], :hover) {
+    background: var(--meliodas-glass-row);
+  }
+
+  &[current] {
+    font-weight: 600;
+  }
+}
+
+.meliodas-tab-list-open {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  min-height: 42px;
+  margin: 0;
+  padding: 0 11px;
+  border: none;
+  border-radius: inherit;
+  color: inherit;
+  background: none;
+  font: inherit;
+  text-align: start;
+  appearance: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-outline-color);
+    outline-offset: -2px;
+  }
+
+  & > img {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    -moz-context-properties: fill, stroke;
+    fill: currentColor;
+    stroke: currentColor;
+  }
+}
+
+.meliodas-tab-list-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.meliodas-tab-list-state {
+  flex: none;
+  color: var(--meliodas-glass-muted);
+  font-weight: 400;
+}
+
+.meliodas-tab-list-close {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  margin-inline-end: 9px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  opacity: 0;
+  background: url("chrome://browser/content/meliodaslook/icons/stop.svg") center / 14px no-repeat;
+  -moz-context-properties: fill, stroke;
+  fill: currentColor;
+  stroke: currentColor;
+  color: inherit;
+  appearance: none;
+
+  &:hover {
+    background-color: var(--meliodas-glass-row);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-outline-color);
+  }
+
+  :is(.meliodas-tab-list-row:hover, .meliodas-tab-list-row:focus-within) > & {
+    opacity: 1;
+  }
+}
+
+#meliodas-tab-list-footer {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  padding: 9px 12px 3px;
+  color: var(--meliodas-glass-muted);
+  font-size: 12px;
+}
+
+@media (not -moz-pref("sidebar.verticalTabs")) and -moz-pref("meliodas.tabs.layout", "list") {
+  :root:not([popup-window], [taskbartab], [mini-window], [customizing]) {
+    & #TabsToolbar {
+      visibility: collapse;
+    }
+
+    & #navigator-toolbox > #nav-bar > .titlebar-buttonbox-container {
+      display: flex;
+    }
+
+    & #nav-bar-customization-target {
+      position: static;
+    }
+
+    & #urlbar-container {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      box-sizing: border-box;
+      width: min(480px, 100vw - 340px);
+      min-width: 260px;
+      padding: 0 4px;
+      translate: -50%;
+      border-radius: var(--meliodas-card-radius);
+      background: var(--meliodas-island);
+      box-shadow: var(--meliodas-island-shadow);
+    }
+
+    & #vertical-spacer {
+      display: flex;
+      flex: 1 1 auto;
+      max-width: none !important;
+    }
+
+    & #meliodas-site {
+      flex: 1 1 0;
+      margin-inline: 4px;
+    }
+
+    & #meliodas-tabs {
+      position: relative;
+      margin-inline-start: 9px;
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset-inline-start: -5px;
+        top: 6px;
+        width: 1px;
+        height: 18px;
+        background: var(--meliodas-divider);
+      }
+    }
+  }
+}
+
+@media (max-width: 900px) {
+  #meliodas-site-title,
+  #meliodas-site-favicon {
+    display: none;
+  }
+}
+
+@media (-moz-pref("sidebar.verticalTabs")) or (not -moz-pref("meliodas.tabs.layout", "list")) {
+  #meliodas-tabs,
+  #meliodas-new-tab,
+  #meliodas-site-favicon,
+  #meliodas-site-title {
+    display: none;
+  }
+}
