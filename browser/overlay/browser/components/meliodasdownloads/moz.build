@@ -1,0 +1,12 @@
+MOZ_SRC_FILES += [
+    "ChecksumText.sys.mjs",
+    "DownloadVerifier.sys.mjs",
+    "GitHubReleases.sys.mjs",
+    "HomebrewList.sys.mjs",
+    "OfficialLists.sys.mjs",
+    "RecordRequest.sys.mjs",
+    "RememberedFiles.sys.mjs",
+    "SignedLists.sys.mjs",
+    "SiteChecksums.sys.mjs",
+    "TrustedKeys.sys.mjs",
+]

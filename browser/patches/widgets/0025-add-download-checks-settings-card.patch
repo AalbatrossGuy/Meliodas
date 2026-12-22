@@ -1,0 +1,31 @@
+--- a/browser/components/preferences/jar.mn
++++ b/browser/components/preferences/jar.mn
+@@ -39,6 +39,7 @@
+    content/browser/preferences/config/firefoxLabs.mjs                   (config/firefoxLabs.mjs)
+    content/browser/preferences/config/moreFromMozilla.mjs               (config/moreFromMozilla.mjs)
+    content/browser/preferences/config/default-browser.mjs               (config/default-browser.mjs)
++   content/browser/preferences/config/download-checks.mjs               (config/download-checks.mjs)
+    content/browser/preferences/config/downloads.mjs                     (config/downloads.mjs)
+    content/browser/preferences/config/passwords-autofill.mjs            (config/passwords-autofill.mjs)
+    content/browser/preferences/config/block-ai-confirmation-dialog.css  (config/block-ai-confirmation-dialog.css)
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -292,7 +292,7 @@
+   downloads: {
+     l10nId: "pane-downloads3",
+     iconSrc: "chrome://browser/skin/downloads/downloads.svg",
+-    groupIds: ["downloads", "applications"],
++    groupIds: ["downloads", "downloadChecks", "applications"],
+     module: "chrome://browser/content/preferences/config/downloads.mjs",
+     visible: () =>
+       Services.prefs.getBoolPref("browser.settings-redesign.enabled", false),
+--- a/browser/components/preferences/config/downloads.mjs
++++ b/browser/components/preferences/config/downloads.mjs
+@@ -6,6 +6,7 @@
+ 
+ import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
+ import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
++import "chrome://browser/content/preferences/config/download-checks.mjs";
+ 
+ /** @import {Integration} from "toolkit/modules/Integration.sys.mjs"; */
+ 

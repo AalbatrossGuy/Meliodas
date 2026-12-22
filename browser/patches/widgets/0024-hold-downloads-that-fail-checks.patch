@@ -1,0 +1,196 @@
+--- a/toolkit/components/downloads/DownloadCore.sys.mjs
++++ b/toolkit/components/downloads/DownloadCore.sys.mjs
+@@ -16,6 +16,8 @@
+ ChromeUtils.defineESModuleGetters(lazy, {
+   DownloadHistory: "resource://gre/modules/DownloadHistory.sys.mjs",
+   DownloadPaths: "resource://gre/modules/DownloadPaths.sys.mjs",
++  DownloadVerifier:
++    "moz-src:///browser/components/meliodasdownloads/DownloadVerifier.sys.mjs",
+   E10SUtils: "resource://gre/modules/E10SUtils.sys.mjs",
+   FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
+   NetUtil: "resource://gre/modules/NetUtil.sys.mjs",
+@@ -2138,6 +2140,7 @@
+ DownloadError.BLOCK_VERDICT_INSECURE = "Insecure";
+ DownloadError.BLOCK_VERDICT_UNCOMMON = "Uncommon";
+ DownloadError.BLOCK_VERDICT_DOWNLOAD_SPAM = "DownloadSpam";
++DownloadError.BLOCK_VERDICT_NOT_VERIFIED = "NotVerified";
+ 
+ DownloadError.prototype = {
+   /**
+@@ -2908,6 +2911,13 @@
+ 
+     let downloadErrorVerdict = kVerdictMap[permissionResult.verdict] || "";
+     permissionResult.verdict = downloadErrorVerdict;
++    if (
++      !permissionResult.shouldBlock &&
++      (await lazy.DownloadVerifier.shouldHold(download))
++    ) {
++      downloadErrorVerdict = DownloadError.BLOCK_VERDICT_NOT_VERIFIED;
++      permissionResult = { shouldBlock: true, check: REPUTATION_CHECK };
++    }
+     if (permissionResult.shouldBlock) {
+       if (permissionResult.check === REPUTATION_CHECK) {
+         Glean.downloads.userActionOnBlockedDownload[
+--- a/browser/components/downloads/DownloadsCommon.sys.mjs
++++ b/browser/components/downloads/DownloadsCommon.sys.mjs
+@@ -70,7 +70,7 @@
+ );
+ 
+ const kDownloadsFluentStrings = new Localization(
+-  ["browser/downloads.ftl"],
++  ["browser/downloads.ftl", "browser/meliodasDownloads.ftl"],
+   true
+ );
+ 
+@@ -696,6 +696,7 @@
+ 
+     let messageId;
+     let tipId = "downloads-unblock-tip";
++    let removeButtonId = "downloads-unblock-button-confirm-block";
+     switch (verdict) {
+       case lazy.Downloads.Error.BLOCK_VERDICT_UNCOMMON:
+         messageId = "downloads-unblock-type-uncommon";
+@@ -711,6 +712,11 @@
+       case lazy.Downloads.Error.BLOCK_VERDICT_INSECURE:
+         messageId = "downloads-unblock-insecure";
+         break;
++      case lazy.Downloads.Error.BLOCK_VERDICT_NOT_VERIFIED:
++        messageId = "downloads-not-verified-details";
++        firstButtonId = "downloads-not-verified-keep";
++        removeButtonId = "downloads-not-verified-delete";
++        break;
+       default:
+         // Assume Downloads.Error.BLOCK_VERDICT_MALWARE
+         messageId = "downloads-unblock-type-malware";
+@@ -723,7 +729,7 @@
+         messageId,
+         tipId,
+         firstButtonId,
+-        "downloads-unblock-button-confirm-block",
++        removeButtonId,
+       ]);
+     let getLabel = msg => msg.attributes.find(a => a.name == "label").value;
+ 
+@@ -1351,6 +1357,7 @@
+           break;
+         case lazy.Downloads.Error.BLOCK_VERDICT_POTENTIALLY_UNWANTED: // fall-through
+         case lazy.Downloads.Error.BLOCK_VERDICT_INSECURE:
++        case lazy.Downloads.Error.BLOCK_VERDICT_NOT_VERIFIED:
+         case lazy.Downloads.Error.BLOCK_VERDICT_DOWNLOAD_SPAM:
+           attention = DownloadsCommon.ATTENTION_WARNING;
+           break;
+--- a/browser/components/downloads/DownloadsViewUI.sys.mjs
++++ b/browser/components/downloads/DownloadsViewUI.sys.mjs
+@@ -16,6 +16,8 @@
+   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
+   DownloadUtils: "resource://gre/modules/DownloadUtils.sys.mjs",
+   Downloads: "resource://gre/modules/Downloads.sys.mjs",
++  DownloadVerifier:
++    "moz-src:///browser/components/meliodasdownloads/DownloadVerifier.sys.mjs",
+   DownloadsCommon:
+     "moz-src:///browser/components/downloads/DownloadsCommon.sys.mjs",
+   FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
+@@ -25,7 +27,11 @@
+ ChromeUtils.defineLazyGetter(
+   lazy,
+   "l10n",
+-  () => new Localization(["browser/downloads.ftl"], true)
++  () =>
++    new Localization(
++      ["browser/downloads.ftl", "browser/meliodasDownloads.ftl"],
++      true
++    )
+ );
+ 
+ XPCOMUtils.defineLazyServiceGetter(
+@@ -809,6 +815,16 @@
+           );
+ 
+           let sizeWithUnits = DownloadsViewUI.getSizeWithUnits(this.download);
++          let checkLabelId = lazy.DownloadVerifier.labelId(this.download);
++          if (checkLabelId) {
++            let checkLabel = formatValue(checkLabelId);
++            sizeWithUnits = sizeWithUnits
++              ? formatValue("downloads-status-separator", {
++                  start: sizeWithUnits,
++                  end: checkLabel,
++                })
++              : checkLabel;
++          }
+           if (this.isPanel) {
+             // In the Downloads Panel, we show the file size after the state
+             // label, for example "Completed - 1.5 MB". When the pointer is over
+@@ -861,6 +877,9 @@
+             // This download was blocked temporarily by reputation check. In the
+             // Downloads View, the interface depends on the threat severity.
+             switch (verdict) {
++              case lazy.Downloads.Error.BLOCK_VERDICT_NOT_VERIFIED:
++                this.showButton("askRemoveFileOrAllow");
++                break;
+               case lazy.Downloads.Error.BLOCK_VERDICT_UNCOMMON:
+               case lazy.Downloads.Error.BLOCK_VERDICT_INSECURE:
+               case lazy.Downloads.Error.BLOCK_VERDICT_POTENTIALLY_UNWANTED:
+@@ -989,6 +1008,14 @@
+           formatValue("downloads-blocked-uncommon"),
+           [
+             formatValue("downloads-unblock-type-uncommon"),
++            formatValue("downloads-unblock-tip"),
++          ],
++        ];
++      case lazy.Downloads.Error.BLOCK_VERDICT_NOT_VERIFIED:
++        return [
++          formatValue("downloads-not-verified"),
++          [
++            formatValue("downloads-not-verified-details"),
+             formatValue("downloads-unblock-tip"),
+           ],
+         ];
+--- a/browser/components/downloads/content/downloads.js
++++ b/browser/components/downloads/content/downloads.js
+@@ -1782,9 +1782,24 @@
+ 
+     e.details2.textContent = details[1];
+ 
+-    if (download.launchWhenSucceeded) {
++    let isNotVerified =
++      download.error?.reputationCheckVerdict === "NotVerified";
++    document.l10n.setAttributes(
++      e.deleteButton,
++      isNotVerified
++        ? "downloads-not-verified-delete"
++        : "downloads-unblock-button-confirm-block"
++    );
++
++    if (isNotVerified) {
+       document.l10n.setAttributes(
+         e.unblockButton,
++        "downloads-not-verified-keep"
++      );
++      this._unblockCommand = "downloadsCmd_unblockAndSave";
++    } else if (download.launchWhenSucceeded) {
++      document.l10n.setAttributes(
++        e.unblockButton,
+         "downloads-unblock-button-open"
+       );
+       this._unblockCommand = "downloadsCmd_unblockAndOpen";
+--- a/browser/base/content/browser.xhtml
++++ b/browser/base/content/browser.xhtml
+@@ -114,6 +114,7 @@
+   <link rel="localization" href="browser/aiWindow.ftl" />
+   <link rel="localization" href="browser/meliodasAccounts.ftl"/>
+   <link rel="localization" href="browser/meliodasAudit.ftl"/>
++  <link rel="localization" href="browser/meliodasDownloads.ftl"/>
+   <link rel="localization" href="browser/meliodasPaperwork.ftl"/>
+ 
+   <title data-l10n-id="browser-main-window-default-title"></title>
+--- a/browser/themes/shared/downloads/download-blockedStates.css
++++ b/browser/themes/shared/downloads/download-blockedStates.css
+@@ -40,6 +40,8 @@
+   flex: 1;
+ }
+ 
++#downloadsPanel-blockedSubview[verdict="NotVerified"] .downloadsPanel-blockedSubview-image,
++#downloadsListBox > richlistitem[verdict="NotVerified"] .downloadBlockedBadge,
+ #downloadsPanel-blockedSubview[verdict="PotentiallyUnwanted"] .downloadsPanel-blockedSubview-image,
+ #downloadsPanel-blockedSubview[verdict="DownloadSpam"] .downloadsPanel-blockedSubview-image,
+ #downloadsListBox > richlistitem[verdict="PotentiallyUnwanted"] .downloadBlockedBadge,

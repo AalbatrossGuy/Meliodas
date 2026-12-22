@@ -1,0 +1,111 @@
+const lazy = {};
+ChromeUtils.defineESModuleGetters(lazy, {
+  clearTimeout: "resource://gre/modules/Timer.sys.mjs",
+  NetUtil: "resource://gre/modules/NetUtil.sys.mjs",
+  setTimeout: "resource://gre/modules/Timer.sys.mjs",
+});
+
+const DEFAULT_TIMEOUT_MS = 8000;
+const DEFAULT_MAX_BYTES = 4 * 1024 * 1024;
+
+const BinaryInputStream = Components.Constructor(
+  "@mozilla.org/binaryinputstream;1",
+  "nsIBinaryInputStream",
+  "setInputStream"
+);
+
+function createChannel(address, isPrivate) {
+  const channel = lazy.NetUtil.newChannel({
+    uri: address,
+    loadingPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+    securityFlags:
+      Ci.nsILoadInfo.SEC_ALLOW_CROSS_ORIGIN_SEC_CONTEXT_IS_NULL,
+    contentPolicyType: Ci.nsIContentPolicy.TYPE_SAVEAS_DOWNLOAD,
+  });
+  channel.loadFlags |=
+    Ci.nsIRequest.LOAD_ANONYMOUS |
+    Ci.nsIRequest.LOAD_BYPASS_CACHE |
+    Ci.nsIRequest.INHIBIT_CACHING;
+  if (isPrivate) {
+    channel.loadInfo.originAttributes = { privateBrowsingId: 1 };
+    channel.QueryInterface(Ci.nsIPrivateBrowsingChannel).setPrivate(true);
+  }
+  return channel;
+}
+
+function joinChunks(chunks, length) {
+  const joined = new Uint8Array(length);
+  let position = 0;
+  for (const chunk of chunks) {
+    joined.set(chunk, position);
+    position += chunk.length;
+  }
+  return joined;
+}
+
+class RecordListener {
+  QueryInterface = ChromeUtils.generateQI([
+    "nsIStreamListener",
+    "nsIRequestObserver",
+  ]);
+
+  constructor(maxBytes, resolve) {
+    this.maxBytes = maxBytes;
+    this.resolve = resolve;
+    this.chunks = [];
+    this.length = 0;
+  }
+
+  onStartRequest() {}
+
+  onDataAvailable(request, stream, offset, count) {
+    this.length += count;
+    if (this.length > this.maxBytes) {
+      request.cancel(Cr.NS_ERROR_FILE_TOO_BIG);
+      return;
+    }
+    const chunk = new BinaryInputStream(stream).readByteArray(count);
+    this.chunks.push(Uint8Array.from(chunk));
+  }
+
+  onStopRequest(request, status) {
+    const channel = request.QueryInterface(Ci.nsIHttpChannel);
+    if (!Components.isSuccessCode(status) || !channel.URI.schemeIs("https")) {
+      this.resolve(null);
+      return;
+    }
+    this.resolve({
+      isFound: channel.requestSucceeded,
+      status: channel.responseStatus,
+      bytes: joinChunks(this.chunks, this.length),
+    });
+  }
+}
+
+export function requestRecord(
+  address,
+  {
+    accept = "",
+    isPrivate = false,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    maxBytes = DEFAULT_MAX_BYTES,
+  } = {}
+) {
+  const { promise, resolve } = Promise.withResolvers();
+  const channel = createChannel(address, isPrivate);
+  if (accept) {
+    channel
+      .QueryInterface(Ci.nsIHttpChannel)
+      .setRequestHeader("Accept", accept, false);
+  }
+  const timer = lazy.setTimeout(
+    () => channel.cancel(Cr.NS_ERROR_NET_TIMEOUT),
+    timeoutMs
+  );
+  channel.asyncOpen(new RecordListener(maxBytes, resolve));
+  return promise.finally(() => lazy.clearTimeout(timer));
+}
+
+export function textOf({ bytes }) {
+  return new TextDecoder().decode(bytes);
+}
