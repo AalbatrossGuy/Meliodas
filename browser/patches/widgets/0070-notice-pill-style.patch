@@ -1,0 +1,11 @@
+--- a/toolkit/content/widgets/infobar.css
++++ b/toolkit/content/widgets/infobar.css
+@@ -1,6 +1,8 @@
+ /* This Source Code Form is subject to the terms of the Mozilla Public
+  * License, v. 2.0. If a copy of the MPL was not distributed with this
+  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
++
++@import url("chrome://browser/content/meliodaslook/notice-pill.css");
+ 
+ :host(.infobar) {
+   --info-bar-background-color: light-dark(var(--color-white), rgb(66, 65, 77));

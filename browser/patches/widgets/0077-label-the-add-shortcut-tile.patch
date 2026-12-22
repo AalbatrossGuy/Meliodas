@@ -1,0 +1,10 @@
+--- a/browser/locales/en-US/browser/newtab/newtab.ftl
++++ b/browser/locales/en-US/browser/newtab/newtab.ftl
+@@ -50,6 +50,7 @@
+ newtab-topsites-add-shortcut-header = New Shortcut
+ newtab-topsites-edit-shortcut-header = Edit Shortcut
+ newtab-topsites-add-shortcut-title =
++    .label = Add
+     .title = Add Shortcut
+     .aria-label = Add Shortcut
+ newtab-shortcuts-pinned-area = Pinned Area

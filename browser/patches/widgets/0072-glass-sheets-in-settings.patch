@@ -1,0 +1,17 @@
+--- a/browser/components/preferences/preferences.xhtml
++++ b/browser/components/preferences/preferences.xhtml
+@@ -23,6 +23,14 @@
+   <link
+     rel="stylesheet"
+     href="chrome://browser/skin/preferences/preferences.css"
++  />
++  <link
++    rel="stylesheet"
++    href="chrome://browser/content/meliodaslook/tokens.css"
++  />
++  <link
++    rel="stylesheet"
++    href="chrome://browser/content/meliodaslook/sheets.css"
+   />
+   <link rel="stylesheet" href="chrome://browser/content/usercontext/usercontext.css" />
+   <link rel="stylesheet" href="chrome://browser/content/preferences/widgets/setting-group.css" />

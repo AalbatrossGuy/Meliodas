@@ -1,0 +1,92 @@
+--- a/browser/components/downloads/DownloadsViewUI.sys.mjs
++++ b/browser/components/downloads/DownloadsViewUI.sys.mjs
+@@ -535,6 +535,14 @@
+     progress.className = "downloadProgress";
+     progress.setAttribute("max", "100");
+     this._downloadTarget.insertAdjacentElement("afterend", progress);
++
++    let checkMark = (this._downloadCheckMark = document.createElementNS(
++      HTML_NS,
++      "span"
++    ));
++    checkMark.className = "downloadCheckMark";
++    checkMark.hidden = true;
++    progress.parentNode.append(checkMark);
+   }
+ 
+   /**
+@@ -698,6 +706,29 @@
+    * @param type
+    *        One of the presets defined in gDownloadElementButtons.
+    */
++  checkLabelId() {
++    let { error, succeeded, target, hasBlockedData } = this.download;
++    if (
++      hasBlockedData &&
++      error?.reputationCheckVerdict ===
++        lazy.Downloads.Error.BLOCK_VERDICT_NOT_VERIFIED
++    ) {
++      return "downloads-not-verified";
++    }
++    return succeeded && target.exists
++      ? lazy.DownloadVerifier.labelId(this.download)
++      : "";
++  }
++
++  showCheckMark() {
++    let labelId = this.checkLabelId();
++    this._downloadCheckMark.hidden = !labelId;
++    this._downloadCheckMark.setAttribute("check", labelId);
++    this._downloadCheckMark.textContent = labelId
++      ? lazy.l10n.formatValueSync(labelId)
++      : "";
++  }
++
+   showButton(type) {
+     let { commandName, l10nId, descriptionL10nId, panelL10nId, iconClass } =
+       gDownloadElementButtons[type];
+@@ -761,6 +792,7 @@
+    */
+   _updateStateInner() {
+     let progressPaused = false;
++    this.showCheckMark();
+ 
+     this.element.classList.toggle("openWhenFinished", !this.download.stopped);
+ 
+@@ -815,16 +847,6 @@
+           );
+ 
+           let sizeWithUnits = DownloadsViewUI.getSizeWithUnits(this.download);
+-          let checkLabelId = lazy.DownloadVerifier.labelId(this.download);
+-          if (checkLabelId) {
+-            let checkLabel = formatValue(checkLabelId);
+-            sizeWithUnits = sizeWithUnits
+-              ? formatValue("downloads-status-separator", {
+-                  start: sizeWithUnits,
+-                  end: checkLabel,
+-                })
+-              : checkLabel;
+-          }
+           if (this.isPanel) {
+             // In the Downloads Panel, we show the file size after the state
+             // label, for example "Completed - 1.5 MB". When the pointer is over
+--- a/browser/themes/shared/downloads/allDownloadsView.inc.css
++++ b/browser/themes/shared/downloads/allDownloadsView.inc.css
+@@ -4,6 +4,7 @@
+ 
+ @import "chrome://browser/skin/downloads/progressmeter.css";
+ @import "chrome://browser/skin/downloads/download-blockedStates.css";
++@import "chrome://browser/content/meliodaslook/downloads.css";
+ 
+ /*** View and outer controls ***/
+ 
+--- a/browser/locales/en-US/browser/downloads.ftl
++++ b/browser/locales/en-US/browser/downloads.ftl
+@@ -348,5 +348,5 @@
+ ##   $start (String) - The text before the separator.
+ ##   $end (String) - The text after the separator.
+ 
+-downloads-status-separator = { $start } — { $end }
+-downloads-status-separator-before-number = { $start } —  { $end }
++downloads-status-separator = { $start } · { $end }
++downloads-status-separator-before-number = { $start } ·  { $end }

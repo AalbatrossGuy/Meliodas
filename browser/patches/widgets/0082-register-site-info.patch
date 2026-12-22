@@ -1,0 +1,10 @@
+--- a/browser/components/BrowserComponents.manifest
++++ b/browser/components/BrowserComponents.manifest
+@@ -50,6 +50,7 @@
+ category browser-window-domcontentloaded chrome://browser/content/browser-addons.js gUnifiedExtensions.init
+ category browser-window-domcontentloaded chrome://browser/content/browser.js FirefoxViewHandler.init
+ category browser-window-domcontentloaded moz-src:///browser/components/meliodaslook/MainMenu.sys.mjs MainMenuSetup.setUpWindow
++category browser-window-domcontentloaded moz-src:///browser/components/meliodaslook/SiteInfo.sys.mjs SiteInfoSetup.setUpWindow
+ category browser-window-domcontentloaded moz-src:///browser/components/meliodaslook/MeliodasLook.sys.mjs MeliodasLook.setUpWindow
+ 
+ category browser-window-load-before-sessionstore-init chrome://browser/content/browser-captivePortal.js CaptivePortalWatcher.init

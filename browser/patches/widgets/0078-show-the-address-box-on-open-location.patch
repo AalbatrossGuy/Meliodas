@@ -1,0 +1,14 @@
+--- a/browser/components/urlbar/content/UrlbarInputBase.mjs
++++ b/browser/components/urlbar/content/UrlbarInputBase.mjs
+@@ -949,6 +949,11 @@
+     this.inputField.dispatchEvent(beforeSelect);
+     if (beforeSelect.defaultPrevented) {
+       return;
++    }
++
++    if (this._hideFocus) {
++      this.removeHiddenFocus();
++      this.inputField.dispatchEvent(new CustomEvent("hiddenfocusrevealed"));
+     }
+ 
+     // See _on_select().  HTMLInputElement.select() dispatches a "select"

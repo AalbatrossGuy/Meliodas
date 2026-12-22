@@ -1,0 +1,22 @@
+--- a/browser/components/extensions/ExtensionPopups.sys.mjs
++++ b/browser/components/extensions/ExtensionPopups.sys.mjs
+@@ -321,6 +321,9 @@
+     browser.setAttribute("contextmenu", "contentAreaContextMenu");
+     browser.setAttribute("autocompletepopup", "PopupAutoComplete");
+     browser.setAttribute("constrainpopups", "false");
++    if (lazy.BuiltInTools.hasOwnPanelLook(this.extension.id)) {
++      browser.setAttribute("transparent", "true");
++    }
+ 
+     // Ensure the browser will initially load in the same group as other
+     // browsers from the same extension.
+@@ -463,6 +466,9 @@
+   }
+ 
+   setBackground(background) {
++    if (lazy.BuiltInTools.hasOwnPanelLook(this.extension.id)) {
++      return;
++    }
+     // Panels inherit the applied theme (light, dark, etc) and there is a high
+     // likelihood that most extension authors will not have tested with a dark theme.
+     // If they have not set a background-color, we force it to white to ensure visibility

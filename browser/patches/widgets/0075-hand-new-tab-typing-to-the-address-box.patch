@@ -1,0 +1,95 @@
+--- a/browser/components/search/content/contentSearchHandoffUI.mjs
++++ b/browser/components/search/content/contentSearchHandoffUI.mjs
+@@ -67,6 +67,14 @@
+   _onMsgHandoffSearchModePrefs(pref) {
+     this._shouldHandOffToSearchMode = pref;
+     this._updatel10nIds();
++  }
++
++  reportPageShown() {
++    this._sendMsg("PageShown");
++  }
++
++  _onMsgFakeFocus() {
++    this.#ui.fakeFocus = true;
+   }
+ 
+   _onMsgDisableSearch() {
+@@ -1284,7 +1292,17 @@
+         );
+       } else {
+         this.#controller = new window.ContentSearchHandoffUIController(this);
+-      }
++        this.#reportPageShown();
++        document.addEventListener("visibilitychange", () =>
++          this.#reportPageShown()
++        );
++      }
++    }
++  }
++
++  #reportPageShown() {
++    if (!document.hidden && !this.fakeFocus) {
++      this.#controller.reportPageShown();
+     }
+   }
+ 
+--- a/browser/actors/ContentSearchParent.sys.mjs
++++ b/browser/actors/ContentSearchParent.sys.mjs
+@@ -508,6 +508,20 @@
+     }
+   },
+ 
++  _onMessagePageShown({ browser, actor }) {
++    const { gBrowser, gURLBar } = browser.documentGlobal;
++    if (
++      browser !== gBrowser.selectedBrowser ||
++      !gURLBar.focused ||
++      gURLBar.value ||
++      gURLBar.view.isOpen
++    ) {
++      return;
++    }
++    this._onMessageSearchHandoff({ browser, data: { text: "" }, actor });
++    actor.sendAsyncMessage("FakeFocus");
++  },
++
+   _onMessageSearchHandoff({ browser, data, actor }) {
+     let win = browser.documentGlobal;
+     let text = data.text;
+@@ -556,6 +570,8 @@
+       }
+     };
+ 
++    const hidePageSearch = () => actor.sendAsyncMessage("DisableSearch");
++
+     let onDone = ev => {
+       // We are done. Show in-content search again and cleanup.
+       const forceSuppressFocusBorder = ev?.type === "mousedown";
+@@ -563,6 +579,10 @@
+ 
+       urlBar.inputField.removeEventListener("keydown", onKeydown);
+       urlBar.inputField.removeEventListener("mousedown", onDone);
++      urlBar.inputField.removeEventListener(
++        "hiddenfocusrevealed",
++        hidePageSearch
++      );
+       urlBar.inputField.removeEventListener("blur", onDone);
+       urlBar.inputField.removeEventListener(
+         "compositionstart",
+@@ -570,11 +590,14 @@
+       );
+       urlBar.inputField.removeEventListener("paste", checkFirstChange);
+ 
+-      actor.sendAsyncMessage("ShowSearch");
++      if (actor.manager?.isCurrentGlobal) {
++        actor.sendAsyncMessage("ShowSearch");
++      }
+     };
+ 
+     urlBar.inputField.addEventListener("keydown", onKeydown);
+     urlBar.inputField.addEventListener("mousedown", onDone);
++    urlBar.inputField.addEventListener("hiddenfocusrevealed", hidePageSearch);
+     urlBar.inputField.addEventListener("blur", onDone);
+     urlBar.inputField.addEventListener("compositionstart", checkFirstChange);
+     urlBar.inputField.addEventListener("paste", checkFirstChange);
