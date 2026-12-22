@@ -1,0 +1,38 @@
+.note-line {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+
+.reminder {
+  flex: none;
+}
+
+.parked-note:not([hidden]) + .reminder:not([hidden])::before {
+  content: "· ";
+}
+
+.editor {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+  padding-block: 6px;
+  padding-inline-start: 28px;
+}
+
+.editor label {
+  flex: 1 1 200px;
+}
+
+@media (max-width: 599px) {
+  .note-line {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .parked-note:not([hidden]) + .reminder:not([hidden])::before {
+    content: none;
+  }
+}

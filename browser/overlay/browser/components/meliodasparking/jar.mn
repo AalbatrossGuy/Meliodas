@@ -1,0 +1,7 @@
+browser.jar:
+    content/browser/meliodasparking/parkTab.html       (content/parkTab.html)
+    content/browser/meliodasparking/parkTab.css        (content/parkTab.css)
+    content/browser/meliodasparking/parkTab.mjs        (content/parkTab.mjs)
+    content/browser/meliodasparking/parkedTabs.html    (content/parkedTabs.html)
+    content/browser/meliodasparking/parkedTabs.css     (content/parkedTabs.css)
+    content/browser/meliodasparking/parkedTabs.mjs     (content/parkedTabs.mjs)

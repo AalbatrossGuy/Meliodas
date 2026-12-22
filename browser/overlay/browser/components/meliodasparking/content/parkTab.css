@@ -1,0 +1,38 @@
+ul {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding-inline-start: 18px;
+}
+
+#losses {
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--meliodas-warning-soft);
+  color: var(--meliodas-text);
+}
+
+#date-field {
+  display: grid;
+  gap: 5px;
+}
+
+#date {
+  box-sizing: border-box;
+  width: 100%;
+  height: 34px;
+  padding: 0 6px;
+  border: 1px solid var(--meliodas-glass-line);
+  border-radius: 9px;
+  background: var(--meliodas-field);
+  color: inherit;
+  font: inherit;
+}
+
+#date-problem {
+  color: var(--meliodas-danger);
+}
+
+.quiet {
+  color: var(--meliodas-glass-muted);
+}

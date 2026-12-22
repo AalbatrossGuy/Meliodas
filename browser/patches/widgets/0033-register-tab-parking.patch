@@ -1,0 +1,49 @@
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -40,6 +40,7 @@
+     "meliodasleakguard",
+     "meliodaspages",
+     "meliodaspaperwork",
++    "meliodasparking",
+     "meliodassearch",
+     "meliodasshelf",
+     "meliodassync",
+--- a/browser/components/BrowserComponents.manifest
++++ b/browser/components/BrowserComponents.manifest
+@@ -271,3 +271,4 @@
+ category browser-before-ui-startup moz-src:///browser/components/meliodashandover/HandoverGuard.sys.mjs HandoverGuard.init
+ category browser-before-ui-startup moz-src:///browser/components/meliodaspages/SavedPages.sys.mjs SavedPages.init
+ category browser-before-ui-startup moz-src:///browser/components/meliodasshelf/HomeShelf.sys.mjs HomeShelf.init
++category browser-before-ui-startup moz-src:///browser/components/meliodasparking/TabParking.sys.mjs TabParking.init
+--- a/browser/components/about/components.conf
++++ b/browser/components/about/components.conf
+@@ -17,6 +17,7 @@
+     'opentabs',
+     'meliodas-accounts',
+     'meliodas-pages',
++    'meliodas-parked',
+     'meliodas-audit',
+     'meliodas-sync',
+     'policies',
+--- a/browser/components/about/AboutRedirector.cpp
++++ b/browser/components/about/AboutRedirector.cpp
+@@ -101,6 +101,9 @@
+     {"meliodas-pages",
+      "chrome://browser/content/meliodaspages/savedPages.html",
+      nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI},
++    {"meliodas-parked",
++     "chrome://browser/content/meliodasparking/parkedTabs.html",
++     nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI},
+     {"meliodas-accounts",
+      "chrome://browser/content/meliodasaccounts/aboutMeliodasAccounts.html",
+      nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI},
+--- a/browser/base/content/browser.xhtml
++++ b/browser/base/content/browser.xhtml
+@@ -117,6 +117,7 @@
+   <link rel="localization" href="browser/meliodasDownloads.ftl"/>
+   <link rel="localization" href="browser/meliodasPages.ftl"/>
+   <link rel="localization" href="browser/meliodasPaperwork.ftl"/>
++  <link rel="localization" href="browser/meliodasParking.ftl"/>
+ 
+   <title data-l10n-id="browser-main-window-default-title"></title>
+ 

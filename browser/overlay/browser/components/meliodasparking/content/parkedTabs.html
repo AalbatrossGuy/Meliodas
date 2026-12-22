@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src chrome:; img-src chrome: page-icon:; object-src 'none'"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="viewport" content="width=device-width" />
+    <title data-l10n-id="parking-list-title"></title>
+    <link rel="localization" href="browser/meliodasParking.ftl" />
+    <link rel="localization" href="browser/meliodasPages.ftl" />
+    <link rel="stylesheet" href="chrome://browser/content/meliodaslook/page.css" />
+    <link rel="stylesheet" href="chrome://browser/content/meliodasparking/parkedTabs.css" />
+    <script type="module" src="chrome://browser/content/meliodasparking/parkedTabs.mjs"></script>
+  </head>
+  <body>
+    <main class="page">
+      <header class="page-head">
+        <div>
+          <h1 data-l10n-id="parking-list-title"></h1>
+          <p id="total" class="muted"></p>
+        </div>
+        <label class="search-field">
+          <img src="chrome://browser/content/meliodaslook/icons/search.svg" alt="" />
+          <input id="search" type="search" data-l10n-id="parking-search" />
+        </label>
+      </header>
+      <p id="empty" class="notice" hidden></p>
+      <div id="parked-list"></div>
+      <footer data-l10n-id="parking-footer"></footer>
+    </main>
+
+    <template id="parked-template">
+      <li class="row">
+        <img class="site-icon" alt="" />
+        <span class="names">
+          <strong class="title one-line"></strong>
+          <span class="details meta one-line"></span>
+          <span class="note-line note" hidden>
+            <span class="parked-note one-line"></span>
+            <span class="reminder"></span>
+          </span>
+        </span>
+        <div class="actions">
+          <button class="open primary" data-l10n-id="parking-open"></button>
+          <button class="edit" data-l10n-id="parking-edit" aria-expanded="false"></button>
+          <button class="delete" data-l10n-id="parking-delete"></button>
+        </div>
+      </li>
+    </template>
+
+    <template id="editor-template">
+      <form class="editor">
+        <label class="field">
+          <span data-l10n-id="parking-note-label"></span>
+          <input class="note-text" type="text" maxlength="200" />
+        </label>
+        <label class="field">
+          <span data-l10n-id="parking-reminder-label"></span>
+          <input class="reminder-date" type="datetime-local" />
+        </label>
+        <button class="save primary" data-l10n-id="parking-save"></button>
+      </form>
+    </template>
+  </body>
+</html>

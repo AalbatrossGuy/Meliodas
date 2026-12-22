@@ -1,0 +1,17 @@
+JAR_MANIFESTS += ["jar.mn"]
+
+MOZ_SRC_FILES += [
+    "PageLosses.sys.mjs",
+    "PageRestorer.sys.mjs",
+    "ParkedPageChild.sys.mjs",
+    "ParkedSignIn.sys.mjs",
+    "ParkedTabOpener.sys.mjs",
+    "ParkedTabs.sys.mjs",
+    "ParkingBars.sys.mjs",
+    "ParkingReminders.sys.mjs",
+    "ReminderDates.sys.mjs",
+    "SensitiveSites.sys.mjs",
+    "StorageBudget.sys.mjs",
+    "TabCapture.sys.mjs",
+    "TabParking.sys.mjs",
+]

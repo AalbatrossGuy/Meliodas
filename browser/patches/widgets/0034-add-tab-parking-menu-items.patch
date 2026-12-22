@@ -1,0 +1,57 @@
+--- a/browser/base/content/appmenu-viewcache.inc.xhtml
++++ b/browser/base/content/appmenu-viewcache.inc.xhtml
+@@ -150,6 +150,12 @@
+       <toolbarbutton id="appMenu-meliodas-pages-button"
+                      class="subviewbutton"
+                      data-l10n-id="pages-menu-item"/>
++      <toolbarbutton id="appMenu-meliodas-park-tab-button"
++                     class="subviewbutton"
++                     data-l10n-id="parking-park-menu-item"/>
++      <toolbarbutton id="appMenu-meliodas-parked-tabs-button"
++                     class="subviewbutton"
++                     data-l10n-id="parking-list-menu-item"/>
+       <toolbarbutton id="appMenu-meliodas-paperwork-button"
+                      class="subviewbutton"
+                      data-l10n-id="paperwork-menu-item"/>
+--- a/browser/components/customizableui/content/panelUI.js
++++ b/browser/components/customizableui/content/panelUI.js
+@@ -12,6 +12,8 @@
+     "moz-src:///browser/components/meliodaspaperwork/Paperwork.sys.mjs",
+   SavedPages:
+     "moz-src:///browser/components/meliodaspages/SavedPages.sys.mjs",
++  TabParking:
++    "moz-src:///browser/components/meliodasparking/TabParking.sys.mjs",
+   AppMenuNotifications: "resource://gre/modules/AppMenuNotifications.sys.mjs",
+   ASRouter: "resource:///modules/asrouter/ASRouter.sys.mjs",
+   MenuMessage: "resource:///modules/asrouter/MenuMessage.sys.mjs",
+@@ -526,6 +528,12 @@
+       case "appMenu-meliodas-pages-button":
+         SavedPages.open(window);
+         break;
++      case "appMenu-meliodas-park-tab-button":
++        TabParking.parkCurrent(window).catch(console.error);
++        break;
++      case "appMenu-meliodas-parked-tabs-button":
++        TabParking.showList(window);
++        break;
+       case "appMenu-meliodas-paperwork-button":
+         Paperwork.saveCurrentPage(window).catch(console.error);
+         break;
+--- a/browser/components/tabbrowser/content/tab-context-menu.js
++++ b/browser/components/tabbrowser/content/tab-context-menu.js
+@@ -67,6 +67,7 @@
+               "#context_unpinSelectedTabs",
+             ],
+             "#context_unloadTab",
++            { selector: "#context-meliodas-park-tab", optional: true },
+             ["#context_duplicateTab", "#context_duplicateTabs"],
+             "#context_tabStateSeparator",
+           ],
+@@ -209,6 +210,7 @@
+             ["#context_playTab", "#context_playSelectedTabs"],
+             ["#context_reloadTab", "#context_reloadSelectedTabs"],
+             "#context_unloadTab",
++            { selector: "#context-meliodas-park-tab", optional: true },
+             "#context_tabStateSeparator",
+           ],
+         },

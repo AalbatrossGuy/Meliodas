@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html style="width: 460px">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src chrome: resource:; style-src chrome: resource: 'unsafe-inline'; object-src 'none'" />
+    <meta name="color-scheme" content="light dark" />
+    <title data-l10n-id="parking-dialog-title"></title>
+    <link rel="localization" href="browser/meliodasParking.ftl" />
+    <link rel="stylesheet" href="chrome://global/skin/global.css" />
+    <link rel="stylesheet" href="chrome://global/skin/design-system/text-and-typography.css" />
+    <link rel="stylesheet" href="chrome://browser/content/meliodaslook/dialog.css" />
+    <link rel="stylesheet" href="chrome://browser/content/meliodasparking/parkTab.css" />
+    <script type="module" src="chrome://global/content/elements/moz-button.mjs"></script>
+    <script type="module" src="chrome://global/content/elements/moz-checkbox.mjs"></script>
+    <script type="module" src="chrome://global/content/elements/moz-input-text.mjs"></script>
+    <script type="module" src="chrome://global/content/elements/moz-message-bar.mjs"></script>
+    <script type="module" src="chrome://global/content/elements/moz-select.mjs"></script>
+    <script type="module" src="chrome://browser/content/meliodasparking/parkTab.mjs"></script>
+  </head>
+  <body>
+    <h1 data-l10n-id="parking-dialog-title"></h1>
+    <p data-l10n-id="parking-dialog-text"></p>
+    <section id="losses" hidden>
+      <h2 data-l10n-id="parking-losses"></h2>
+      <ul id="loss-list"></ul>
+    </section>
+    <form id="form">
+      <div class="pair">
+        <moz-select id="reminder" data-l10n-id="parking-reminder-choice">
+          <moz-option value="none" data-l10n-id="parking-reminder-none"></moz-option>
+          <moz-option value="tomorrow" data-l10n-id="parking-reminder-tomorrow"></moz-option>
+          <moz-option value="monday" data-l10n-id="parking-reminder-monday"></moz-option>
+          <moz-option value="chosen" data-l10n-id="parking-reminder-chosen"></moz-option>
+        </moz-select>
+        <label id="date-field" hidden>
+          <span data-l10n-id="parking-reminder-date"></span>
+          <input id="date" type="datetime-local" aria-describedby="date-problem" />
+          <span id="date-problem" role="alert" data-l10n-id="parking-reminder-problem" hidden></span>
+        </label>
+      </div>
+      <moz-input-text id="note" data-l10n-id="parking-note" maxlength="200"></moz-input-text>
+      <moz-checkbox id="takes-sign-in" data-l10n-id="parking-take-sign-in"></moz-checkbox>
+      <p id="no-sign-in" class="quiet" data-l10n-id="parking-sign-in-not-offered" hidden></p>
+      <moz-message-bar id="failure" type="error" data-l10n-id="parking-not-saved" hidden></moz-message-bar>
+      <div class="actions">
+        <moz-button id="cancel" data-l10n-id="parking-cancel"></moz-button>
+        <moz-button id="park" type="primary" data-l10n-id="parking-confirm"></moz-button>
+      </div>
+    </form>
+  </body>
+</html>
