@@ -1,0 +1,54 @@
+--- a/netwerk/url-classifier/UrlClassifierExceptionListService.sys.mjs
++++ b/netwerk/url-classifier/UrlClassifierExceptionListService.sys.mjs
+@@ -11,6 +11,8 @@
+ });
+ 
+ const COLLECTION_NAME = "url-classifier-exceptions";
++const SITE_FIXES_PREF = "meliodas.siteFixes.trackerExceptions";
++const HARMFUL_ADDON_FEATURE = "harmfuladdon-protection";
+ 
+ /**
+  * Tracks URL classifier exception list entries for a single named feature.
+@@ -27,6 +29,22 @@
+       this.prefValue = Services.prefs.getStringPref(this.prefName, null);
+       Services.prefs.addObserver(prefName, this);
+     }
++    Services.prefs.addObserver(SITE_FIXES_PREF, this);
++  }
++
++  siteFixEntries() {
++    if (this.name == HARMFUL_ADDON_FEATURE) {
++      return [];
++    }
++    return JSON.parse(Services.prefs.getStringPref(SITE_FIXES_PREF, "[]"))
++      .map(patterns =>
++        Feature.rsObjectToEntry({
++          ...patterns,
++          category: "internal-pref",
++          classifierFeatures: [this.name],
++        })
++      )
++      .filter(Boolean);
+   }
+ 
+   async addAndRunObserver(observer) {
+@@ -39,6 +57,10 @@
+   }
+ 
+   observe(subject, topic, data) {
++    if (data == SITE_FIXES_PREF) {
++      this.notifyObservers();
++      return;
++    }
+     if (topic != "nsPref:changed" || data != this.prefName) {
+       console.error(`Unexpected event ${topic} with ${data}`);
+       return;
+@@ -121,7 +143,7 @@
+   }
+ 
+   notifyObservers(observer = null) {
+-    let entries = [];
++    let entries = this.siteFixEntries();
+     if (this.prefValue) {
+       for (let prefEntry of this.prefValue.split(",")) {
+         let entry = Feature.rsObjectToEntry({

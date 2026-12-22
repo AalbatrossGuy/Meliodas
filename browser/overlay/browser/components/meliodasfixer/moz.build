@@ -1,0 +1,14 @@
+MOZ_SRC_FILES += [
+    "CulpritSearch.sys.mjs",
+    "FirefoxProtections.sys.mjs",
+    "HawkControl.sys.mjs",
+    "HawkControlChild.sys.mjs",
+    "HawkControlParent.sys.mjs",
+    "PageReload.sys.mjs",
+    "ProtectionLog.sys.mjs",
+    "SiteExceptions.sys.mjs",
+    "SiteFix.sys.mjs",
+    "SiteFixer.sys.mjs",
+    "SiteFixerBar.sys.mjs",
+    "SiteFixerText.sys.mjs",
+]

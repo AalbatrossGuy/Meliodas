@@ -1,0 +1,17 @@
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -32,6 +32,7 @@
+     "contentanalysis",
+     "contextualidentity",
+     "controlcenter",
++    "meliodasfixer",
+     "meliodassync",
+     "meliodastools",
+     "meliodasupdate",
+--- a/browser/components/BrowserComponents.manifest
++++ b/browser/components/BrowserComponents.manifest
+@@ -261,3 +261,4 @@
+ category browser-quit-application-granted moz-src:///browser/components/meliodassync/SyncScheduler.sys.mjs SyncScheduler.uninit
+ category browser-idle-startup moz-src:///browser/components/meliodasupdate/UpdateChecker.sys.mjs UpdateChecker.init
+ category browser-quit-application-granted moz-src:///browser/components/meliodasupdate/UpdateChecker.sys.mjs UpdateChecker.uninit
++category browser-before-ui-startup moz-src:///browser/components/meliodasfixer/SiteExceptions.sys.mjs SiteExceptions.init
