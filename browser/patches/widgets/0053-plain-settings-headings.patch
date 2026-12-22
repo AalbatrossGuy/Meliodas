@@ -1,0 +1,21 @@
+--- a/browser/components/preferences/widgets/setting-pane/setting-pane.mjs
++++ b/browser/components/preferences/widgets/setting-pane/setting-pane.mjs
+@@ -239,7 +239,6 @@
+       <section>
+         <moz-page-header
+           data-l10n-id=${this.config.l10nId}
+-          .iconSrc=${this.config.iconSrc}
+           .supportPage=${this.config.supportPage}
+           .badge=${this.config.badge}
+           .backButton=${this.isSubPane}
+--- a/browser/components/preferences/widgets/setting-group/setting-group.mjs
++++ b/browser/components/preferences/widgets/setting-group/setting-group.mjs
+@@ -294,7 +294,7 @@
+      * setting-groups always render a heading, so fall back to h2 (which gets
+      * bumped to h3) when the config doesn't set one.
+      */
+-    let config = { ...this.config };
++    let config = { ...this.config, iconSrc: undefined };
+     if (this.srdEnabled) {
+       config.headingLevel ??= 2;
+     }

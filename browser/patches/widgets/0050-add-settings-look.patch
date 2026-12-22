@@ -1,0 +1,57 @@
+--- a/browser/components/preferences/preferences.xhtml
++++ b/browser/components/preferences/preferences.xhtml
+@@ -37,6 +37,7 @@
+   <link rel="stylesheet" href="chrome://browser/content/preferences/widgets/setting-pane.css" />
+   <link rel="stylesheet" href="chrome://browser/content/preferences/widgets/setting-control.css" />
+   <link rel="stylesheet" href="chrome://browser/content/ipprotection/vpn-site-rules-list.css" />
++  <link rel="stylesheet" href="chrome://browser/content/meliodaslook/settings.css" />
+ 
+   <link rel="localization" href="branding/brand.ftl"/>
+   <link rel="localization" href="browser/browser.ftl"/>
+@@ -112,7 +113,13 @@
+   <stack id="preferences-stack" flex="1">
+   <hbox flex="1">
+ 
+-    <html:moz-page-nav id="categories" data-l10n-id="category-nav-heading" allownoselection="true">
++    <html:moz-page-nav id="categories" data-l10n-id="category-nav-heading" allownoselection="true" alwaysexpanded="">
++      <html:moz-input-search
++        id="searchInput"
++        slot="subheading"
++        data-l10n-id="search-input-box2"
++        data-l10n-attrs="placeholder"
++      />
+       <html:moz-page-nav-button id="category-general"
+         hidden="true"
+         view="paneGeneral"
+@@ -240,11 +247,6 @@
+             iconsrc="chrome://global/skin/icons/security-custom-root.svg"
+             data-l10n-id="tls-key-logging-notice-nav"
+             support-page="sslkeylogfile-warning"
+-          />
+-          <html:moz-input-search
+-            id="searchInput"
+-            data-l10n-id="search-input-box2"
+-            data-l10n-attrs="placeholder"
+           />
+         </html:div>
+         <vbox id="mainPrefPane">
+--- a/browser/locales/en-US/browser/preferences/preferences.ftl
++++ b/browser/locales/en-US/browser/preferences/preferences.ftl
+@@ -912,7 +912,7 @@
+     .accesskey = R
+ 
+ home-mode-choice-default-fx =
+-    .label = { -firefox-home-brand-name } (Default)
++    .label = { -brand-short-name } Home (Default)
+ 
+ home-mode-choice-custom =
+     .label = Custom URLs…
+@@ -2200,7 +2200,7 @@
+     .label = Customize zoom and font settings in Accessibility
+ 
+ related-settings-home-link =
+-    .label = Customize { -firefox-home-brand-name }
++    .label = Customize { -brand-short-name } Home
+ 
+ related-settings-tabs-browsing-link =
+     .label = Customize browser layout

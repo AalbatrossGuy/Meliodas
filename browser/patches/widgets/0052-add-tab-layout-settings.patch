@@ -1,0 +1,28 @@
+--- a/browser/components/preferences/jar.mn
++++ b/browser/components/preferences/jar.mn
+@@ -42,6 +42,7 @@
+    content/browser/preferences/config/default-browser.mjs               (config/default-browser.mjs)
+    content/browser/preferences/config/download-checks.mjs               (config/download-checks.mjs)
+    content/browser/preferences/config/downloads.mjs                     (config/downloads.mjs)
++   content/browser/preferences/config/tab-layout.mjs                    (config/tab-layout.mjs)
+    content/browser/preferences/config/editor.mjs                        (config/editor.mjs)
+    content/browser/preferences/config/passwords-autofill.mjs            (config/passwords-autofill.mjs)
+    content/browser/preferences/config/block-ai-confirmation-dialog.css  (config/block-ai-confirmation-dialog.css)
+--- a/browser/components/preferences/config/tabs-browsing.mjs
++++ b/browser/components/preferences/config/tabs-browsing.mjs
+@@ -4,6 +4,7 @@
+ 
+ import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
+ import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
++import { TAB_LAYOUT_ITEMS } from "chrome://browser/content/preferences/config/tab-layout.mjs";
+ 
+ const XPCOMUtils = ChromeUtils.importESModule(
+   "resource://gre/modules/XPCOMUtils.sys.mjs"
+@@ -694,6 +695,7 @@
+           },
+         ],
+       },
++      ...TAB_LAYOUT_ITEMS,
+     ],
+   },
+   tabs: {

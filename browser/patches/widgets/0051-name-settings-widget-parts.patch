@@ -1,0 +1,113 @@
+--- a/toolkit/content/widgets/lit-utils.mjs
++++ b/toolkit/content/widgets/lit-utils.mjs
+@@ -645,6 +645,7 @@
+         "has-icon": this.iconSrc,
+         "has-description": this.description,
+       })}
++      part="box-text"
+     >
+       ${this.iconTemplate()}${this.labelTemplate()}${this.descriptionTemplate()}
+     </div>`;
+@@ -661,7 +662,12 @@
+     if (!this.iconSrc) {
+       return "";
+     }
+-    return html`<img src=${this.iconSrc} role="presentation" class="icon" />`;
++    return html`<img
++      src=${this.iconSrc}
++      role="presentation"
++      class="icon"
++      part="box-icon"
++    />`;
+   }
+ 
+   descriptionTemplate() {
+--- a/toolkit/content/widgets/moz-page-nav/moz-page-nav.mjs
++++ b/toolkit/content/widgets/moz-page-nav/moz-page-nav.mjs
+@@ -189,11 +189,13 @@
+             >
+             </moz-button>`
+           : ""}
+-        <div class="logo"></div>
+-        <h1 class="page-nav-heading" id="page-nav-heading">${this.heading}</h1>
++        <div class="logo" part="logo"></div>
++        <h1 class="page-nav-heading" id="page-nav-heading" part="heading">
++          ${this.heading}
++        </h1>
+       </div>
+       <slot name="subheading"></slot>
+-      <nav>
++      <nav part="nav">
+         <div
+           class="primary-nav-group"
+           role="tablist"
+@@ -207,7 +209,7 @@
+           ></slot>
+         </div>
+         ${when(this.hasSecondaryNav, () => html`<hr />`)}
+-        <div id="secondary-nav-group" role="group">
++        <div id="secondary-nav-group" part="footer" role="group">
+           <slot
+             name="secondary-nav"
+             @slotchange=${this.onSecondaryNavChange}
+@@ -287,6 +289,7 @@
+         role="tab"
+         ?selected=${this.selected}
+         title=${ifDefined(this.title)}
++        part=${this.selected ? "button selected" : "button"}
+         @click=${this.activate}
+       >
+         ${this.innerContentTemplate()}
+@@ -300,6 +303,7 @@
+         <a
+           is="moz-support-link"
+           class="moz-page-nav-link"
++          part="button"
+           support-page=${this.supportPage}
+           title=${ifDefined(this.title)}
+         >
+@@ -311,6 +315,7 @@
+       <a
+         href=${this.href}
+         class="moz-page-nav-link"
++        part="button"
+         target="_blank"
+         title=${ifDefined(this.title)}
+       >
+@@ -324,6 +329,7 @@
+       ${this.iconSrc
+         ? html`<img
+             class="page-nav-icon"
++            part=${this.selected ? "icon selected-icon" : "icon"}
+             src=${this.iconSrc}
+             role="presentation"
+           />`
+--- a/toolkit/content/widgets/lit-select-control.mjs
++++ b/toolkit/content/widgets/lit-select-control.mjs
+@@ -354,7 +354,7 @@
+         label=${ifDefined(this.label)}
+         .ariaLabel=${this.ariaLabel}
+         headinglevel=${this.headingLevel}
+-        exportparts="inputs, support-link"
++        exportparts="inputs, support-link, label"
+         .ariaOrientation=${this.orientation}
+         .role=${isListbox ? undefined : groupRole}
+         .inputsRole=${isListbox ? groupRole : undefined}
+--- a/toolkit/content/widgets/moz-visual-picker/moz-visual-picker.mjs
++++ b/toolkit/content/widgets/moz-visual-picker/moz-visual-picker.mjs
+@@ -170,8 +170,13 @@
+         ? html`<label class="label" id="label" for="picker-item"
+             >${this.label}</label
+           >`
+-        : html`<p class="label" id="label">${this.label}</p>`;
+-    return html`<div class="text-content">
++        : html`<p class="label" id="label" part="picker-label">
++            ${this.label}
++          </p>`;
++    return html`<div
++      class="text-content"
++      part=${this.checked ? "text checked-text" : "text"}
++    >
+       ${this.label ? labelElement : nothing}
+       ${this.description
+         ? html`<p class="description" id="description">${this.description}</p>`
