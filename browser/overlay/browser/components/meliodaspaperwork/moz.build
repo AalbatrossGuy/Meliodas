@@ -1,0 +1,16 @@
+JAR_MANIFESTS += ["jar.mn"]
+
+MOZ_SRC_FILES += [
+    "DownloadedPapers.sys.mjs",
+    "PagePdf.sys.mjs",
+    "PaperlessClient.sys.mjs",
+    "Paperwork.sys.mjs",
+    "PaperworkBar.sys.mjs",
+    "PaperworkChild.sys.mjs",
+    "PaperworkParent.sys.mjs",
+    "PaperworkStore.sys.mjs",
+    "PaperworkText.sys.mjs",
+    "PdfText.sys.mjs",
+    "ReceiptFields.sys.mjs",
+    "ReceiptRules.sys.mjs",
+]

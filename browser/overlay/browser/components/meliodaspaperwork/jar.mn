@@ -1,0 +1,5 @@
+browser.jar:
+    content/browser/meliodaspaperwork/filing.html     (content/filing.html)
+    content/browser/meliodaspaperwork/filing.mjs      (content/filing.mjs)
+    content/browser/meliodaspaperwork/connect.html    (content/connect.html)
+    content/browser/meliodaspaperwork/connect.mjs     (content/connect.mjs)
