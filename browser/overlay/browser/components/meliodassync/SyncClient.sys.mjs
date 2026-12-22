@@ -34,22 +34,36 @@ async function send(path, { method = "GET", body } = {}) {
 }
 
 export const SyncClient = {
-  async fetchChanges(collection, since, excludeOwn) {
+  async fetchChanges(
+    collection,
+    since,
+    { excludeOwn = false, pageSize = 0 } = {}
+  ) {
     const records = [];
     let cursor = since;
     let more = true;
     const exclusion = excludeOwn
       ? `&exclude_device=${encodeURIComponent(SyncSettings.deviceId)}`
       : "";
+    const limit = pageSize ? `&limit=${pageSize}` : "";
     while (more) {
       const page = await send(
-        `/v1/collections/${collection}/records?since=${cursor}${exclusion}`
+        `/v1/collections/${collection}/records?since=${cursor}${exclusion}${limit}`
       );
+      if (!page) {
+        return null;
+      }
       records.push(...page.records);
       cursor = page.cursor;
       more = page.more;
     }
     return { records, cursor };
+  },
+
+  fetchRecord(collection, recordId) {
+    return send(
+      `/v1/collections/${collection}/records/${encodeURIComponent(recordId)}`
+    );
   },
 
   async upload(collection, records) {

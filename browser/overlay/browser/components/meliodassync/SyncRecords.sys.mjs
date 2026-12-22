@@ -11,12 +11,12 @@ export class SyncedCollection {
     return new SyncedCollection(name, await CollectionCipher.create(rootKey, name));
   }
 
-  async pull(since, { excludeOwn = false } = {}) {
-    const { records, cursor } = await SyncClient.fetchChanges(
-      this.name,
-      since,
-      excludeOwn
-    );
+  async pull(since, options = {}) {
+    const changes = await SyncClient.fetchChanges(this.name, since, options);
+    if (!changes) {
+      return null;
+    }
+    const { records, cursor } = changes;
     const decrypted = [];
     for (const record of records) {
       decrypted.push({
@@ -26,6 +26,11 @@ export class SyncedCollection {
       });
     }
     return { records: decrypted, cursor };
+  }
+
+  async fetch(recordId) {
+    const record = await SyncClient.fetchRecord(this.name, recordId);
+    return record ? this.cipher.open(recordId, record.payload) : null;
   }
 
   async push(entries) {

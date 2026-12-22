@@ -1,11 +1,21 @@
 JAR_MANIFESTS += ["jar.mn"]
 
 MOZ_SRC_FILES += [
+    "AccountsEngine.sys.mjs",
     "BookmarksEngine.sys.mjs",
+    "EditorDraftsEngine.sys.mjs",
+    "EditorLibraryEngine.sys.mjs",
+    "EncryptedFile.sys.mjs",
+    "HiddenRecordIds.sys.mjs",
     "HistoryEngine.sys.mjs",
+    "PagesEngine.sys.mjs",
+    "ParkingEngine.sys.mjs",
     "PrefsEngine.sys.mjs",
     "PushSocket.sys.mjs",
+    "SearchRulesEngine.sys.mjs",
     "SecretStore.sys.mjs",
+    "SiteFixesEngine.sys.mjs",
+    "SiteTrustEngine.sys.mjs",
     "SyncAuth.sys.mjs",
     "SyncClient.sys.mjs",
     "SyncCrypto.sys.mjs",

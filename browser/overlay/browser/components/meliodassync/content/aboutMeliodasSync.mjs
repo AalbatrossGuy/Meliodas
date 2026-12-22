@@ -44,8 +44,10 @@ function renderRemoteTabs() {
   const sections = TabsEngine.remoteDevices.map(device => {
     const group = document.createElement("div");
     const heading = document.createElement("h3");
+    heading.className = "group";
     heading.textContent = device.deviceName;
     const list = document.createElement("ul");
+    list.className = "rows";
     list.replaceChildren(...device.tabs.map(remoteTabItem));
     group.replaceChildren(heading, list);
     return group;
@@ -57,11 +59,13 @@ function renderRemoteTabs() {
 function remoteTabItem(tab) {
   const item = listItem("");
   const button = document.createElement("button");
-  button.className = "remote-tab";
+  button.className = "row remote-tab";
   const icon = document.createElement("img");
   icon.src = `page-icon:${tab.url}`;
   icon.alt = "";
+  icon.className = "site-icon";
   const title = document.createElement("span");
+  title.className = "names one-line";
   title.textContent = tab.title || tab.url;
   button.replaceChildren(icon, title);
   button.addEventListener("click", () => TabsEngine.openRemoteTab(tab.url));
@@ -69,12 +73,27 @@ function remoteTabItem(tab) {
   return item;
 }
 
+function deviceItem({ id, name, platform, last_seen: lastSeen }) {
+  const own = id === SyncSettings.deviceId ? " (this device)" : "";
+  const item = listItem("", "row");
+  const names = document.createElement("span");
+  names.className = "names";
+  const title = document.createElement("strong");
+  title.textContent = `${name}${own}`;
+  const details = document.createElement("span");
+  details.className = "meta";
+  details.textContent = `${platform} · ${new Date(lastSeen).toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  })}`;
+  names.append(title, details);
+  item.append(names);
+  return item;
+}
+
 async function renderDevices() {
   const devices = (await SyncClient.listDevices().catch(() => null)) ?? [];
-  const items = devices.map(device => {
-    const own = device.id === SyncSettings.deviceId ? " (this device)" : "";
-    return listItem(`${device.name}${own} · ${device.platform} · ${device.last_seen}`);
-  });
+  const items = devices.map(deviceItem);
   element("device-list").replaceChildren(...items);
   setHidden("devices-section", !items.length);
 }

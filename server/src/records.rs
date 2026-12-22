@@ -9,10 +9,24 @@ use crate::AppState;
 use crate::auth::Account;
 use crate::push::ChangeNotice;
 
-const ALLOWED_COLLECTIONS: [&str; 5] = ["bookmarks", "history", "tabs", "prefs", "meta"];
+const LARGE_COLLECTIONS: [&str; 4] = ["pages", "page-pictures", "parked-contents", "editor-drafts"];
+const ALLOWED_COLLECTIONS: [&str; 11] = [
+    "bookmarks",
+    "history",
+    "tabs",
+    "prefs",
+    "meta",
+    "parked-tabs",
+    LARGE_COLLECTIONS[0],
+    LARGE_COLLECTIONS[1],
+    LARGE_COLLECTIONS[2],
+    LARGE_COLLECTIONS[3],
+    "editor-library",
+];
 const MAX_BATCH_RECORDS: usize = 500;
 const MAX_RECORD_ID_LENGTH: usize = 128;
 const MAX_PAYLOAD_LENGTH: usize = 256 * 1024;
+const MAX_LARGE_PAYLOAD_LENGTH: usize = 1024 * 1024;
 const DEFAULT_PAGE_SIZE: i64 = 1000;
 
 #[derive(Deserialize)]
@@ -72,12 +86,19 @@ fn checked_collection(collection: &str) -> Result<(), StatusCode> {
     Err(StatusCode::NOT_FOUND)
 }
 
-fn checked_batch(records: &[IncomingRecord]) -> Result<(), StatusCode> {
+fn payload_limit(collection: &str) -> usize {
+    if LARGE_COLLECTIONS.contains(&collection) {
+        return MAX_LARGE_PAYLOAD_LENGTH;
+    }
+    MAX_PAYLOAD_LENGTH
+}
+
+fn checked_batch(records: &[IncomingRecord], payload_limit: usize) -> Result<(), StatusCode> {
     let batch_too_large = records.is_empty() || records.len() > MAX_BATCH_RECORDS;
     let record_invalid = records.iter().any(|record| {
         record.id.is_empty()
             || record.id.len() > MAX_RECORD_ID_LENGTH
-            || record.payload.len() > MAX_PAYLOAD_LENGTH
+            || record.payload.len() > payload_limit
     });
     if batch_too_large || record_invalid {
         return Err(StatusCode::UNPROCESSABLE_ENTITY);
@@ -93,7 +114,7 @@ pub async fn upload_records(
     Json(body): Json<UploadBody>,
 ) -> Result<Json<UploadResult>, StatusCode> {
     checked_collection(&collection)?;
-    checked_batch(&body.records)?;
+    checked_batch(&body.records, payload_limit(&collection))?;
     if upload.device.len() > MAX_RECORD_ID_LENGTH {
         return Err(StatusCode::UNPROCESSABLE_ENTITY);
     }
@@ -135,6 +156,28 @@ pub async fn upload_records(
         origin_device: upload.device,
     });
     Ok(Json(UploadResult { cursor }))
+}
+
+pub async fn fetch_record(
+    State(state): State<Arc<AppState>>,
+    account: Account,
+    Path((collection, record_id)): Path<(String, String)>,
+) -> Result<Json<StoredRecord>, StatusCode> {
+    checked_collection(&collection)?;
+    sqlx::query_as::<_, StoredRecord>(
+        "SELECT record_id AS id, payload, is_deleted AS deleted, \
+                change_cursor AS cursor, origin_device \
+         FROM sync_records \
+         WHERE account_subject = $1 AND collection = $2 AND record_id = $3",
+    )
+    .bind(&account.subject)
+    .bind(&collection)
+    .bind(&record_id)
+    .fetch_optional(&state.database)
+    .await
+    .map_err(internal_error)?
+    .map(Json)
+    .ok_or(StatusCode::NOT_FOUND)
 }
 
 pub async fn list_changes(

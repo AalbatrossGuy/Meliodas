@@ -1,7 +1,15 @@
+import { AccountsEngine } from "moz-src:///browser/components/meliodassync/AccountsEngine.sys.mjs";
 import { BookmarksEngine } from "moz-src:///browser/components/meliodassync/BookmarksEngine.sys.mjs";
+import { EditorDraftsEngine } from "moz-src:///browser/components/meliodassync/EditorDraftsEngine.sys.mjs";
+import { EditorLibraryEngine } from "moz-src:///browser/components/meliodassync/EditorLibraryEngine.sys.mjs";
 import { HistoryEngine } from "moz-src:///browser/components/meliodassync/HistoryEngine.sys.mjs";
+import { PagesEngine } from "moz-src:///browser/components/meliodassync/PagesEngine.sys.mjs";
+import { ParkingEngine } from "moz-src:///browser/components/meliodassync/ParkingEngine.sys.mjs";
 import { PrefsEngine } from "moz-src:///browser/components/meliodassync/PrefsEngine.sys.mjs";
 import { PushSocket } from "moz-src:///browser/components/meliodassync/PushSocket.sys.mjs";
+import { SearchRulesEngine } from "moz-src:///browser/components/meliodassync/SearchRulesEngine.sys.mjs";
+import { SiteFixesEngine } from "moz-src:///browser/components/meliodassync/SiteFixesEngine.sys.mjs";
+import { SiteTrustEngine } from "moz-src:///browser/components/meliodassync/SiteTrustEngine.sys.mjs";
 import { SyncAuth } from "moz-src:///browser/components/meliodassync/SyncAuth.sys.mjs";
 import { SyncClient } from "moz-src:///browser/components/meliodassync/SyncClient.sys.mjs";
 import { SyncKeys } from "moz-src:///browser/components/meliodassync/SyncKeys.sys.mjs";
@@ -18,7 +26,20 @@ ChromeUtils.defineESModuleGetters(lazy, {
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
 
-const ENGINES = [BookmarksEngine, HistoryEngine, TabsEngine, PrefsEngine];
+const ENGINES = [
+  BookmarksEngine,
+  HistoryEngine,
+  TabsEngine,
+  PrefsEngine,
+  SiteFixesEngine,
+  AccountsEngine,
+  SearchRulesEngine,
+  SiteTrustEngine,
+  PagesEngine,
+  ParkingEngine,
+  EditorDraftsEngine,
+  EditorLibraryEngine,
+];
 const SYNC_INTERVAL_MS = 5 * 60 * 1000;
 const FIRST_SYNC_DELAY_MS = 15 * 1000;
 const PUSH_SYNC_DELAY_MS = 2 * 1000;
@@ -48,6 +69,7 @@ export const SyncScheduler = {
   rerunRequested: false,
   intervalTimer: null,
   pendingTimer: null,
+  pendingAt: 0,
   pushSocket: null,
 
   init() {
@@ -72,7 +94,12 @@ export const SyncScheduler = {
   },
 
   syncSoon(delayMs) {
+    const dueAt = Date.now() + delayMs;
+    if (this.pendingAt > Date.now() && this.pendingAt <= dueAt) {
+      return;
+    }
     lazy.clearTimeout(this.pendingTimer);
+    this.pendingAt = dueAt;
     this.pendingTimer = lazy.setTimeout(() => this.syncNow(), delayMs);
   },
 

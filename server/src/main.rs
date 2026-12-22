@@ -42,6 +42,10 @@ fn build_router(state: Arc<AppState>, settings: &Settings) -> Router {
             "/v1/collections/{collection}/records",
             get(records::list_changes).post(records::upload_records),
         )
+        .route(
+            "/v1/collections/{collection}/records/{record_id}",
+            get(records::fetch_record),
+        )
         .route("/v1/devices", get(devices::list_devices))
         .route(
             "/v1/devices/{device_id}",
