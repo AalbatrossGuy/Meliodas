@@ -60,9 +60,13 @@ export const ProviderSignIns = {
   flows: new Map(),
   isWatching: false,
 
-  visited(tab, url, { method, cameFrom }) {
+  visited(tab, url, { method, cameFrom, startedBy }) {
     const flow = flowFrom(url);
-    if (flow && cameFrom.includes(flow.site)) {
+    const isAskedBySite =
+      flow &&
+      cameFrom.includes(flow.site) &&
+      [flow.site, ""].includes(startedBy);
+    if (isAskedBySite) {
       const flows = this.flowsOf(tab).filter(({ site }) => site !== flow.site);
       this.setFlows(tab, [...flows, flow]);
       return;

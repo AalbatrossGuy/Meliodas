@@ -125,6 +125,13 @@ export class PreviewPanel {
   }
 
   received({ level, text }) {
+    if (typeof level !== "string" || typeof text !== "string") {
+      return;
+    }
+    if (level === "dropped") {
+      this.report("dropped", "");
+      return;
+    }
     if (level === "debug" && text === FINISHED_MARK) {
       this.setRunning(false);
       this.report("finished", "");

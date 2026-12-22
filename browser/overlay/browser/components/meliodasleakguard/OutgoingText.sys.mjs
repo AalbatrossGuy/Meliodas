@@ -12,6 +12,8 @@ const ArrayBufferInputStream = Components.Constructor(
 );
 
 const MAX_TEXT_LENGTH = 4 * 1024 * 1024;
+const MAX_DECODED_LENGTH = 8 * 1024 * 1024;
+const COMPRESSED_SLICE_BYTES = 16 * 1024;
 const MAX_LAYERS = 3;
 const MAX_BASE64_TOKENS = 200;
 const BASE64_TOKEN = /(?<![\w+/-])[\w+/-]{40,}={0,2}/g;
@@ -31,7 +33,7 @@ function compressionOf(bytes) {
   return isZlib ? "deflate" : null;
 }
 
-function decompress(bytes, compression) {
+function decompress(bytes, compression, maxLength) {
   const chunks = [];
   let length = 0;
   const listener = {
@@ -42,21 +44,30 @@ function decompress(bytes, compression) {
     onStartRequest() {},
     onStopRequest() {},
     onDataAvailable(_request, stream, _offset, count) {
-      const chunk = new BinaryInputStream(stream).readBytes(count);
-      length += count;
-      if (length <= MAX_TEXT_LENGTH) {
-        chunks.push(chunk);
+      const wanted = Math.min(count, maxLength - length);
+      if (wanted <= 0) {
+        throw Components.Exception("", Cr.NS_ERROR_ABORT);
       }
+      chunks.push(new BinaryInputStream(stream).readBytes(wanted));
+      length += wanted;
     },
   };
   const converter = Cc["@mozilla.org/streamConverters;1"]
     .getService(Ci.nsIStreamConverterService)
     .asyncConvertData(compression, "uncompressed", listener, null);
   const { buffer, byteOffset, byteLength } = bytes;
-  const stream = new ArrayBufferInputStream(buffer, byteOffset, byteLength);
   try {
     converter.onStartRequest(null);
-    converter.onDataAvailable(null, stream, 0, byteLength);
+    for (
+      let offset = 0;
+      offset < byteLength && length < maxLength;
+      offset += COMPRESSED_SLICE_BYTES
+    ) {
+      const size = Math.min(COMPRESSED_SLICE_BYTES, byteLength - offset);
+      const start = byteOffset + offset;
+      const slice = new ArrayBufferInputStream(buffer, start, size);
+      converter.onDataAvailable(null, slice, offset, size);
+    }
     converter.onStopRequest(null, Cr.NS_OK);
   } catch {
     return chunks.join("");
@@ -64,9 +75,17 @@ function decompress(bytes, compression) {
   return chunks.join("");
 }
 
-function textOfBytes(bytes) {
+function textOfBytes(bytes, maxLength) {
   const compression = compressionOf(bytes);
-  return compression ? decompress(bytes, compression) : bytesToText(bytes);
+  return compression
+    ? decompress(bytes, compression, maxLength)
+    : bytesToText(bytes.subarray(0, maxLength));
+}
+
+function spend(budget, text) {
+  const kept = text.slice(0, Math.max(0, budget.left));
+  budget.left -= kept.length;
+  return kept;
 }
 
 function binaryToBytes(binary) {
@@ -83,42 +102,52 @@ function decodePercent(text) {
   });
 }
 
-function decodeBase64(token) {
+function decodeBase64(token, budget) {
+  if (budget.left <= 0) {
+    return "";
+  }
   try {
     const standard = token
       .replace(/=+$/, "")
       .replaceAll("-", "+")
       .replaceAll("_", "/");
-    return textOfBytes(binaryToBytes(atob(standard)));
+    const bytes = binaryToBytes(atob(standard));
+    return spend(budget, textOfBytes(bytes, budget.left));
   } catch {
     return "";
   }
 }
 
-function nextLayer(text) {
+function decodeUnicodeEscapes(text) {
+  return text.replace(UNICODE_ESCAPE, (_match, code) =>
+    String.fromCharCode(parseInt(code, 16))
+  );
+}
+
+function nextLayer(text, budget) {
+  if (budget.left <= 0) {
+    return [];
+  }
   const layers = [];
   if (PERCENT_ENCODED.test(text)) {
-    layers.push(decodePercent(text));
+    layers.push(spend(budget, decodePercent(text)));
   }
   if (text.includes("\\u")) {
-    layers.push(
-      text.replace(UNICODE_ESCAPE, (_match, code) =>
-        String.fromCharCode(parseInt(code, 16))
-      )
-    );
+    layers.push(spend(budget, decodeUnicodeEscapes(text)));
   }
   const tokens = text.match(BASE64_TOKEN) ?? [];
   if (tokens.length <= MAX_BASE64_TOKENS) {
-    layers.push(...tokens.map(decodeBase64).filter(Boolean));
+    layers.push(...tokens.map(token => decodeBase64(token, budget)));
   }
-  return layers;
+  return layers.filter(Boolean);
 }
 
 function withDecodedLayers(texts) {
   const all = [...texts];
+  const budget = { left: MAX_DECODED_LENGTH };
   let current = texts;
   for (let layer = 0; layer < MAX_LAYERS && current.length; layer++) {
-    current = current.flatMap(nextLayer);
+    current = current.flatMap(text => nextLayer(text, budget));
     all.push(...current);
   }
   return all;
@@ -138,7 +167,7 @@ function bodyTexts(channel) {
     joined.set(new Uint8Array(bytes), offset);
     offset += bytes.byteLength;
   }
-  return joined.length ? [textOfBytes(joined)] : [];
+  return joined.length ? [textOfBytes(joined, MAX_TEXT_LENGTH)] : [];
 }
 
 function limited(texts) {
@@ -150,5 +179,6 @@ export function textsOfRequest(channel) {
 }
 
 export function textsOfMessage(binary) {
-  return limited([textOfBytes(binaryToBytes(binary))]);
+  const bytes = binaryToBytes(binary.slice(0, MAX_TEXT_LENGTH));
+  return limited([textOfBytes(bytes, MAX_TEXT_LENGTH)]);
 }

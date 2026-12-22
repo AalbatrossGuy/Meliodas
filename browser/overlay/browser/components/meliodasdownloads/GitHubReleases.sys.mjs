@@ -23,20 +23,31 @@ export function isGitHubRelease(address) {
   return RELEASE_FILE.test(address);
 }
 
-export async function checkGitHubRelease({ sha256, addresses, isPrivate }) {
+function isStartedAtProject(link, { owner, project }) {
+  const started = link.match(RELEASE_FILE)?.groups;
+  return (
+    started?.owner.toLowerCase() === owner.toLowerCase() &&
+    started.project.toLowerCase() === project.toLowerCase()
+  );
+}
+
+export async function checkGitHubRelease({
+  sha256,
+  addresses,
+  link,
+  isPrivate,
+}) {
   const address = addresses.findLast(isGitHubRelease);
   if (!address) {
     return null;
   }
-  const record = await requestRecord(
-    releaseAddress(address.match(RELEASE_FILE).groups),
-    { isPrivate }
-  );
+  const release = address.match(RELEASE_FILE).groups;
+  const record = await requestRecord(releaseAddress(release), { isPrivate });
   if (!record?.isFound) {
     return null;
   }
-  const release = JSON.parse(textOf(record));
-  const asset = release.assets.find(
+  const published = JSON.parse(textOf(record));
+  const asset = published.assets.find(
     ({ browser_download_url }) =>
       fileNameIn(browser_download_url) === fileNameIn(address)
   );
@@ -46,8 +57,12 @@ export async function checkGitHubRelease({ sha256, addresses, isPrivate }) {
   if (asset.digest !== `sha256:${sha256}`) {
     return "mismatch";
   }
-  if (wasReplaced(asset, release)) {
+  if (wasReplaced(asset, published)) {
     return "replaced";
   }
-  return release.immutable ? "match" : null;
+  if (!published.immutable || !isStartedAtProject(link, release)) {
+    return null;
+  }
+  const name = `${release.owner}/${release.project}`;
+  return { result: "match", source: { kind: "github", name } };
 }

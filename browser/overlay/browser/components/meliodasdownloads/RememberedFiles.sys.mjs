@@ -6,6 +6,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
 const FILE_NAME = "meliodas-remembered-downloads.json";
 const MAX_FILES = 3000;
 const PRIVATE_ENDED_TOPIC = "last-pb-context-exited";
+const HISTORY_PREF = "places.history.enabled";
 const VERSION = /\d+\.\d+/;
 const MOVING_NAMES =
   /nightly|latest|snapshot|continuous|current|rolling|daily|canary|edge|preview|export|backup|\/(?:api|archive)\//i;
@@ -23,6 +24,10 @@ function keyFor(text) {
 function isFixedVersion(address) {
   const { pathname, search } = new URL(address);
   return VERSION.test(pathname) && !search && !MOVING_NAMES.test(pathname);
+}
+
+function isForgotten({ isPrivate }) {
+  return isPrivate || !Services.prefs.getBoolPref(HISTORY_PREF, true);
 }
 
 function isObject(value) {
@@ -70,7 +75,7 @@ export const RememberedFiles = {
   },
 
   check({ link, sha256, isPrivate, isSubmitted }) {
-    const known = isPrivate || isSubmitted
+    const known = isForgotten({ isPrivate }) || isSubmitted
       ? null
       : this.file.data.fingerprints[keyFor(link)];
     return known && known !== sha256 && isFixedVersion(link)
@@ -78,9 +83,9 @@ export const RememberedFiles = {
       : null;
   },
 
-  setLabel({ link, address, path, isPrivate }, label) {
-    if (isPrivate) {
-      this.privateLabels.set(keyFor(`${address} ${path}`), label);
+  setLabel({ link, address, path, isPrivate }, label, source) {
+    if (isForgotten({ isPrivate })) {
+      this.privateLabels.set(keyFor(`${address} ${path}`), { label, source });
       return;
     }
     const { downloads } = this.file.data;
@@ -89,12 +94,13 @@ export const RememberedFiles = {
       labels: {},
     });
     download.labels[keyFor(path)] = label;
+    download.sources = { ...download.sources, [keyFor(path)]: source };
     this.dropOldest();
     this.file.saveSoon();
   },
 
   accept({ link, sha256, isPrivate }) {
-    if (!isPrivate) {
+    if (!isForgotten({ isPrivate })) {
       this.file.data.fingerprints[keyFor(link)] = sha256;
       this.file.saveSoon();
     }
@@ -108,11 +114,23 @@ export const RememberedFiles = {
     }
   },
 
+  noted(address, path) {
+    return this.privateLabels.get(keyFor(`${address} ${path}`));
+  },
+
   labelFor(address, path, isPrivate) {
-    if (isPrivate) {
-      return this.privateLabels.get(keyFor(`${address} ${path}`));
+    if (isForgotten({ isPrivate })) {
+      return this.noted(address, path)?.label;
     }
     const download = this.file?.data?.downloads[keyFor(address)];
     return download?.labels[keyFor(path)];
+  },
+
+  sourceFor(address, path, isPrivate) {
+    if (isForgotten({ isPrivate })) {
+      return this.noted(address, path)?.source ?? null;
+    }
+    const download = this.file?.data?.downloads[keyFor(address)];
+    return download?.sources?.[keyFor(path)] ?? null;
   },
 };

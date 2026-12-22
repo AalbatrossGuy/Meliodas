@@ -6,6 +6,9 @@ const DIALOG_ANSWERS = {
 };
 const MAX_TEXT_LENGTH = 4000;
 const LEVELS = ["error", "warn", "info", "debug"];
+const MAX_LINES_PER_BURST = 50;
+const BURST_MS = 250;
+const FINISHED_MARK = "meliodas-run-finished";
 
 function consoleStorage() {
   return Cc["@mozilla.org/consoleAPI-storage;1"].getService(
@@ -53,7 +56,26 @@ export class EditorPreviewChild extends JSWindowActorChild {
     consoleStorage().removeLogEventListener(this.onLogged);
   }
 
+  isWithinLimit() {
+    const now = Date.now();
+    if (now - (this.burstStartedAt ?? 0) > BURST_MS) {
+      this.burstStartedAt = now;
+      this.linesInBurst = 0;
+    }
+    this.linesInBurst++;
+    if (this.linesInBurst === MAX_LINES_PER_BURST + 1) {
+      this.sendAsyncMessage("EditorPreview:Output", {
+        level: "dropped",
+        text: "",
+      });
+    }
+    return this.linesInBurst <= MAX_LINES_PER_BURST;
+  }
+
   send(level, text) {
+    if (text !== FINISHED_MARK && !this.isWithinLimit()) {
+      return;
+    }
     this.sendAsyncMessage("EditorPreview:Output", {
       level,
       text: text.slice(0, MAX_TEXT_LENGTH),

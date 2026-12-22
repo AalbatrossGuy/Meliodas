@@ -21,6 +21,7 @@ const ANSWER_TOPICS = [
   "http-on-examine-merged-response",
 ];
 const FINISHED_TOPIC = "http-on-stop-request";
+const MAX_WAITING_ANSWERS = 200;
 const { TYPE_DOCUMENT } = Ci.nsIContentPolicy;
 const { LOCATION_CHANGE_SAME_DOCUMENT } = Ci.nsIWebProgressListener;
 
@@ -68,6 +69,9 @@ export const GonePages = {
     const isMissing = channel.status === Cr.NS_ERROR_UNKNOWN_HOST;
     if (!tab || (topic === FINISHED_TOPIC && !isMissing)) {
       return;
+    }
+    if (this.answers.size >= MAX_WAITING_ANSWERS) {
+      this.answers.delete(this.answers.keys().next().value);
     }
     this.answers.set(tab.browserId, {
       isMissing,

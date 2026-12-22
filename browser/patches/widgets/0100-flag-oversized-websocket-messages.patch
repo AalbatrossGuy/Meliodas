@@ -1,0 +1,62 @@
+--- a/netwerk/protocol/websocket/WebSocketChannelParent.cpp
++++ b/netwerk/protocol/websocket/WebSocketChannelParent.cpp
+@@ -185,7 +185,7 @@
+ }
+ 
+ static bool IsMessageRefused(nsIWebSocketChannel* aChannel,
+-                             const nsACString& aPayload) {
++                             const nsACString& aPayload, uint32_t aLength) {
+   if (!ShouldScreenMessages()) {
+     return false;
+   }
+@@ -195,7 +195,10 @@
+   }
+   RefPtr<nsHashPropertyBag> message = new nsHashPropertyBag();
+   message->SetPropertyAsInterface(u"channel"_ns, aChannel);
+-  message->SetPropertyAsACString(u"payload"_ns, aPayload);
++  const bool isOversized = aLength > kMaxScreenedStreamLength;
++  message->SetPropertyAsBool(u"oversized"_ns, isOversized);
++  message->SetPropertyAsACString(u"payload"_ns,
++                                 isOversized ? EmptyCString() : aPayload);
+   observers->NotifyObservers(static_cast<nsIWritablePropertyBag2*>(message),
+                              "meliodas-websocket-message", nullptr);
+   bool refused = false;
+@@ -206,8 +209,11 @@
+ static bool IsStreamRefused(nsIWebSocketChannel* aChannel,
+                             nsCOMPtr<nsIInputStream>& aStream,
+                             uint32_t aLength) {
+-  if (!ShouldScreenMessages() || aLength > kMaxScreenedStreamLength) {
++  if (!ShouldScreenMessages()) {
+     return false;
++  }
++  if (aLength > kMaxScreenedStreamLength) {
++    return IsMessageRefused(aChannel, ""_ns, aLength);
+   }
+   nsCOMPtr<nsIInputStream> clone;
+   nsCOMPtr<nsIInputStream> replacement;
+@@ -221,14 +227,14 @@
+   }
+   nsAutoCString payload;
+   rv = NS_ReadInputStreamToString(clone, payload, aLength);
+-  return NS_SUCCEEDED(rv) && IsMessageRefused(aChannel, payload);
++  return NS_SUCCEEDED(rv) && IsMessageRefused(aChannel, payload, aLength);
+ }
+ 
+ mozilla::ipc::IPCResult WebSocketChannelParent::RecvSendMsg(
+     const nsCString& aMsg) {
+   LOG(("WebSocketChannelParent::RecvSendMsg() %p\n", this));
+   if (mChannel) {
+-    if (IsMessageRefused(mChannel, aMsg)) {
++    if (IsMessageRefused(mChannel, aMsg, aMsg.Length())) {
+       (void)SendOnAcknowledge(aMsg.Length());
+       return IPC_OK();
+     }
+@@ -242,7 +248,7 @@
+     const nsCString& aMsg) {
+   LOG(("WebSocketChannelParent::RecvSendBinaryMsg() %p\n", this));
+   if (mChannel) {
+-    if (IsMessageRefused(mChannel, aMsg)) {
++    if (IsMessageRefused(mChannel, aMsg, aMsg.Length())) {
+       (void)SendOnAcknowledge(aMsg.Length());
+       return IPC_OK();
+     }

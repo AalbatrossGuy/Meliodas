@@ -62,6 +62,7 @@ export async function checkApp() {
   }
   const isMatch =
     notice.buildId === appBuildID &&
+    notice.platform === platformName() &&
     Boolean(codeHash) &&
     notice.codeHash === codeHash;
   return { result: isMatch ? "match" : "mismatch", codeHash };

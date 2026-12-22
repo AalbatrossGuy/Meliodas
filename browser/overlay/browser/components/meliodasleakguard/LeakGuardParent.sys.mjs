@@ -17,8 +17,9 @@ export class LeakGuardParent extends JSWindowActorParent {
     return URI?.asciiHost ? Services.eTLD.getSchemelessSite(URI) : "";
   }
 
-  fieldKey(fieldId) {
-    return `${this.manager.innerWindowId}:${fieldId}`;
+  fieldKey(fieldId, isTyped = true) {
+    const key = `${this.manager.innerWindowId}:${fieldId}`;
+    return isTyped ? key : `${key}:set`;
   }
 
   receiveMessage({ name, data }) {
@@ -29,15 +30,22 @@ export class LeakGuardParent extends JSWindowActorParent {
       case "LeakGuard:Submitted":
         TypedValues.markSubmitted(
           this.page,
-          data.fieldIds.map(fieldId => this.fieldKey(fieldId))
+          data.fieldIds.flatMap(fieldId => [
+            this.fieldKey(fieldId, true),
+            this.fieldKey(fieldId, false),
+          ])
         );
         break;
     }
   }
 
-  typed({ fieldId, kind, value }) {
-    const fieldKey = this.fieldKey(fieldId);
-    if (!KINDS.includes(kind) || value.length > MAX_VALUE_LENGTH) {
+  typed({ fieldId, kind, value, isTyped }) {
+    const fieldKey = this.fieldKey(fieldId, isTyped === true);
+    const isKept =
+      KINDS.includes(kind) &&
+      typeof value === "string" &&
+      value.length <= MAX_VALUE_LENGTH;
+    if (!isKept) {
       TypedValues.remove(this.page, fieldKey);
       return;
     }
@@ -45,6 +53,7 @@ export class LeakGuardParent extends JSWindowActorParent {
       kind,
       value,
       frameSite: this.frameSite,
+      isTyped: isTyped === true,
     });
   }
 }

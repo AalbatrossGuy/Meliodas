@@ -13,12 +13,19 @@ ChromeUtils.defineESModuleGetters(lazy, {
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
 
+ChromeUtils.defineLazyGetter(
+  lazy,
+  "texts",
+  () => new Localization(["browser/meliodasDownloads.ftl"], true)
+);
+
 const CHECK_PREF = "meliodas.downloads.verify";
 const TIME_LIMIT_MS = 8000;
 const CHECKED_KINDS =
   /\.(?:dmg|m?pkg|xip|iso|img|exe|msi[xp]?|msixbundle|appx|appimage|deb|rpm|flatpak|flatpakref|snap|apk|jar|run|zip|7z|rar|tar|tgz|tbz2?|txz|tzst|gz|bz2|xz|zst)$/i;
 const VERIFIED = "verified";
 const NOT_VERIFIED = "not-verified";
+const OFFICIAL_SOURCE = { kind: "official", name: "" };
 
 function originOf({ saver: { request } }) {
   return request instanceof Ci.nsIHttpChannel
@@ -75,7 +82,8 @@ async function describe(download, { redirects = [], isSubmitted = false }) {
 
 async function resultOf(check, file) {
   try {
-    return await check(file);
+    const found = await check(file);
+    return typeof found === "string" ? { result: found } : found;
   } catch (error) {
     console.error("Download check failed", error);
     return null;
@@ -88,20 +96,30 @@ function withinTimeLimit(result) {
   return Promise.race([result, promise]);
 }
 
+function verified({ source = OFFICIAL_SOURCE }) {
+  return { label: VERIFIED, isWrong: false, source };
+}
+
 function decide({ homebrew, official, github, site, remembered }) {
-  if ([homebrew, official].includes("match")) {
-    return { label: VERIFIED, isWrong: false };
+  const isMatch = found => found?.result === "match";
+  const listed = [homebrew, official].find(isMatch);
+  if (listed) {
+    return verified(listed);
   }
-  if ([homebrew, official, github, site].includes("mismatch")) {
+  const differs = [homebrew, official, github, site].some(
+    found => found?.result === "mismatch"
+  );
+  if (differs) {
     return { label: NOT_VERIFIED, isWrong: true };
   }
-  if (github === "match") {
-    return { label: VERIFIED, isWrong: false };
+  if (isMatch(github)) {
+    return verified(github);
   }
   if (remembered === "mismatch") {
     return { label: NOT_VERIFIED, isWrong: true };
   }
-  const isDoubtful = official === "unsigned" || github === "replaced";
+  const isDoubtful =
+    official?.result === "unsigned" || github?.result === "replaced";
   return { label: isDoubtful ? NOT_VERIFIED : "", isWrong: false };
 }
 
@@ -157,8 +175,8 @@ export const DownloadVerifier = {
       await RememberedFiles.init();
       this.noteOrigin(download);
       const file = await describe(download, this.origins.get(download) ?? {});
-      const { label, isWrong } = await inspect(file);
-      RememberedFiles.setLabel(file, label);
+      const { label, isWrong, source = null } = await inspect(file);
+      RememberedFiles.setLabel(file, label, source);
       const isHeld = isWrong && Boolean(download.target.partFilePath);
       if (isHeld) {
         this.heldFiles.set(download, file);
@@ -180,5 +198,18 @@ export const DownloadVerifier = {
       source.isPrivate
     );
     return label ? `downloads-${label}` : "";
+  },
+
+  sourceText({ source, target }) {
+    const found = RememberedFiles.sourceFor(
+      source.url,
+      target.path,
+      source.isPrivate
+    );
+    return found
+      ? lazy.texts.formatValueSync(`downloads-source-${found.kind}`, {
+          name: found.name,
+        })
+      : "";
   },
 };

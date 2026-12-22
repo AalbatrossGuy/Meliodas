@@ -32,16 +32,32 @@ function siteOrigins(site) {
   return [`https://${site}`, `http://${site}`];
 }
 
+function isLasting({ expireType, principal }) {
+  return (
+    expireType === EXPIRE_NEVER &&
+    principal.isContentPrincipal &&
+    !principal.privateBrowsingId
+  );
+}
+
+function siteOf({ principal }) {
+  return Services.eTLD.getSchemelessSite(principal.URI);
+}
+
 function storedPermissions(site, types) {
   return Services.perms
     .getAllByTypes(types)
+    .filter(permission => isLasting(permission) && siteOf(permission) === site);
+}
+
+export function sitesWithGrantedPermissions() {
+  const granted = Services.perms
+    .getAllByTypes(TRUST_PERMISSIONS)
     .filter(
-      ({ expireType, principal }) =>
-        expireType === EXPIRE_NEVER &&
-        principal.isContentPrincipal &&
-        !principal.privateBrowsingId &&
-        Services.eTLD.getSchemelessSite(principal.URI) === site
+      permission =>
+        isLasting(permission) && permission.capability === ALLOW_ACTION
     );
+  return new Set(granted.map(siteOf));
 }
 
 export function grantedPermissions(site) {

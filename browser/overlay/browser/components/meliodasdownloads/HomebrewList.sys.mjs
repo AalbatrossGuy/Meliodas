@@ -58,24 +58,25 @@ function filesOf(app) {
   const { variations = {}, ...main } = app;
   return [main, ...Object.values(variations).map(own => ({ ...main, ...own }))]
     .filter(({ sha256 }) => /^[0-9a-f]{64}$/.test(sha256))
-    .map(({ url, sha256, version }) => ({
+    .filter(({ url }) => typeof url === "string")
+    .map(({ url, sha256, version, token }) => ({
       sha256,
-      address: namesVersion(url, version) ? url : "",
+      address: url,
+      cask: String(token ?? ""),
+      isFixed: namesVersion(url, String(version ?? "")),
     }));
 }
 
 function summarize(apps) {
-  const fingerprints = new Set();
-  const addresses = {};
-  for (const { sha256, address } of apps
+  const files = new Map();
+  for (const { sha256, address, cask, isFixed } of apps
     .filter(({ disabled }) => !disabled)
     .flatMap(filesOf)) {
-    fingerprints.add(sha256);
-    if (address) {
-      (addresses[address] ??= []).push(sha256);
-    }
+    const file = files.get(address) ?? { cask, isFixed, fingerprints: [] };
+    file.fingerprints.push(sha256);
+    files.set(address, file);
   }
-  return { fetchedAt: Date.now(), fingerprints: [...fingerprints], addresses };
+  return { fetchedAt: Date.now(), files: Object.fromEntries(files) };
 }
 
 async function fetchList() {
@@ -106,7 +107,7 @@ async function savedList() {
 async function loadList(maxAgeMs) {
   const saved = await savedList();
   const age = Date.now() - (saved?.fetchedAt ?? 0);
-  if (saved && age >= 0 && age < maxAgeMs) {
+  if (saved?.files && age >= 0 && age < maxAgeMs) {
     return saved;
   }
   pendingList ??= fetchList().finally(() => (pendingList = null));
@@ -114,23 +115,25 @@ async function loadList(maxAgeMs) {
 }
 
 function compare(list, { sha256, addresses }) {
-  if (!list) {
-    return null;
+  const known = addresses
+    .filter(address => Object.hasOwn(list?.files ?? {}, address))
+    .map(address => list.files[address]);
+  const matching = known.find(({ fingerprints }) =>
+    fingerprints.includes(sha256)
+  );
+  if (matching) {
+    const source = { kind: "homebrew", name: matching.cask };
+    return { result: "match", source };
   }
-  if (list.fingerprints.includes(sha256)) {
-    return "match";
-  }
-  return addresses.some(address => Object.hasOwn(list.addresses, address))
-    ? "mismatch"
-    : null;
+  return known.some(({ isFixed }) => isFixed) ? { result: "mismatch" } : null;
 }
 
 export async function checkHomebrew(file) {
   if (!FILE_KINDS.test(file.fileName)) {
     return null;
   }
-  const result = compare(await loadList(DAY_MS), file);
-  return result === "mismatch"
+  const found = compare(await loadList(DAY_MS), file);
+  return found?.result === "mismatch"
     ? compare(await loadList(HOUR_MS), file)
-    : result;
+    : found;
 }

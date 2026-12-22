@@ -1,6 +1,8 @@
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  clearTimeout: "resource://gre/modules/Timer.sys.mjs",
   NetUtil: "resource://gre/modules/NetUtil.sys.mjs",
+  setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
 
 const LOCAL_ONLY = true;
@@ -8,6 +10,8 @@ const ANY_PORT = -1;
 const DEFAULT_BACKLOG = -1;
 const MAX_REQUEST_LENGTH = 65536;
 const REQUEST_END = "\r\n\r\n";
+const REQUEST_TIME_LIMIT_MS = 5000;
+const HOST_LINE = /^host:[ \t]*([^\r\n]*)/im;
 const OFFLINE_RULES = [
   "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:",
   "webrtc 'block'",
@@ -44,13 +48,17 @@ function readRequest(input) {
     }
   }
   waitForMore();
-  return promise;
+  const timer = lazy.setTimeout(
+    () => reject(new Error("request-too-slow")),
+    REQUEST_TIME_LIMIT_MS
+  );
+  return promise.finally(() => lazy.clearTimeout(timer));
 }
 
 function parsedRequest(text) {
   const [requestLine] = text.split("\r\n");
   const [method, target] = requestLine.split(" ");
-  const host = /^host:\s*(.*?)\s*$/im.exec(text)?.[1] ?? "";
+  const host = HOST_LINE.exec(text)?.[1].trim() ?? "";
   return { method, target, host };
 }
 

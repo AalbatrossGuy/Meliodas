@@ -3,6 +3,11 @@ const LANGUAGE_CLASS = /(?:^|\s)(?:lang(?:uage)?|highlight-source|highlight|brus
 const MAX_ANCESTORS = 4;
 const FALLBACK_CHARSET = "windows-1252";
 const WEB_DOCUMENTS = ["text/html", "application/xhtml+xml"];
+const MAX_TEXT_LENGTH = 5 * 1000 * 1000;
+
+function plainText(value) {
+  return String(value ?? "").slice(0, MAX_TEXT_LENGTH);
+}
 
 function codeBlockAt(target) {
   const code = target.closest?.(CODE_BLOCK);
@@ -91,13 +96,16 @@ export class SendToEditorChild extends JSWindowActorChild {
   receiveMessage({ data }) {
     switch (data) {
       case "selection":
-        return { text: this.contentWindow.getSelection().toString() };
+        return {
+          text: plainText(this.contentWindow.getSelection().toString()),
+        };
       case "block":
         return {
-          text: codeTextOf(this.block),
-          language: languageOf(this.block),
+          text: plainText(codeTextOf(this.block)),
+          language: plainText(languageOf(this.block)),
         };
     }
-    return { text: withoutWrongCharset(rawText(this.document), this.document) };
+    const text = plainText(rawText(this.document));
+    return { text: withoutWrongCharset(text, this.document) };
   }
 }

@@ -24,6 +24,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 const REQUEST_TOPIC = "http-on-modify-request";
 const WINDOW_READY_TOPIC = "browser-delayed-startup-finished";
+const PRIVATE_ENDED_TOPIC = "last-pb-context-exited";
 const MENU_ITEM_ID = "appMenu-meliodas-audit-button";
 const ATTENTION_MARK = "●";
 const {
@@ -89,6 +90,7 @@ export const SelfAudit = {
       this.observe(channel, REQUEST_TOPIC)
     );
     Services.obs.addObserver(this, WINDOW_READY_TOPIC);
+    Services.obs.addObserver(this, PRIVATE_ENDED_TOPIC);
     Promise.all([
       ConnectionLog.init(),
       RegistryLookup.init(),
@@ -108,6 +110,10 @@ export const SelfAudit = {
   observe(subject, topic) {
     if (topic === WINDOW_READY_TOPIC) {
       this.markMenu(subject);
+      return;
+    }
+    if (topic === PRIVATE_ENDED_TOPIC) {
+      this.privateHosts.clear();
       return;
     }
     if (subject instanceof Ci.nsIHttpChannel) {

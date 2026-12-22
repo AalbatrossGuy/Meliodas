@@ -14,7 +14,7 @@ const BinaryInputStream = Components.Constructor(
   "setInputStream"
 );
 
-function createChannel(address, isPrivate) {
+function createChannel(address, { isPrivate, followsRedirects }) {
   const channel = lazy.NetUtil.newChannel({
     uri: address,
     loadingPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
@@ -26,6 +26,9 @@ function createChannel(address, isPrivate) {
     Ci.nsIRequest.LOAD_ANONYMOUS |
     Ci.nsIRequest.LOAD_BYPASS_CACHE |
     Ci.nsIRequest.INHIBIT_CACHING;
+  if (!followsRedirects) {
+    channel.QueryInterface(Ci.nsIHttpChannel).redirectionLimit = 0;
+  }
   if (isPrivate) {
     channel.loadInfo.originAttributes = { privateBrowsingId: 1 };
     channel.QueryInterface(Ci.nsIPrivateBrowsingChannel).setPrivate(true);
@@ -64,8 +67,9 @@ class RecordListener {
       request.cancel(Cr.NS_ERROR_FILE_TOO_BIG);
       return;
     }
-    const chunk = new BinaryInputStream(stream).readByteArray(count);
-    this.chunks.push(Uint8Array.from(chunk));
+    const chunk = new ArrayBuffer(count);
+    new BinaryInputStream(stream).readArrayBuffer(count, chunk);
+    this.chunks.push(new Uint8Array(chunk));
   }
 
   onStopRequest(request, status) {
@@ -87,12 +91,13 @@ export function requestRecord(
   {
     accept = "",
     isPrivate = false,
+    followsRedirects = true,
     timeoutMs = DEFAULT_TIMEOUT_MS,
     maxBytes = DEFAULT_MAX_BYTES,
   } = {}
 ) {
   const { promise, resolve } = Promise.withResolvers();
-  const channel = createChannel(address, isPrivate);
+  const channel = createChannel(address, { isPrivate, followsRedirects });
   if (accept) {
     channel
       .QueryInterface(Ci.nsIHttpChannel)

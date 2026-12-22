@@ -35,8 +35,32 @@ async function fingerprintOf(draft) {
   return new Uint8Array(digest).toHex();
 }
 
+const LINE_BREAKS = ["\n", "\r\n", "\r", "mixed"];
+
+function isOptional(value, isValid) {
+  return value === undefined || value === null || isValid(value);
+}
+
+function isGiteaPlace(place) {
+  return (
+    typeof place === "object" &&
+    ["repository", "branch", "path"].every(
+      name => typeof place[name] === "string"
+    )
+  );
+}
+
+function hasValidExtras({ lineBreak, source, gitea }) {
+  return (
+    isOptional(lineBreak, value => LINE_BREAKS.includes(value)) &&
+    isOptional(source, value => typeof value === "string") &&
+    isOptional(gitea, isGiteaPlace)
+  );
+}
+
 function isValidRemote(id, fields) {
   return (
+    hasValidExtras(fields) &&
     DRAFT_ID.test(id) &&
     ["text", "name", "language", "revision"].every(
       field => typeof fields[field] === "string"

@@ -89,6 +89,10 @@ function isValidPage(page) {
   );
 }
 
+export function isPictureName(name) {
+  return typeof name === "string" && PICTURE_NAME.test(name);
+}
+
 export const PageStore = {
   opening: null,
 

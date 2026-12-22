@@ -1,4 +1,7 @@
-import { grantedPermissions } from "moz-src:///browser/components/meliodashandover/TrustPause.sys.mjs";
+import {
+  grantedPermissions,
+  sitesWithGrantedPermissions,
+} from "moz-src:///browser/components/meliodashandover/TrustPause.sys.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -7,6 +10,21 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 const AFTER_LAST_CHARACTER = "\uffff";
+const PERMISSIONS_TOPIC = "perm-changed";
+
+let permissionSites = null;
+let isWatchingPermissions = false;
+
+function sitesTrustedByPermission() {
+  if (!isWatchingPermissions) {
+    isWatchingPermissions = true;
+    Services.obs.addObserver(() => {
+      permissionSites = null;
+    }, PERMISSIONS_TOPIC);
+  }
+  permissionSites ??= sitesWithGrantedPermissions();
+  return permissionSites;
+}
 const FIRST_VISIT_QUERY = `
   SELECT MIN(visit.visit_date) AS first_visit
   FROM moz_places AS place
@@ -30,7 +48,7 @@ async function firstVisit(site) {
 }
 
 export function isTrustedSite(site) {
-  return accountsOn(site).length > 0 || grantedPermissions(site).length > 0;
+  return accountsOn(site).length > 0 || sitesTrustedByPermission().has(site);
 }
 
 export async function firstUseOf(site) {

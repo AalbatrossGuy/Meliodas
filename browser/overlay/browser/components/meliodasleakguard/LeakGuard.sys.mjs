@@ -57,6 +57,19 @@ function pageOf(loadInfo) {
   };
 }
 
+function valuesGivenTo(company, typed) {
+  const isKnownElsewhere = known =>
+    typed.some(
+      ({ value, frameSite }) => value === known && frameSite !== company
+    );
+  return typed
+    .filter(
+      ({ frameSite, isTyped, value }) =>
+        frameSite === company && (isTyped || !isKnownElsewhere(value))
+    )
+    .map(({ value }) => value);
+}
+
 function browserFor(loadInfo, page) {
   const embedder = loadInfo.browsingContext?.top.embedderElement;
   if (embedder) {
@@ -153,8 +166,9 @@ export const LeakGuard = {
       "channel",
       Ci.nsIWebSocketChannel
     );
-    const readTexts = () =>
-      lazy.textsOfMessage(message.getPropertyAsACString("payload"));
+    const readTexts = message.getPropertyAsBool("oversized")
+      ? null
+      : () => lazy.textsOfMessage(message.getPropertyAsACString("payload"));
     if (this.stops(loadInfo, URI, readTexts)) {
       message.setPropertyAsBool("refused", true);
     }
@@ -165,14 +179,14 @@ export const LeakGuard = {
     const company = Services.eTLD.getSchemelessSite(uri);
     const [, site] = SITE_OF_PARTITION.exec(page.partitionKey) ?? [];
     const typed = lazy.TypedValues.entries(page);
-    const givenToCompany = typed
-      .filter(({ frameSite }) => frameSite === company)
-      .map(({ value }) => value);
+    const givenToCompany = valuesGivenTo(company, typed);
     const entries = typed.filter(({ value }) => !givenToCompany.includes(value));
     if (company === site || !entries.length || this.isException(site, company, page)) {
       return false;
     }
-    const leak = this.findLeak(entries, uri, readTexts());
+    const leak = readTexts
+      ? this.findLeak(entries, uri, readTexts())
+      : this.unreadLeak(entries);
     if (!leak) {
       return false;
     }
@@ -182,6 +196,13 @@ export const LeakGuard = {
 
   isException(site, company, { privateId }) {
     return lazy.SiteExceptions.allowsLeak(site, company, privateId > 0);
+  },
+
+  unreadLeak(entries) {
+    const tracked = entries.find(
+      ({ kind, submitted }) => !submitted || kind !== "password"
+    );
+    return tracked ? { kind: tracked.kind, scrambled: false } : null;
   },
 
   findLeak(entries, uri, texts) {

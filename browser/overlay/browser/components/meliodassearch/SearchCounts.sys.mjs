@@ -51,8 +51,9 @@ export const SearchCounts = {
       this.dropOldDays();
     }
     const sites = (days[today] ??= {});
-    const counts = (sites[site] ??= {});
+    const counts = Object.hasOwn(sites, site) ? sites[site] : {};
     counts[signal] = (counts[signal] ?? 0) + 1;
+    sites[site] = counts;
     this.file.saveSoon();
   },
 

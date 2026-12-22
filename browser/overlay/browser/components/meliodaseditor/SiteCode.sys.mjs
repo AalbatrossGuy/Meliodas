@@ -71,7 +71,9 @@ export const SiteCode = {
           "moz-src:///browser/components/meliodaseditor/KeptCodeChild.sys.mjs",
         events: { DOMDocElementInserted: {} },
       },
-      matches: [...sites].map(site => `*://*.${site}/*`),
+      matches: [...sites].map(site =>
+        site.startsWith("[") ? `*://${site}/*` : `*://*.${site}/*`
+      ),
       safeForUntrustedWebProcess: true,
     });
     this.isRegistered = true;

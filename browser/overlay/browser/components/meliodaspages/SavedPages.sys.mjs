@@ -11,7 +11,10 @@ import {
   pageText,
 } from "moz-src:///browser/components/meliodaspages/PageBars.sys.mjs";
 import { pageSnapshot } from "moz-src:///browser/components/meliodaspages/PageSnapshot.sys.mjs";
-import { PageStore } from "moz-src:///browser/components/meliodaspages/PageStore.sys.mjs";
+import {
+  isPictureName,
+  PageStore,
+} from "moz-src:///browser/components/meliodaspages/PageStore.sys.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -25,6 +28,43 @@ const WINDOW_READY_TOPIC = "browser-delayed-startup-finished";
 const FORGET_SITE_TOPIC = "meliodas-forget-site";
 const MENU_ITEM_ID = "appMenu-meliodas-save-page-button";
 const CONTEXT_ITEM_ID = "context-meliodas-save-page";
+
+const MAX_PICTURES = 40;
+const MAX_PICTURE_BYTES = 400 * 1024;
+const MAX_ARTICLE_LENGTH = 500 * 1000;
+const MAX_BODY_LENGTH = 250 * 1000;
+const MAX_NAME_LENGTH = 500;
+const MAX_VIEW_SIDE = 100000;
+
+function textOf(value, maxLength) {
+  return typeof value === "string" ? value.slice(0, maxLength) : "";
+}
+
+function sideOf(value) {
+  const side = Number.isFinite(value) ? value : 1;
+  return Math.min(Math.max(side, 1), MAX_VIEW_SIDE);
+}
+
+function isPicture(picture) {
+  return (
+    isPictureName(picture?.name) &&
+    picture.bytes instanceof Uint8Array &&
+    picture.bytes.length <= MAX_PICTURE_BYTES
+  );
+}
+
+function checkedCapture(capture) {
+  const pictures = Array.isArray(capture?.pictures) ? capture.pictures : [];
+  return {
+    title: textOf(capture?.title, MAX_NAME_LENGTH),
+    byline: textOf(capture?.byline, MAX_NAME_LENGTH),
+    article: textOf(capture?.article, MAX_ARTICLE_LENGTH),
+    body: textOf(capture?.body, MAX_BODY_LENGTH),
+    pictures: pictures.filter(isPicture).slice(0, MAX_PICTURES),
+    width: sideOf(capture?.width),
+    height: sideOf(capture?.height),
+  };
+}
 
 function canSave(browser) {
   return (
@@ -122,9 +162,9 @@ export const SavedPages = {
 
   async capture(page) {
     const { documentURI } = page;
-    const { pictures, width, height, ...content } = await page
-      .getActor(ACTOR_NAME)
-      .sendQuery("PageCapture:Read");
+    const { pictures, width, height, ...content } = checkedCapture(
+      await page.getActor(ACTOR_NAME).sendQuery("PageCapture:Read")
+    );
     const strips = await pageSnapshot(page, { width, height });
     const address = cleanAddress(documentURI);
     return PageStore.add(

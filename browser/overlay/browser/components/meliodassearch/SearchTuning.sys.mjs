@@ -23,6 +23,13 @@ const FORGET_SITE_TOPIC = "meliodas-forget-site";
 const SUGGEST_DELAY_MS = 2000;
 const SUGGEST_INTERVAL_MS = 60 * 60 * 1000;
 const LOW_POSITION = 3;
+const MAX_SKIPPED_SITES = 20;
+const MAX_COUNTED_SKIPS = 5000;
+const SITE = /^[a-z0-9._-]{1,253}$/;
+
+function isSite(name) {
+  return typeof name === "string" && SITE.test(name) && name !== "__proto__";
+}
 const ROOT = "moz-src:///browser/components/meliodassearch/";
 
 function searchUri() {
@@ -138,7 +145,14 @@ export const SearchTuning = {
   },
 
   clicked({ site, position, skipped }, address) {
-    for (const skippedSite of skipped) {
+    if (!isSite(site) || !Array.isArray(skipped)) {
+      return;
+    }
+    if (this.countedSkips.size > MAX_COUNTED_SKIPS) {
+      this.countedSkips.clear();
+    }
+    const skippedSites = skipped.filter(isSite).slice(0, MAX_SKIPPED_SITES);
+    for (const skippedSite of skippedSites) {
       const key = `${address} ${skippedSite}`;
       if (!this.countedSkips.has(key)) {
         this.countedSkips.add(key);

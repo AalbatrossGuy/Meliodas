@@ -42,6 +42,17 @@ const ACTORS = {
   },
 };
 
+const UNKNOWN_STARTER = "?";
+
+function starterOf({ triggeringPrincipal }) {
+  if (triggeringPrincipal.isSystemPrincipal) {
+    return "";
+  }
+  return triggeringPrincipal.isContentPrincipal
+    ? Services.eTLD.getSchemelessSite(triggeringPrincipal.URI)
+    : UNKNOWN_STARTER;
+}
+
 function sitesBefore({ triggeringPrincipal, redirectChain }) {
   return [triggeringPrincipal, ...redirectChain.map(({ principal }) => principal)]
     .filter(({ isContentPrincipal }) => isContentPrincipal)
@@ -120,6 +131,7 @@ export const AccountLedger = {
     lazy.ProviderSignIns.visited(tab, new URL(URI.spec), {
       method: requestMethod,
       cameFrom: sitesBefore(loadInfo),
+      startedBy: starterOf(loadInfo),
     });
   },
 

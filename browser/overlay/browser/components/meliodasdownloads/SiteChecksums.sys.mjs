@@ -19,6 +19,7 @@ const MAX_LIST_BYTES = 1024 * 1024;
 async function fingerprintsAt(listAddress, fileName, isPrivate) {
   const record = await requestRecord(listAddress, {
     isPrivate,
+    followsRedirects: false,
     maxBytes: MAX_LIST_BYTES,
   });
   if (!record?.isFound) {

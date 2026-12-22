@@ -15,8 +15,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 const MAX_PDF_BYTES = 30 * 1024 * 1024;
 
-function isPdf({ contentType, target }) {
-  return contentType === "application/pdf" || /\.pdf$/i.test(target.path);
+function isPdf({ target }) {
+  return /\.pdf$/i.test(target.path);
 }
 
 async function readPaper({ source, target }) {

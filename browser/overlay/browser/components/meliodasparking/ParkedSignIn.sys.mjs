@@ -20,6 +20,11 @@ function siteCookies(uri, userContextId) {
     .filter(({ host }) => !isSensitiveHost(host));
 }
 
+function belongsTo(site, { host }) {
+  const plainHost = String(host ?? "").replace(/^\./, "");
+  return plainHost === site || plainHost.endsWith(`.${site}`);
+}
+
 function addCookie(cookie, userContextId) {
   const { result } = Services.cookies.add(
     cookie.host,
@@ -132,10 +137,12 @@ export const ParkedSignIn = {
         cookie.originAttributes
       );
     }
-    const refused = cookies.filter(cookie => !addCookie(cookie, userContextId));
+    const site = Services.eTLD.getSchemelessSite(Services.io.newURI(address));
+    const own = cookies.filter(cookie => belongsTo(site, cookie));
+    const refused = own.filter(cookie => !addCookie(cookie, userContextId));
     if (Object.keys(localStorage).length) {
       await fillLocalStorage(browser, address, localStorage);
     }
-    return !refused.length;
+    return !refused.length && own.length === cookies.length;
   },
 };

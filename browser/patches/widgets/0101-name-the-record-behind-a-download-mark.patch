@@ -1,0 +1,28 @@
+--- a/browser/components/downloads/DownloadsViewUI.sys.mjs
++++ b/browser/components/downloads/DownloadsViewUI.sys.mjs
+@@ -727,6 +727,9 @@
+     this._downloadCheckMark.textContent = labelId
+       ? lazy.l10n.formatValueSync(labelId)
+       : "";
++    this._downloadCheckMark.title = labelId
++      ? lazy.DownloadVerifier.sourceText(this.download)
++      : "";
+   }
+ 
+   showButton(type) {
+@@ -847,6 +850,15 @@
+           );
+ 
+           let sizeWithUnits = DownloadsViewUI.getSizeWithUnits(this.download);
++          let checkSource = lazy.DownloadVerifier.sourceText(this.download);
++          if (checkSource) {
++            sizeWithUnits = sizeWithUnits
++              ? formatValue("downloads-status-separator", {
++                  start: sizeWithUnits,
++                  end: checkSource,
++                })
++              : checkSource;
++          }
+           if (this.isPanel) {
+             // In the Downloads Panel, we show the file size after the state
+             // label, for example "Completed - 1.5 MB". When the pointer is over

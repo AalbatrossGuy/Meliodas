@@ -8,6 +8,13 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 const ACTOR_NAME = "SendToEditor";
 const KINDS = ["selection", "block", "file"];
+const MAX_TEXT_LENGTH = 5 * 1000 * 1000;
+const MAX_LANGUAGE_LENGTH = 40;
+const shownOffers = new WeakMap();
+
+function textOf(value, maxLength) {
+  return typeof value === "string" ? value.slice(0, maxLength) : "";
+}
 
 function itemId(kind) {
   return `context-meliodas-editor-${kind}`;
@@ -69,6 +76,7 @@ export const SendToEditor = {
     const { actor, hasBlock, isRawFile } = SendToEditorParent.latestOffer;
     const isCurrent =
       actor && actor.browsingContext === gContextMenu?.actor?.browsingContext;
+    shownOffers.set(win, isCurrent ? actor : null);
     const isOffered = {
       selection: isCurrent && gContextMenu.isContentSelected,
       block: isCurrent && hasBlock,
@@ -80,12 +88,14 @@ export const SendToEditor = {
   },
 
   async send(win, kind) {
-    const { actor } = SendToEditorParent.latestOffer;
+    const actor = shownOffers.get(win);
+    if (!actor?.manager) {
+      return;
+    }
     const { documentURI } = actor.manager;
-    const { text, language = "" } = await actor.sendQuery(
-      "SendToEditor:Read",
-      kind
-    );
+    const read = await actor.sendQuery("SendToEditor:Read", kind);
+    const text = textOf(read?.text, MAX_TEXT_LENGTH);
+    const language = textOf(read?.language, MAX_LANGUAGE_LENGTH);
     const isWebPage =
       documentURI.schemeIs("http") || documentURI.schemeIs("https");
     lazy.MeliodasEditor.openText(win, {

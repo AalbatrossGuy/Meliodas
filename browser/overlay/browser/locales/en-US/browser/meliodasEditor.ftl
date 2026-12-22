@@ -155,6 +155,7 @@ editor-close-button =
 editor-clear-output = Clear output
 editor-internet = Allow internet
 editor-output-finished = Finished.
+editor-output-dropped = Some lines were left out because the page wrote too many at once.
 editor-output-dialog = The page asked for a window, which previews don’t show. { $detail }
 editor-output-blocked = Not loaded, because the internet is off: { $detail }
 editor-output-failed = Couldn’t be loaded: { $detail }. It may be missing, or on your home network, which previews can’t reach.

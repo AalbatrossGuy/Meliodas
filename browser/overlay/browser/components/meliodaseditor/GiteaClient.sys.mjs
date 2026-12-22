@@ -4,6 +4,7 @@ import {
   bytesFrom,
   textFrom,
 } from "moz-src:///browser/components/meliodaseditor/TextFiles.sys.mjs";
+import { cleanAddress } from "moz-src:///browser/components/meliodaspaperwork/PaperlessClient.sys.mjs";
 import {
   requestJson,
   ShelfError,
@@ -61,14 +62,11 @@ export const GiteaClient = {
   },
 
   async connect(addressText, accessKey) {
-    const address = URL.parse(addressText);
-    if (address?.protocol !== "https:" && address?.hostname !== "127.0.0.1") {
+    const address = cleanAddress(addressText);
+    if (!address) {
       throw new EditorProblem("gitea-address");
     }
-    const connection = {
-      address: address.href.replace(/\/+$/, ""),
-      accessKey: accessKey.trim(),
-    };
+    const connection = { address, accessKey: accessKey.trim() };
     const { login } = await this.request("/user", { connection });
     this.connection = { ...connection, login };
     await connectionFile.write({

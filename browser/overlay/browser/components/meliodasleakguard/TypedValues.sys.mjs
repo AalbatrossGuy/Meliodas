@@ -32,7 +32,7 @@ export const TypedValues = {
   sweepTimer: null,
   onWatchChange: null,
 
-  set(page, fieldKey, { kind, value, frameSite }) {
+  set(page, fieldKey, { kind, value, frameSite, isTyped }) {
     if (!page.partitionKey) {
       return;
     }
@@ -51,6 +51,7 @@ export const TypedValues = {
       kind,
       value,
       frameSite,
+      isTyped,
       submitted: false,
       typedAt: Date.now(),
     });

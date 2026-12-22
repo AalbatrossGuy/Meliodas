@@ -44,6 +44,20 @@ function inContainer(state, userContextId) {
   return { ...state, entries, storage };
 }
 
+function isWebEntry(entry) {
+  return /^https?:/.test(entry?.url ?? "");
+}
+
+function onlyWebPages(state) {
+  const entries = Array.isArray(state?.entries) ? state.entries : [];
+  const current = entries[state.index - 1];
+  if (!isWebEntry(current)) {
+    throw new Error("parking-missing");
+  }
+  const kept = entries.filter(isWebEntry);
+  return { ...state, entries: kept, index: kept.indexOf(current) + 1 };
+}
+
 function tabRestored(tab) {
   const { promise, resolve } = Promise.withResolvers();
   const timer = lazy.setTimeout(() => resolve(false), LOAD_TIMEOUT_MS);
@@ -111,6 +125,7 @@ export async function openParkedTab(win, id) {
   if (!contents) {
     throw new Error("parking-missing");
   }
+  const webState = onlyWebPages(contents.state);
   const userContextId = containerNamed(parked.containerName);
   const signIn = await signInToUse(win, parked, userContextId);
   const tab = win.gBrowser.addTrustedTab("about:blank", {
@@ -120,8 +135,8 @@ export async function openParkedTab(win, id) {
   win.gBrowser.selectedTab = tab;
   const state =
     userContextId === contents.userContextId
-      ? contents.state
-      : inContainer(contents.state, userContextId);
+      ? webState
+      : inContainer(webState, userContextId);
   const isSignInComplete =
     !signIn || (await ParkedSignIn.apply(tab.linkedBrowser, signIn));
   const result = await rebuild(tab, { ...contents, state });

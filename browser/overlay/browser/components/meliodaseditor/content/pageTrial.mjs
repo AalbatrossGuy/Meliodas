@@ -56,6 +56,7 @@ export class PageTrial {
       throw new EditorProblem("no-page");
     }
     const { currentURI, browsingContext } = tab.linkedBrowser;
+    const page = browsingContext.currentWindowGlobal;
     if (isSensitiveHost(currentURI.host)) {
       throw new EditorProblem("sensitive-site", { site: currentURI.host });
     }
@@ -64,7 +65,10 @@ export class PageTrial {
     if (isScript && !(await this.acceptsRisk())) {
       return;
     }
-    this.page = browsingContext.currentWindowGlobal;
+    if (browsingContext.currentWindowGlobal !== page) {
+      throw new EditorProblem("page-changed");
+    }
+    this.page = page;
     this.file = file;
     element("trial").hidden = false;
     element("run-on-page").hidden = !isScript;
