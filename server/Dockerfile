@@ -12,6 +12,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --uid 10001 meliodas
 COPY --from=build /build/target/release/meliodas-sync-server /usr/local/bin/meliodas-sync-server
+COPY web /srv/web
+COPY --from=sync-client SyncCrypto.sys.mjs /srv/web/SyncCrypto.mjs
+RUN chmod -R a+rX /srv/web
 USER meliodas
 EXPOSE 8080
 ENTRYPOINT ["/usr/local/bin/meliodas-sync-server"]

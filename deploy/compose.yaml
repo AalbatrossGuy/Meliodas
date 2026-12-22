@@ -101,6 +101,8 @@ services:
   sync-server:
     build:
       context: ../server
+      additional_contexts:
+        sync-client: ../browser/overlay/browser/components/meliodassync
     init: true
     environment:
       DATABASE_URL: postgres://meliodas_sync:${SYNC_DATABASE_PASSWORD}@sync-database/meliodas_sync

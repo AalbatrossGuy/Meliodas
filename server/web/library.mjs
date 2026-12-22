@@ -1,0 +1,35 @@
+import { fetchFromSync } from "./session.mjs";
+
+export class LibraryCollection {
+  constructor(cipher) {
+    this.cipher = cipher;
+    this.cursor = 0;
+    this.records = new Map();
+    this.pendingPull = Promise.resolve();
+  }
+
+  pull() {
+    this.pendingPull = this.pendingPull
+      .catch(() => null)
+      .then(() => this.pullPages());
+    return this.pendingPull;
+  }
+
+  async pullPages() {
+    let page;
+    do {
+      const path = `collections/${this.cipher.collection}/records?since=${this.cursor}`;
+      page = await (await fetchFromSync(path)).json();
+      await Promise.all(page.records.map(record => this.store(record)));
+      this.cursor = page.cursor;
+    } while (page.more);
+  }
+
+  async store({ id, payload, deleted }) {
+    if (deleted) {
+      this.records.delete(id);
+      return;
+    }
+    this.records.set(id, await this.cipher.open(id, payload));
+  }
+}

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Meliodas Web</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Meliodas</h1>
+      <button id="lock-button" hidden>Lock</button>
+    </header>
+    <main>
+      <p id="status-line" role="status">Loading</p>
+      <button id="sign-in-button" class="primary" hidden>Sign in</button>
+      <form id="unlock-form" hidden>
+        <label for="recovery-key-input">Recovery key</label>
+        <input id="recovery-key-input" type="password" autocomplete="off" spellcheck="false" required />
+        <label class="choice">
+          <input id="remember-input" type="checkbox" />
+          Stay unlocked on this device
+        </label>
+        <button type="submit" class="primary">Unlock</button>
+      </form>
+      <section id="library" hidden>
+        <nav aria-label="Library">
+          <button data-view="tabs" aria-pressed="true">Open tabs</button>
+          <button data-view="bookmarks" aria-pressed="false">Bookmarks</button>
+          <button data-view="history" aria-pressed="false">History</button>
+        </nav>
+        <input id="filter-input" type="search" placeholder="Filter by title or address" aria-label="Filter" />
+        <div id="results"></div>
+      </section>
+    </main>
+  </body>
+</html>
