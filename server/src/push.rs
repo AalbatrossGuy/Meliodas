@@ -12,7 +12,7 @@ use tokio::time::{interval, timeout};
 use crate::AppState;
 
 const AUTHENTICATION_TIMEOUT: Duration = Duration::from_secs(10);
-const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(30);
+pub const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(30);
 const MAX_SOCKET_MESSAGE_BYTES: usize = 8192;
 
 #[derive(Clone)]
@@ -29,10 +29,20 @@ struct AuthenticationMessage {
 }
 
 #[derive(Serialize)]
-struct ChangeMessage<'notice> {
+pub struct ChangeMessage<'notice> {
     collection: &'notice str,
     cursor: i64,
     device: &'notice str,
+}
+
+impl<'notice> From<&'notice ChangeNotice> for ChangeMessage<'notice> {
+    fn from(notice: &'notice ChangeNotice) -> Self {
+        Self {
+            collection: &notice.collection,
+            cursor: notice.cursor,
+            device: &notice.origin_device,
+        }
+    }
 }
 
 pub async fn open_push_socket(
@@ -77,11 +87,7 @@ async fn serve_push_socket(state: Arc<AppState>, mut socket: WebSocket) {
                 if notice.account_subject != subject {
                     continue;
                 }
-                let change = ChangeMessage {
-                    collection: &notice.collection,
-                    cursor: notice.cursor,
-                    device: &notice.origin_device,
-                };
+                let change = ChangeMessage::from(&notice);
                 let text = serde_json::to_string(&change).unwrap_or_default();
                 if sender.send(Message::Text(text.into())).await.is_err() {
                     break;

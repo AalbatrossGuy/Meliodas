@@ -1,9 +1,11 @@
 mod auth;
 mod devices;
+mod events;
 mod keys;
 mod push;
 mod records;
 mod settings;
+mod web;
 
 use std::sync::Arc;
 
@@ -31,9 +33,10 @@ pub struct AppState {
     pub change_notices: broadcast::Sender<ChangeNotice>,
 }
 
-fn build_router(state: Arc<AppState>, updates_dir: &str) -> Router {
+fn build_router(state: Arc<AppState>, settings: &Settings) -> Router {
     Router::new()
-        .nest_service("/updates", ServeDir::new(updates_dir))
+        .nest_service("/updates", ServeDir::new(&settings.updates_dir))
+        .merge(web::router(settings))
         .route("/healthz", get(|| async { "ok" }))
         .route(
             "/v1/collections/{collection}/records",
@@ -49,6 +52,7 @@ fn build_router(state: Arc<AppState>, updates_dir: &str) -> Router {
             get(keys::fetch_key_bundle).put(keys::store_key_bundle),
         )
         .route("/v1/push", get(push::open_push_socket))
+        .route("/v1/events", get(events::stream_changes))
         .layer(DefaultBodyLimit::max(MAX_REQUEST_BODY_BYTES))
         .layer(RequestBodyLimitLayer::new(MAX_REQUEST_BODY_BYTES))
         .layer(TraceLayer::new_for_http())
@@ -73,14 +77,14 @@ async fn main() {
     let (change_notices, _) = broadcast::channel(CHANGE_NOTICE_BUFFER);
     let state = Arc::new(AppState {
         database,
-        token_verifier: TokenVerifier::new(settings.issuer_url, settings.client_id),
+        token_verifier: TokenVerifier::new(settings.issuer_url.clone(), settings.client_id.clone()),
         change_notices,
     });
     let listener = TcpListener::bind(settings.bind_address)
         .await
         .expect("cannot bind listen address");
     tracing::info!(address = %settings.bind_address, "sync server listening");
-    axum::serve(listener, build_router(state, &settings.updates_dir))
+    axum::serve(listener, build_router(state, &settings))
         .with_graceful_shutdown(async {
             let _ = tokio::signal::ctrl_c().await;
         })

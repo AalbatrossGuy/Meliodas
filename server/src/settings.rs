@@ -7,6 +7,7 @@ pub struct Settings {
     pub client_id: String,
     pub bind_address: SocketAddr,
     pub updates_dir: String,
+    pub web_dir: String,
 }
 
 fn required_variable(name: &str) -> String {
@@ -27,6 +28,7 @@ impl Settings {
             client_id: required_variable("SYNC_CLIENT_ID"),
             bind_address,
             updates_dir: env::var("SYNC_UPDATES_DIR").unwrap_or_else(|_| "/srv/updates".to_owned()),
+            web_dir: env::var("SYNC_WEB_DIR").unwrap_or_else(|_| "/srv/web".to_owned()),
         }
     }
 }
