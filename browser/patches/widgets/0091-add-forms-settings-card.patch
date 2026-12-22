@@ -1,0 +1,30 @@
+--- a/browser/components/preferences/jar.mn
++++ b/browser/components/preferences/jar.mn
+@@ -28,6 +28,7 @@
+    content/browser/preferences/config/accounts.mjs                      (config/accounts.mjs)
+    content/browser/preferences/config/handover.mjs                      (config/handover.mjs)
+    content/browser/preferences/config/leak-guard.mjs                    (config/leak-guard.mjs)
++   content/browser/preferences/config/forms.mjs                         (config/forms.mjs)
+    content/browser/preferences/config/paperwork.mjs                     (config/paperwork.mjs)
+    content/browser/preferences/config/search-tuning.mjs                 (config/search-tuning.mjs)
+    content/browser/preferences/config/site-fixes.mjs                    (config/site-fixes.mjs)
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -448,6 +448,7 @@
+       "etpStatus",
+       "builtInTools",
+       "leakGuard",
++      "meliodasForms",
+       "siteFixes",
+       "accounts",
+       "handover",
+--- a/browser/components/preferences/config/privacy.mjs
++++ b/browser/components/preferences/config/privacy.mjs
+@@ -12,6 +12,7 @@
+ import "chrome://browser/content/preferences/config/handover.mjs";
+ import "chrome://browser/content/preferences/config/editor.mjs";
+ import "chrome://browser/content/preferences/config/leak-guard.mjs";
++import "chrome://browser/content/preferences/config/forms.mjs";
+ import "chrome://browser/content/preferences/config/paperwork.mjs";
+ import "chrome://browser/content/preferences/config/site-fixes.mjs";
+ import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";

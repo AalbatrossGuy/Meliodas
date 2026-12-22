@@ -1,0 +1,23 @@
+--- a/toolkit/components/cleardata/ClearDataService.sys.mjs
++++ b/toolkit/components/cleardata/ClearDataService.sys.mjs
+@@ -2267,6 +2267,20 @@
+   },
+ 
+   {
++    flag:
++      Ci.nsIClearDataService.CLEAR_COOKIES |
++      Ci.nsIClearDataService.CLEAR_DOM_QUOTA |
++      Ci.nsIClearDataService.CLEAR_HISTORY,
++    get cleaners() {
++      return [
++        ChromeUtils.importESModule(
++          "moz-src:///browser/components/meliodasforms/DraftCleaner.sys.mjs"
++        ).DraftCleaner,
++      ];
++    },
++  },
++
++  {
+     flag: Ci.nsIClearDataService.CLEAR_PREFLIGHT_CACHE,
+     cleaners: [PreflightCacheCleaner],
+   },

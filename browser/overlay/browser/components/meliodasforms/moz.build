@@ -1,0 +1,14 @@
+MOZ_SRC_FILES += [
+    "BlockedPaste.sys.mjs",
+    "BlockedSubmit.sys.mjs",
+    "CutOffWatch.sys.mjs",
+    "DraftCleaner.sys.mjs",
+    "DraftField.sys.mjs",
+    "DraftStore.sys.mjs",
+    "DraftWatch.sys.mjs",
+    "Forms.sys.mjs",
+    "FormsChild.sys.mjs",
+    "FormsMenu.sys.mjs",
+    "FormsNotes.sys.mjs",
+    "FormsParent.sys.mjs",
+]
