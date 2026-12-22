@@ -1,0 +1,138 @@
+--- a/toolkit/components/extensions/ExtensionPolicyService.cpp
++++ b/toolkit/components/extensions/ExtensionPolicyService.cpp
+@@ -58,6 +58,7 @@
+ 
+ #define QUARANTINED_DOMAINS_PREF "extensions.quarantinedDomains.list"
+ #define QUARANTINED_DOMAINS_ENABLED "extensions.quarantinedDomains.enabled"
++#define PAUSED_SITES_PREF "meliodas.handover.pausedSites"
+ 
+ #define OBS_TOPIC_PRELOAD_SCRIPT "web-extension-preload-content-script"
+ #define OBS_TOPIC_LOAD_SCRIPT "web-extension-load-content-script"
+@@ -75,6 +76,7 @@
+ static StaticAutoPtr<CoreByHostMap> sCoreByHost MOZ_GUARDED_BY(sEPSLock);
+ static StaticRefPtr<AtomSet> sRestrictedDomains MOZ_GUARDED_BY(sEPSLock);
+ static StaticRefPtr<AtomSet> sQuarantinedDomains MOZ_GUARDED_BY(sEPSLock);
++static StaticRefPtr<AtomSet> sPausedSites MOZ_GUARDED_BY(sEPSLock);
+ 
+ /* static */
+ mozIExtensionProcessScript& ExtensionPolicyService::ProcessScript() {
+@@ -138,6 +140,7 @@
+ 
+   UpdateRestrictedDomains();
+   UpdateQuarantinedDomains();
++  UpdatePausedSites();
+ }
+ 
+ ExtensionPolicyService::~ExtensionPolicyService() {
+@@ -148,6 +151,7 @@
+     sCoreByHost = nullptr;
+     sRestrictedDomains = nullptr;
+     sQuarantinedDomains = nullptr;
++    sPausedSites = nullptr;
+   }
+ }
+ 
+@@ -289,6 +293,7 @@
+   Preferences::AddStrongObserver(this, RESTRICTED_DOMAINS_PREF);
+   Preferences::AddStrongObserver(this, QUARANTINED_DOMAINS_PREF);
+   Preferences::AddStrongObserver(this, QUARANTINED_DOMAINS_ENABLED);
++  Preferences::AddStrongObserver(this, PAUSED_SITES_PREF);
+ }
+ 
+ void ExtensionPolicyService::UnregisterObservers() {
+@@ -303,6 +308,7 @@
+   Preferences::RemoveObserver(this, RESTRICTED_DOMAINS_PREF);
+   Preferences::RemoveObserver(this, QUARANTINED_DOMAINS_PREF);
+   Preferences::RemoveObserver(this, QUARANTINED_DOMAINS_ENABLED);
++  Preferences::RemoveObserver(this, PAUSED_SITES_PREF);
+ }
+ 
+ nsresult ExtensionPolicyService::Observe(nsISupports* aSubject,
+@@ -331,6 +337,8 @@
+     } else if (!strcmp(pref, QUARANTINED_DOMAINS_PREF) ||
+                !strcmp(pref, QUARANTINED_DOMAINS_ENABLED)) {
+       UpdateQuarantinedDomains();
++    } else if (!strcmp(pref, PAUSED_SITES_PREF)) {
++      UpdatePausedSites();
+     }
+   }
+   return NS_OK;
+@@ -638,8 +646,46 @@
+ RefPtr<AtomSet> ExtensionPolicyService::QuarantinedDomains() {
+   StaticAutoReadLock lock(sEPSLock);
+   return sQuarantinedDomains;
++}
++
++/* static */
++bool ExtensionPolicyService::IsPausedSite(const nsACString& aHost) {
++  RefPtr<AtomSet> sites;
++  {
++    StaticAutoReadLock lock(sEPSLock);
++    sites = sPausedSites;
++  }
++  if (!sites) {
++    return false;
++  }
++  nsAutoCString site(aHost);
++  while (!sites->Contains(site)) {
++    const int32_t dot = site.FindChar('.');
++    if (dot == kNotFound) {
++      return false;
++    }
++    site.Cut(0, dot + 1);
++  }
++  return true;
+ }
+ 
++void ExtensionPolicyService::UpdatePausedSites() {
++  nsAutoCString eltsString;
++  (void)Preferences::GetCString(PAUSED_SITES_PREF, eltsString);
++
++  RefPtr<AtomSet> atomSet;
++  if (!eltsString.IsEmpty()) {
++    AutoTArray<nsString, 8> elts;
++    for (const nsACString& elt : eltsString.Split(',')) {
++      elts.AppendElement(NS_ConvertUTF8toUTF16(elt));
++    }
++    atomSet = new AtomSet(elts);
++  }
++
++  StaticAutoWriteLock lock(sEPSLock);
++  sPausedSites = atomSet;
++}
++
+ void ExtensionPolicyService::UpdateRestrictedDomains() {
+   nsAutoCString eltsString;
+   (void)Preferences::GetCString(RESTRICTED_DOMAINS_PREF, eltsString);
+--- a/toolkit/components/extensions/ExtensionPolicyService.h
++++ b/toolkit/components/extensions/ExtensionPolicyService.h
+@@ -63,6 +63,8 @@
+   // Thread-safe AtomSet from extensions.quarantinedDomains.list.
+   static RefPtr<extensions::AtomSet> QuarantinedDomains();
+ 
++  static bool IsPausedSite(const nsACString& aHost);
++
+   static already_AddRefed<ExtensionPolicyService> GetInstance() {
+     return do_AddRef(&GetSingleton());
+   }
+@@ -127,6 +129,7 @@
+ 
+   void UpdateRestrictedDomains();
+   void UpdateQuarantinedDomains();
++  void UpdatePausedSites();
+ 
+   // The WebExtensionPolicy object keeps the key alive.
+   nsRefPtrHashtable<nsWeakAtomHashKey, WebExtensionPolicy> mExtensions;
+--- a/toolkit/components/extensions/WebExtensionPolicy.cpp
++++ b/toolkit/components/extensions/WebExtensionPolicy.cpp
+@@ -374,6 +374,10 @@
+ }
+ 
+ bool WebExtensionPolicyCore::QuarantinedFromURI(const URLInfo& aURI) const {
++  if (Id()->Equals(u"{446900e4-71c2-419f-a6a7-df9c091e268b}"_ns) &&
++      ExtensionPolicyService::IsPausedSite(aURI.Host())) {
++    return true;
++  }
+   return !IgnoreQuarantine() && WebExtensionPolicy::IsQuarantinedURI(aURI);
+ }
+ 

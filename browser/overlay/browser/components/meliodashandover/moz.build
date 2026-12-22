@@ -1,0 +1,10 @@
+JAR_MANIFESTS += ["jar.mn"]
+
+MOZ_SRC_FILES += [
+    "FirstUse.sys.mjs",
+    "HandoverBar.sys.mjs",
+    "HandoverGuard.sys.mjs",
+    "RegistryLookup.sys.mjs",
+    "SiteTrust.sys.mjs",
+    "TrustPause.sys.mjs",
+]

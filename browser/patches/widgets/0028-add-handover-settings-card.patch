@@ -1,0 +1,30 @@
+--- a/browser/components/preferences/jar.mn
++++ b/browser/components/preferences/jar.mn
+@@ -26,6 +26,7 @@
+    content/browser/preferences/config/about-firefox.mjs                 (config/about-firefox.mjs)
+    content/browser/preferences/config/built-in-tools.mjs                (config/built-in-tools.mjs)
+    content/browser/preferences/config/accounts.mjs                      (config/accounts.mjs)
++   content/browser/preferences/config/handover.mjs                      (config/handover.mjs)
+    content/browser/preferences/config/leak-guard.mjs                    (config/leak-guard.mjs)
+    content/browser/preferences/config/paperwork.mjs                     (config/paperwork.mjs)
+    content/browser/preferences/config/search-tuning.mjs                 (config/search-tuning.mjs)
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -450,6 +450,7 @@
+       "leakGuard",
+       "siteFixes",
+       "accounts",
++      "handover",
+       "paperwork",
+       "ipprotection",
+       "cookiesAndSiteData",
+--- a/browser/components/preferences/config/privacy.mjs
++++ b/browser/components/preferences/config/privacy.mjs
+@@ -9,6 +9,7 @@
+ import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
+ import "chrome://browser/content/preferences/config/built-in-tools.mjs";
+ import "chrome://browser/content/preferences/config/accounts.mjs";
++import "chrome://browser/content/preferences/config/handover.mjs";
+ import "chrome://browser/content/preferences/config/leak-guard.mjs";
+ import "chrome://browser/content/preferences/config/paperwork.mjs";
+ import "chrome://browser/content/preferences/config/site-fixes.mjs";
