@@ -10,6 +10,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
 const MANIFEST_PREF = "meliodas.update.manifestURL";
 const DISMISSED_PREF = "meliodas.update.dismissedBuildID";
 const NOTIFICATION_ID = "meliodas-update-available";
+const SIGNING_PUBLIC_KEY = "qTYzvA6mii7Q+6DCp8y1Q2AvgHC+uYXdlNz0Qo/0uG0=";
 const FIRST_CHECK_DELAY_MS = 60 * 1000;
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const BUILD_ID_PATTERN = /^\d{14}$/;
@@ -43,6 +44,43 @@ function isNewer(manifest) {
 function trustedDownloadUrl(manifest) {
   const download = new URL(manifest.url, manifestUrl());
   return download.origin === new URL(manifestUrl()).origin ? download.href : "";
+}
+
+async function fetchFeedFile(url) {
+  const response = await fetch(url, { cache: "no-store", credentials: "omit" });
+  return response.ok ? response : null;
+}
+
+async function isSignedByMeliodas(manifestBytes, signatureText) {
+  const publicKey = await crypto.subtle.importKey(
+    "raw",
+    Uint8Array.fromBase64(SIGNING_PUBLIC_KEY),
+    "Ed25519",
+    false,
+    ["verify"]
+  );
+  return crypto.subtle.verify(
+    "Ed25519",
+    publicKey,
+    Uint8Array.fromBase64(signatureText),
+    manifestBytes
+  );
+}
+
+async function fetchSignedManifest() {
+  const manifestResponse = await fetchFeedFile(manifestUrl());
+  if (!manifestResponse) {
+    return null;
+  }
+  const manifestBytes = await manifestResponse.arrayBuffer();
+  const signatureResponse = await fetchFeedFile(`${manifestUrl()}.sig`);
+  const trusted =
+    signatureResponse &&
+    (await isSignedByMeliodas(manifestBytes, await signatureResponse.text()));
+  if (!trusted) {
+    throw new Error("update manifest signature is missing or wrong");
+  }
+  return JSON.parse(new TextDecoder().decode(manifestBytes));
 }
 
 async function showNotification(manifest, downloadUrl) {
@@ -89,14 +127,10 @@ export const UpdateChecker = {
 
   async check() {
     try {
-      const response = await fetch(manifestUrl(), {
-        cache: "no-store",
-        credentials: "omit",
-      });
-      if (!response.ok) {
+      const manifest = await fetchSignedManifest();
+      if (!manifest) {
         return;
       }
-      const manifest = await response.json();
       const downloadUrl = trustedDownloadUrl(manifest);
       if (downloadUrl && isNewer(manifest)) {
         await showNotification(manifest, downloadUrl);

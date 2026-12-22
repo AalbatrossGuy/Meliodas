@@ -2,6 +2,7 @@ import argparse
 import configparser
 import hashlib
 import json
+import shlex
 import subprocess
 import tempfile
 from pathlib import Path
@@ -12,6 +13,12 @@ from firefox_release import read_pinned_release
 RELEASE_TARGET = BuildTarget(platform="macos", profile="release")
 APP_RESOURCES = Path("Meliodas.app") / "Contents" / "Resources"
 CHUNK_SIZE = 1024 * 1024
+SIGN_STDIN_COMMAND = (
+    "set -e; unsigned=$(mktemp); trap 'rm -f \"$unsigned\"' EXIT; "
+    "cat > \"$unsigned\"; "
+    "openssl pkeyutl -sign -rawin -in \"$unsigned\" "
+    "-inkey ~/.config/meliodas/update-signing.pem | base64 -w 0"
+)
 
 
 def build_id(application_ini: Path) -> str:
@@ -42,6 +49,18 @@ def write_manifest(installer: Path, manifest_path: Path) -> None:
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
 
 
+def write_signature(manifest_path: Path, signing_host: str) -> Path:
+    signed = subprocess.run(
+        ["ssh", signing_host, f"bash -o pipefail -c {shlex.quote(SIGN_STDIN_COMMAND)}"],
+        input=manifest_path.read_bytes(),
+        stdout=subprocess.PIPE,
+        check=True,
+    )
+    signature_path = manifest_path.with_name(f"{manifest_path.name}.sig")
+    signature_path.write_bytes(signed.stdout)
+    return signature_path
+
+
 def upload(files: list[Path], destination: str) -> None:
     subprocess.run(
         ["rsync", "-a", "--chmod=F644", *map(str, files), destination],
@@ -64,11 +83,13 @@ def main() -> None:
     installer = RELEASE_TARGET.dmg_path(version)
     if not installer.exists():
         raise SystemExit(f"{installer} missing; run build.py first.")
+    signing_host = arguments.destination.partition(":")[0]
     with tempfile.TemporaryDirectory() as staging_dir:
         manifest_path = Path(staging_dir) / "macos.json"
         write_manifest(installer, manifest_path)
+        signature_path = write_signature(manifest_path, signing_host)
         upload([installer], arguments.destination)
-        upload([manifest_path], arguments.destination)
+        upload([signature_path, manifest_path], arguments.destination)
     print(f"Published {installer.name}")
 
 
