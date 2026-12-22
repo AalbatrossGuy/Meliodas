@@ -1,6 +1,26 @@
 name: meliodas
 
 services:
+  selkies-firewall:
+    build:
+      context: ../remote/firewall
+    init: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_ADMIN
+    cpus: 0.5
+    mem_limit: 64m
+    networks:
+      remote:
+        aliases:
+          - selkies-browser
+    healthcheck:
+      test: ["CMD", "test", "-f", "/run/firewall-ready"]
+      interval: 2s
+      retries: 10
+    restart: unless-stopped
+
   selkies-browser:
     build:
       context: ..
@@ -22,8 +42,11 @@ services:
       SELKIES_ENABLE_SHARING: "false"
     volumes:
       - selkies-config:/config
-    networks:
-      - remote
+    network_mode: service:selkies-firewall
+    depends_on:
+      selkies-firewall:
+        condition: service_healthy
+        restart: true
     restart: unless-stopped
 
   selkies-auth:
