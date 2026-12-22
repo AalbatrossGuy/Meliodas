@@ -1,0 +1,42 @@
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -41,6 +41,7 @@
+     "meliodaspages",
+     "meliodaspaperwork",
+     "meliodassearch",
++    "meliodasshelf",
+     "meliodassync",
+     "meliodastools",
+     "meliodasupdate",
+--- a/browser/components/BrowserComponents.manifest
++++ b/browser/components/BrowserComponents.manifest
+@@ -270,3 +270,4 @@
+ category browser-before-ui-startup moz-src:///browser/components/meliodasdownloads/DownloadVerifier.sys.mjs DownloadVerifier.init
+ category browser-before-ui-startup moz-src:///browser/components/meliodashandover/HandoverGuard.sys.mjs HandoverGuard.init
+ category browser-before-ui-startup moz-src:///browser/components/meliodaspages/SavedPages.sys.mjs SavedPages.init
++category browser-before-ui-startup moz-src:///browser/components/meliodasshelf/HomeShelf.sys.mjs HomeShelf.init
+--- a/dom/ipc/FilePickerParent.cpp
++++ b/dom/ipc/FilePickerParent.cpp
+@@ -259,14 +259,16 @@
+     return false;
+   }
+ 
+-  mFilePicker = do_CreateInstance("@mozilla.org/filepicker;1");
+-
+-  if (!mFilePicker) {
+-    return false;
++  for (const char* contractId :
++       {"@meliodas/upload-picker;1", "@mozilla.org/filepicker;1"}) {
++    mFilePicker = do_CreateInstance(contractId);
++    if (mFilePicker && NS_SUCCEEDED(mFilePicker->Init(mBrowsingContext, mTitle,
++                                                      mMode, nullptr))) {
++      return true;
++    }
+   }
+ 
+-  return NS_SUCCEEDED(
+-      mFilePicker->Init(mBrowsingContext, mTitle, mMode, nullptr));
++  return false;
+ }
+ 
+ mozilla::ipc::IPCResult FilePickerParent::RecvOpen(

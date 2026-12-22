@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html style="width: 440px; min-height: 340px">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src chrome: resource:; style-src chrome: resource: 'unsafe-inline'; object-src 'none'" />
+    <meta name="color-scheme" content="light dark" />
+    <title data-l10n-id="shelf-connect-title"></title>
+    <link rel="localization" href="browser/meliodasShelf.ftl" />
+    <link rel="stylesheet" href="chrome://global/skin/global.css" />
+    <link rel="stylesheet" href="chrome://global/skin/design-system/text-and-typography.css" />
+    <link rel="stylesheet" href="chrome://browser/content/meliodaslook/dialog.css" />
+    <script type="module" src="chrome://global/content/elements/moz-button.mjs"></script>
+    <script type="module" src="chrome://global/content/elements/moz-input-text.mjs"></script>
+    <script type="module" src="chrome://global/content/elements/moz-input-password.mjs"></script>
+    <script type="module" src="chrome://global/content/elements/moz-message-bar.mjs"></script>
+    <script type="module" src="chrome://browser/content/meliodasshelf/connectService.mjs"></script>
+  </head>
+  <body>
+    <p id="explanation"></p>
+    <moz-message-bar id="failure" type="error" hidden></moz-message-bar>
+    <form id="form">
+      <moz-input-text id="address" data-l10n-id="shelf-address"></moz-input-text>
+      <moz-input-password id="access-key" data-l10n-id="shelf-access-key"></moz-input-password>
+      <div class="actions">
+        <moz-button id="cancel" data-l10n-id="shelf-cancel"></moz-button>
+        <moz-button id="connect" type="primary" data-l10n-id="shelf-test-and-save"></moz-button>
+      </div>
+    </form>
+  </body>
+</html>

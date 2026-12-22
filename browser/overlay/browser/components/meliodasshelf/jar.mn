@@ -1,0 +1,8 @@
+browser.jar:
+    content/browser/meliodasshelf/panel.html          (content/panel.html)
+    content/browser/meliodasshelf/panel.mjs           (content/panel.mjs)
+    content/browser/meliodasshelf/panel.css           (content/panel.css)
+    content/browser/meliodasshelf/photoWorker.mjs     (content/photoWorker.mjs)
+    content/browser/meliodasshelf/shelfGrid.mjs       (content/shelfGrid.mjs)
+    content/browser/meliodasshelf/connectService.html (content/connectService.html)
+    content/browser/meliodasshelf/connectService.mjs  (content/connectService.mjs)

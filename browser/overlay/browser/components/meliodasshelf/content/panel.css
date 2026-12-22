@@ -1,0 +1,246 @@
+body {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / 156px minmax(0, 1fr);
+  gap: 0;
+  height: 100vh;
+  padding: 0;
+}
+
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 8px;
+  border-inline-end: 1px solid var(--meliodas-glass-line);
+}
+
+.source {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.source:hover,
+button.item:enabled:hover {
+  background: var(--meliodas-hover);
+}
+
+button.source[aria-current] {
+  background: var(--meliodas-glass-row);
+  color: inherit;
+  font-weight: 600;
+}
+
+.source-icon {
+  width: 16px;
+  height: 16px;
+  background: center / contain no-repeat;
+  -moz-context-properties: fill;
+  fill: currentColor;
+}
+
+.computer-icon {
+  background-image: url("chrome://browser/content/meliodaslook/icons/source-computer.svg");
+}
+
+.paperless-icon {
+  background-image: url("chrome://browser/content/meliodaslook/icons/page.svg");
+}
+
+.immich-icon {
+  background-image: url("chrome://browser/content/meliodaslook/icons/source-immich.svg");
+}
+
+.seafile-icon {
+  background-image: url("chrome://browser/content/meliodaslook/icons/source-seafile.svg");
+}
+
+:focus-visible {
+  outline-offset: -2px;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+#tools {
+  display: flex;
+  gap: 8px;
+  padding: 10px 10px 4px;
+}
+
+:root:root #search,
+:root:root #up,
+:root:root select {
+  margin: 0;
+  min-height: 34px;
+  font-weight: normal;
+  box-sizing: border-box;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--meliodas-glass-line);
+  border-radius: 9px;
+  background-color: var(--meliodas-field);
+  color: inherit;
+  font: inherit;
+}
+
+:root:root #search {
+  flex: 1;
+  min-width: 0;
+  padding-inline-start: 36px;
+  background-image: url("chrome://browser/content/meliodaslook/icons/search.svg");
+  background-position: 11px center;
+  background-repeat: no-repeat;
+  -moz-context-properties: fill;
+  fill: currentColor;
+}
+
+:root:root select {
+  padding-inline-end: 30px;
+}
+
+#search::placeholder {
+  color: var(--meliodas-glass-muted);
+}
+
+#search:dir(rtl) {
+  background-position-x: right 11px;
+}
+
+#message {
+  margin: auto;
+  padding: 24px;
+  color: var(--meliodas-glass-muted);
+  text-align: center;
+}
+
+#items {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fill, minmax(134px, 1fr));
+  gap: 4px;
+  align-content: start;
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px 10px 10px;
+  list-style: none;
+}
+
+[busy] #items {
+  opacity: 0.4;
+}
+
+[busy] #message {
+  flex: none;
+  margin: 0;
+  padding: 10px 16px;
+}
+
+.item {
+  display: grid;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 4px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+button.item[aria-pressed="true"] {
+  border-color: var(--meliodas-accent);
+  background: var(--meliodas-accent-soft);
+}
+
+button.item:disabled {
+  border-color: transparent;
+  opacity: 0.4;
+}
+
+.picture {
+  position: relative;
+  display: grid;
+  overflow: clip;
+  aspect-ratio: 4 / 3;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--meliodas-glass-row)
+    url("chrome://browser/content/meliodaslook/icons/page.svg") center / 28px no-repeat;
+  -moz-context-properties: fill;
+  fill: currentColor;
+}
+
+.folder .picture {
+  background-image: url("chrome://browser/content/meliodaslook/icons/source-seafile.svg");
+}
+
+.item[aria-pressed="true"] .picture::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  inset-inline-end: 5px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-color: var(--meliodas-accent);
+  background-image: url("chrome://browser/content/meliodaslook/icons/tick.svg");
+  background-position: center;
+  background-size: 14px;
+  background-repeat: no-repeat;
+  -moz-context-properties: fill;
+  fill: var(--meliodas-on-accent);
+}
+
+.picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--meliodas-surface);
+}
+
+.name,
+.details {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.details {
+  color: var(--meliodas-glass-muted);
+  font-size: 11.5px;
+}
+
+footer {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 10px 12px;
+  border-top: 1px solid var(--meliodas-glass-line);
+}
+
+#size-choice {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.space {
+  flex: 1;
+}

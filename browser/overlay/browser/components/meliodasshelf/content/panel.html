@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html style="min-width: min(780px, 96vw); height: 484px">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src chrome: resource:; img-src chrome: blob:; style-src chrome: resource: 'unsafe-inline'; object-src 'none'" />
+    <meta name="color-scheme" content="light dark" />
+    <title data-l10n-id="shelf-title"></title>
+    <link rel="localization" href="browser/meliodasShelf.ftl" />
+    <link rel="stylesheet" href="chrome://global/skin/global.css" />
+    <link rel="stylesheet" href="chrome://global/skin/design-system/text-and-typography.css" />
+    <link rel="stylesheet" href="chrome://browser/content/meliodaslook/dialog.css" />
+    <link rel="stylesheet" href="chrome://browser/content/meliodasshelf/panel.css" />
+    <script type="module" src="chrome://global/content/elements/moz-button.mjs"></script>
+    <script type="module" src="chrome://global/content/elements/moz-checkbox.mjs"></script>
+    <script type="module" src="chrome://browser/content/meliodasshelf/panel.mjs"></script>
+  </head>
+  <body>
+    <nav data-l10n-id="shelf-sources">
+      <button id="computer" class="source" aria-current="true">
+        <span class="source-icon computer-icon"></span>
+        <span data-l10n-id="shelf-computer"></span>
+      </button>
+    </nav>
+    <main>
+      <div id="tools" hidden>
+        <button id="up" data-l10n-id="shelf-up" hidden></button>
+        <input id="search" type="search" />
+      </div>
+      <p id="message" data-l10n-id="shelf-hint" role="status"></p>
+      <ul id="items" hidden></ul>
+    </main>
+    <footer>
+      <label id="size-choice">
+        <span data-l10n-id="shelf-smaller"></span>
+        <select id="max-size">
+          <option value="0" data-l10n-id="shelf-any-size"></option>
+        </select>
+      </label>
+      <moz-checkbox id="keep-location" data-l10n-id="shelf-keep-location"></moz-checkbox>
+      <span class="space"></span>
+      <moz-button id="cancel" data-l10n-id="shelf-cancel"></moz-button>
+      <moz-button id="attach" type="primary" disabled data-l10n-id="shelf-attach" data-l10n-args='{"count": 0}'></moz-button>
+    </footer>
+    <template id="item-template">
+      <li>
+        <button class="item">
+          <span class="picture"></span>
+          <span class="name"></span>
+          <span class="details"></span>
+        </button>
+      </li>
+    </template>
+  </body>
+</html>
