@@ -15,7 +15,8 @@ EXTRA_SERVERS = {
 }
 OUTPUT_FILE = (
     Path(__file__).resolve().parent.parent
-    / "overlay/browser/components/meliodashandover/content/registry-servers.json"
+    / "overlay/browser/components/meliodashandover/content"
+    / "registry-servers.json"
 )
 
 

@@ -97,6 +97,53 @@ benchmarks/.venv/bin/python benchmarks/run_speed_gate.py --browsers firefox fire
 
 Results are written to `benchmarks/results/`.
 
+## Tests
+
+### Checks without a browser build
+
+Set them up once, then run everything with one command:
+
+```sh
+python3 -m venv tests/checks/.venv
+tests/checks/.venv/bin/pip install -r tests/checks/requirements.txt
+npm ci --prefix tests/checks
+tests/checks/.venv/bin/python tests/checks/run_all.py
+```
+
+You also need Node 22.15 or newer and Rust. Add group names to run only some of them:
+
+| Group | What it checks |
+|---|---|
+| `secrets` | No keys, tokens, private addresses or personal folder paths in the files |
+| `files` | Code files stay within 500 lines and JSON is valid |
+| `front-end` | JavaScript (ESLint), CSS, colours only in the colour files, Fluent texts, no "Firefox" in texts people read |
+| `python` | ruff and mypy, with type hints required |
+| `unit` | The Node tests in `tests/unit` |
+| `tree` | All patches apply exactly to a fresh Firefox source, every new file is registered, every text id exists |
+| `server` | `cargo fmt`, `clippy` and `cargo test` |
+
+`tree` unpacks the source archive into a temporary folder (about 5 GB and two minutes) and leaves `browser/source` alone.
+
+### Browser tests
+
+These drive a built Meliodas. They use the Mac dev build in `browser/dist` unless `MELIODAS_APP` points to another one.
+
+```sh
+python3 -m venv tests/.venv
+tests/.venv/bin/pip install -r tests/requirements.txt
+tests/.venv/bin/python -m pytest tests/browser -n 4
+```
+
+### What GitHub runs
+
+| Workflow | When | What |
+|---|---|---|
+| Checks | Every push and pull request | All groups above. `tree` runs only when `browser/` changed and `server` only when `server/` changed |
+| Browser tests | Pushes to main that change `browser/` or `tests/browser/`, or by hand | A Linux build from Mozilla's own binaries plus our JavaScript, styles and texts, then the browser tests |
+| Dependency audit | Mondays, or by hand | `cargo audit` on the server |
+
+The GitHub browser build compiles nothing, so the parts written in C++ are missing from it. Tests that need them are skipped there and say why. Run the browser tests on a real build before a release.
+
 ## Licence
 
 MIT for this repository's own files. Files patched from Firefox keep their MPL-2.0 licence.

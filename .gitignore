@@ -20,3 +20,5 @@ __pycache__/
 browser/mozconfigs/generated/
 deploy/allowed-emails.txt
 questions.md
+node_modules/
+.venv/

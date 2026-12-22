@@ -1,0 +1,58 @@
+name: Browser tests
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "browser/**"
+      - "tests/browser/**"
+      - "tests/requirements.txt"
+      - ".github/workflows/browser.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  artifact-build:
+    name: Build on Mozilla's binaries and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out (actions/checkout v7.0.1)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Keep the downloads (actions/cache v6.1.0)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: browser/source/downloads
+          key: firefox-build-${{ hashFiles('browser/firefox-version.txt') }}
+      - name: Set up Node (actions/setup-node v7.2.0)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "24"
+      - name: Install what the browser needs to start
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends \
+            libgtk-3-0t64 libdbus-glib-1-2 libasound2t64 libx11-xcb1 libxtst6
+      - name: Fetch and patch the source
+        run: |
+          python3 browser/scripts/fetch_source.py
+          python3 browser/scripts/apply_patches.py
+      - name: Build
+        run: python3 browser/scripts/artifact_build.py --bootstrap
+      - name: Install test tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet -r tests/requirements.txt
+      - name: Test
+        run: |
+          version="$(sed -n 's/^version=//p' browser/firefox-version.txt)"
+          tree="$PWD/browser/source/firefox-$version"
+          MELIODAS_APP="$tree/obj-meliodas-ci/dist/bin/firefox" \
+            "$RUNNER_TEMP/venv/bin/python" -m pytest tests/browser -n 2 -q -rfEs

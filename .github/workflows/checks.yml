@@ -1,0 +1,122 @@
+name: Checks
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quick:
+    name: Text, style, Python and unit checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    outputs:
+      tree: ${{ steps.areas.outputs.tree }}
+      server: ${{ steps.areas.outputs.server }}
+    steps:
+      - name: Check out (actions/checkout v7.0.1)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Find which areas changed
+        id: areas
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_BASE: ${{ github.event.pull_request.base.sha }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          BASE_COMMIT="$PULL_BASE"
+          if [ -z "$BASE_COMMIT" ]; then
+            BASE_COMMIT="$(gh run list --repo "$GITHUB_REPOSITORY" \
+              --workflow checks.yml --branch "$BRANCH" --event push \
+              --status success --limit 1 --json headSha \
+              --jq '.[0].headSha // ""' || true)"
+          fi
+          BASE_COMMIT="$BASE_COMMIT" python3 tests/checks/changed_areas.py \
+            >> "$GITHUB_OUTPUT"
+      - name: Set up Python (actions/setup-python v7.1.0)
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: tests/checks/requirements.txt
+      - name: Set up Node (actions/setup-node v7.2.0)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: tests/checks/package-lock.json
+      - name: Install check tools
+        run: |
+          pip install --quiet -r tests/checks/requirements.txt
+          npm ci --prefix tests/checks --ignore-scripts --no-audit --no-fund
+      - name: Run checks
+        run: >-
+          python3 tests/checks/run_all.py
+          secrets files front-end python unit
+
+  patches:
+    name: Patches, registrations and text ids
+    needs: quick
+    if: ${{ !cancelled() && needs.quick.outputs.tree != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out (actions/checkout v7.0.1)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Keep the source archive (actions/cache v6.1.0)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: browser/source/downloads/*.source.tar.xz
+          key: firefox-source-${{ hashFiles('browser/firefox-version.txt') }}
+      - name: Set up Python (actions/setup-python v7.1.0)
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: Install check tools
+        run: pip install --quiet -r tests/checks/requirements.txt
+      - name: Apply patches and check the result
+        run: python3 tests/checks/run_all.py tree
+
+  server:
+    name: Sync server
+    needs: quick
+    if: ${{ !cancelled() && needs.quick.outputs.server != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: only-for-tests
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:only-for-tests@localhost:5432/postgres
+    steps:
+      - name: Check out (actions/checkout v7.0.1)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal \
+            --component clippy,rustfmt
+          rustup default 1.95.0
+      - name: Keep build results (Swatinem/rust-cache v2.9.3)
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          workspaces: server
+      - name: Format, lint and test
+        run: python3 tests/checks/run_all.py server
