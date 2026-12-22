@@ -80,10 +80,9 @@
       },
       "{446900e4-71c2-419f-a6a7-df9c091e268b}": {
         "installation_mode": "force_installed",
-        "install_url": "https://addons.mozilla.org/firefox/downloads/file/5423211/bitwarden_password_manager-2026.11.2.xpi",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/bitwarden-password-manager/latest.xpi",
         "private_browsing": true,
-        "default_area": "navbar",
-        "updates_disabled": true
+        "default_area": "navbar"
       }
     },
     "3rdparty": {
@@ -111,7 +110,14 @@
       }
     },
     "DisableAppUpdate": true,
-    "HttpsOnlyMode": "enabled",
-    "DisableRemoteImprovements": true
+    "DisableRemoteImprovements": true,
+    "DNSOverHTTPS": {
+      "Enabled": true,
+      "ProviderURL": "https://dns.quad9.net/dns-query",
+      "ExcludedDomains": [
+        "ts.net"
+      ],
+      "Fallback": true
+    }
   }
 }
