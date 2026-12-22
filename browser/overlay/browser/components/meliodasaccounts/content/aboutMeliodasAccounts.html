@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src chrome:; img-src chrome: page-icon:; object-src 'none'"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="viewport" content="width=device-width" />
+    <title data-l10n-id="accounts-page-title"></title>
+    <link rel="localization" href="browser/meliodasAccounts.ftl" />
+    <link rel="stylesheet" href="chrome://browser/content/meliodaslook/page.css" />
+    <link rel="stylesheet" href="chrome://browser/content/meliodasaccounts/aboutMeliodasAccounts.css" />
+    <script type="module" src="chrome://browser/content/meliodasaccounts/aboutMeliodasAccounts.mjs"></script>
+  </head>
+  <body>
+    <main class="page">
+      <header class="page-head">
+        <div>
+          <h1 data-l10n-id="accounts-heading"></h1>
+          <p class="muted">
+            <span id="account-summary"></span>
+            <span id="unused-summary"></span>
+          </p>
+          <p class="muted">
+            <span data-l10n-id="accounts-encrypted"></span>
+            <span data-l10n-id="accounts-private-windows"></span>
+          </p>
+        </div>
+      </header>
+
+      <div class="tools">
+        <label class="search-field">
+          <img src="chrome://browser/content/meliodaslook/icons/search.svg" alt="" />
+          <input id="search" type="search" data-l10n-id="accounts-search" />
+        </label>
+        <div class="segmented" role="group" data-l10n-id="accounts-filters">
+          <button id="show-all" aria-pressed="true" data-l10n-id="accounts-show-all"></button>
+          <button id="show-unused" aria-pressed="false" data-l10n-id="accounts-show-unused"></button>
+        </div>
+      </div>
+
+      <p id="recording-off" class="notice" data-l10n-id="accounts-recording-off" hidden></p>
+      <p id="empty" class="notice" hidden></p>
+      <ul id="account-list" class="rows" hidden></ul>
+
+      <section id="suggestions">
+        <div class="suggestion-offer">
+          <div class="names">
+            <h2 data-l10n-id="accounts-suggestions-heading"></h2>
+            <p class="muted" data-l10n-id="accounts-suggestions-text"></p>
+          </div>
+          <button id="find-suggestions" data-l10n-id="accounts-find-suggestions"></button>
+        </div>
+        <form id="suggestion-form" hidden>
+          <ul id="suggestion-list" class="rows"></ul>
+          <button class="primary" data-l10n-id="accounts-add-suggestions"></button>
+        </form>
+        <p id="no-suggestions" class="notice" data-l10n-id="accounts-no-suggestions" hidden></p>
+      </section>
+
+      <footer data-l10n-id="accounts-footer"></footer>
+    </main>
+
+    <template id="account-template">
+      <li>
+        <details class="account">
+          <summary class="row">
+            <img class="site-icon" alt="" />
+            <span class="names">
+              <strong class="site one-line"></strong>
+              <span class="account-name meta one-line"></span>
+            </span>
+            <span class="method muted"></span>
+            <span class="seen muted"></span>
+          </summary>
+          <div class="account-details">
+            <p class="dates meta"></p>
+            <p class="guide meta" hidden></p>
+            <div class="account-buttons">
+              <button class="sign-out" data-l10n-id="accounts-sign-out"></button>
+              <button class="change-password" data-l10n-id="accounts-change-password"></button>
+              <button class="delete-account" data-l10n-id="accounts-delete" hidden></button>
+              <button class="remove" data-l10n-id="accounts-remove"></button>
+            </div>
+          </div>
+        </details>
+      </li>
+    </template>
+  </body>
+</html>

@@ -1,0 +1,16 @@
+JAR_MANIFESTS += ["jar.mn"]
+
+MOZ_SRC_FILES += [
+    "AccountLedger.sys.mjs",
+    "Accounts.sys.mjs",
+    "BoarPasskeyChild.sys.mjs",
+    "BoarPasskeyParent.sys.mjs",
+    "DeletionGuides.sys.mjs",
+    "HistorySuggestions.sys.mjs",
+    "PasswordPage.sys.mjs",
+    "ProviderSignIns.sys.mjs",
+    "SignInAttempts.sys.mjs",
+    "SignInChild.sys.mjs",
+    "SignInParent.sys.mjs",
+    "SiteVisits.sys.mjs",
+]

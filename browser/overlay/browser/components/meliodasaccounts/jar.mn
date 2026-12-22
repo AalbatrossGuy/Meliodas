@@ -1,0 +1,7 @@
+browser.jar:
+    content/browser/meliodasaccounts/aboutMeliodasAccounts.html  (content/aboutMeliodasAccounts.html)
+    content/browser/meliodasaccounts/aboutMeliodasAccounts.mjs   (content/aboutMeliodasAccounts.mjs)
+    content/browser/meliodasaccounts/aboutMeliodasAccounts.css   (content/aboutMeliodasAccounts.css)
+    content/browser/meliodasaccounts/accountRow.mjs              (content/accountRow.mjs)
+    content/browser/meliodasaccounts/deletion-guides.json        (content/deletion-guides.json)
+    content/browser/meliodasaccounts/deletion-guides-LICENSE.txt (content/deletion-guides-LICENSE.txt)

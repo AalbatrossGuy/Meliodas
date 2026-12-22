@@ -1,0 +1,30 @@
+--- a/browser/components/preferences/jar.mn
++++ b/browser/components/preferences/jar.mn
+@@ -25,6 +25,7 @@
+    content/browser/preferences/DefaultBrowserHelper.mjs
+    content/browser/preferences/config/about-firefox.mjs                 (config/about-firefox.mjs)
+    content/browser/preferences/config/built-in-tools.mjs                (config/built-in-tools.mjs)
++   content/browser/preferences/config/accounts.mjs                      (config/accounts.mjs)
+    content/browser/preferences/config/leak-guard.mjs                    (config/leak-guard.mjs)
+    content/browser/preferences/config/site-fixes.mjs                    (config/site-fixes.mjs)
+    content/browser/preferences/config/containers.mjs                    (config/containers.mjs)
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -449,6 +449,7 @@
+       "builtInTools",
+       "leakGuard",
+       "siteFixes",
++      "accounts",
+       "ipprotection",
+       "cookiesAndSiteData",
+       "history",
+--- a/browser/components/preferences/config/privacy.mjs
++++ b/browser/components/preferences/config/privacy.mjs
+@@ -8,6 +8,7 @@
+ import { DefaultBrowserHelper } from "chrome://browser/content/preferences/DefaultBrowserHelper.mjs";
+ import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
+ import "chrome://browser/content/preferences/config/built-in-tools.mjs";
++import "chrome://browser/content/preferences/config/accounts.mjs";
+ import "chrome://browser/content/preferences/config/leak-guard.mjs";
+ import "chrome://browser/content/preferences/config/site-fixes.mjs";
+ import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
