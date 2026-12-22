@@ -11,13 +11,11 @@ export function randomBytes(length) {
 }
 
 export function toBase64Url(bytes) {
-  return ChromeUtils.base64URLEncode(bytes, { pad: false });
+  return bytes.toBase64({ alphabet: "base64url", omitPadding: true });
 }
 
 export function fromBase64Url(text) {
-  return new Uint8Array(
-    ChromeUtils.base64URLDecode(text, { padding: "reject" })
-  );
+  return Uint8Array.fromBase64(text, { alphabet: "base64url" });
 }
 
 function joinBytes(first, second) {
