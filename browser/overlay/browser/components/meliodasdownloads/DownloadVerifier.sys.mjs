@@ -46,7 +46,7 @@ function addressesOf(redirects, { source }) {
 
 function isCheckable({ source, target }) {
   return (
-    Services.prefs.getBoolPref(CHECK_PREF, false) &&
+    Services.prefs.getBoolPref(CHECK_PREF, true) &&
     /^https?:/.test(source.url) &&
     CHECKED_KINDS.test(target.path)
   );

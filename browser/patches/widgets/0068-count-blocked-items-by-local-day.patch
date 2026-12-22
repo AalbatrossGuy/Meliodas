@@ -1,0 +1,42 @@
+--- a/toolkit/components/antitracking/TrackingDBService.sys.mjs
++++ b/toolkit/components/antitracking/TrackingDBService.sys.mjs
+@@ -8,6 +8,11 @@
+ const SCHEMA_VERSION = 1;
+ 
+ const lazy = {};
++
++ChromeUtils.defineESModuleGetters(lazy, {
++  localDay:
++    "moz-src:///browser/components/meliodasdashboard/LocalDay.sys.mjs",
++});
+ 
+ ChromeUtils.defineLazyGetter(lazy, "DB_PATH", function () {
+   return PathUtils.join(PathUtils.profileDir, "protections.sqlite");
+@@ -355,7 +360,7 @@
+ 
+             // today is a date "YYY-MM-DD" which can compare with what is
+             // already saved in the database.
+-            let today = new Date().toISOString().split("T")[0];
++            let today = lazy.localDay(Date.now());
+             let row = await db.executeCached(SQL.selectByTypeAndDate, {
+               type,
+               date: today,
+@@ -438,15 +443,15 @@
+         task.isFinalized ? null : task.finalize()
+       )
+     );
+-    date = new Date(date).toISOString();
++    date = lazy.localDay(date);
+     await removeRecordsSince(db, date);
+   },
+ 
+   async getEventsByDateRange(dateFrom, dateTo) {
+     let db = await this.ensureDB();
+     await this._flushLiveLogs();
+-    dateFrom = new Date(dateFrom).toISOString();
+-    dateTo = new Date(dateTo).toISOString();
++    dateFrom = lazy.localDay(dateFrom);
++    dateTo = lazy.localDay(dateTo);
+     return db.execute(SQL.selectByDateRange, { dateFrom, dateTo });
+   },
+ 

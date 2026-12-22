@@ -102,10 +102,11 @@ export const ShelfFiles = {
     return target;
   },
 
-  discard(path) {
-    return IOUtils.remove(PathUtils.parent(path), {
-      recursive: true,
-      ignoreAbsent: true,
-    });
+  async discard(path) {
+    const folder = PathUtils.parent(path);
+    if (PathUtils.parent(folder) !== rootFolder()) {
+      throw new ShelfError("not-a-copy");
+    }
+    await IOUtils.remove(folder, { recursive: true, ignoreAbsent: true });
   },
 };

@@ -224,6 +224,9 @@ class BrowserWindow:
     def click(self, element_id: str) -> None:
         self.run("document.getElementById(arguments[0]).click()", element_id)
 
+    def mouse_press(self, selector: str) -> None:
+        self.run(MOUSE_PRESS, selector)
+
     def text_of(self, element_id: str) -> str:
         return self.run(
             "return document.getElementById(arguments[0]).textContent",
@@ -269,6 +272,16 @@ class BrowserWindow:
     def own_errors(self) -> list[str]:
         return json.loads(self.run(OWN_ERRORS))
 
+
+MOUSE_PRESS = """
+const box = document.querySelector(arguments[0]).getBoundingClientRect();
+const across = box.x + box.width / 2;
+const down = box.y + box.height / 2;
+for (const type of ["mousemove", "mousedown", "mouseup"]) {
+  const clickCount = type === "mousemove" ? 0 : 1;
+  window.synthesizeMouseEvent(type, across, down, { clickCount }, {});
+}
+"""
 
 OWN_ERRORS = """
 const isOurs = text => /meliodas/i.test(text) && !/UpdateChecker/.test(text);

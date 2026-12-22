@@ -23,6 +23,7 @@ site-connection-mixed = Parts of this page are not secure
 site-connection-certificate = Certificate problem
 site-connection-file = File on this computer
 site-connection-own = Meliodas page
+site-connection-extension = Extension page
 site-location = Location
 site-notifications = Notifications
 site-camera = Camera and microphone

@@ -1,0 +1,13 @@
+--- a/browser/components/aiwindow/ui/modules/AIWindow.sys.mjs
++++ b/browser/components/aiwindow/ui/modules/AIWindow.sys.mjs
+@@ -161,7 +161,9 @@
+       this.onAuthProviderLogout
+     );
+     lazy.SmartWindowTelemetry.init();
+-    lazy.getAllModelsData(); // loads model data into cache for about:preferences
++    if (this.isAIWindowEnabled()) {
++      lazy.getAllModelsData(); // loads model data into cache for about:preferences
++    }
+     lazy.NimbusFeatures.smartWindow.onUpdate(this.onNimbusUpdate);
+     this._initialized = true;
+     lazy.AIWindowToolbarButtons.init();

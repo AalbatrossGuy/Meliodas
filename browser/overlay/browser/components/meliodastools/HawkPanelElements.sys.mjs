@@ -68,6 +68,8 @@ function decorate(document, element, iconName, ...parts) {
 function decoratePowerSwitch(document) {
   const title = text(document, "hawk-switch-title");
   const site = text(document, "hawk-switch-site");
+  const host = createElement(document, "bdi", { dir: "ltr" });
+  site.append(host);
   const labels = createElement(document, "span", { class: "hawk-switch-text" }, [
     title,
     site,
@@ -80,7 +82,7 @@ function decoratePowerSwitch(document) {
   makeKeyboardButton(element);
   element.setAttribute("role", "switch");
   element.setAttribute("aria-labelledby", `${title.id} ${site.id}`);
-  return { element, title, site };
+  return { element, title, site: host };
 }
 
 function decorateHideTiles(document, translate) {

@@ -1,0 +1,139 @@
+--- a/browser/locales/en-US/browser/browser.ftl
++++ b/browser/locales/en-US/browser/browser.ftl
+@@ -469,7 +469,7 @@
+ identity-connection-associated = This page is loaded from another page.
+ identity-extension-page = This page is loaded from an extension.
+ identity-active-blocked = { -brand-short-name } has blocked parts of this page that are not secure.
+-identity-custom-root = Connection verified by a certificate issuer that is not recognized by Mozilla.
++identity-custom-root = Connection verified by a certificate issuer that is not recognized by { -brand-short-name }.
+ identity-passive-loaded = Parts of this page are not secure (such as images).
+ identity-active-loaded = You have disabled protection on this page.
+ identity-weak-encryption = This page uses weak encryption.
+@@ -499,7 +499,7 @@
+ identity-verifier-label2 = Verified by
+ # "qualified" here refers to the qualified website authentication certificate presented by the site.
+ identity-etsi = Qualified as specified in Regulation (EU) 2024/1183.
+-identity-description-custom-root2 = Mozilla does not recognize this certificate issuer. It may have been added from your operating system or by an administrator.
++identity-description-custom-root2 = { -brand-short-name } does not recognize this certificate issuer. It may have been added from your operating system or by an administrator.
+ identity-cert-exception-overridden = You have added a security exception for this site.
+ identity-remove-cert-exception =
+     .label = Remove Exception
+--- a/toolkit/locales/en-US/toolkit/neterror/certError.ftl
++++ b/toolkit/locales/en-US/toolkit/neterror/certError.ftl
+@@ -8,9 +8,9 @@
+ 
+ cert-error-mitm-intro = Websites prove their identity via certificates, which are issued by certificate authorities.
+ 
+-cert-error-mitm-mozilla = { -brand-short-name } is backed by the non-profit Mozilla, which administers a completely open certificate authority (CA) store. The CA store helps ensure that certificate authorities are following best practices for user security.
+-
+-cert-error-mitm-connection = { -brand-short-name } uses the Mozilla CA store to verify that a connection is secure, rather than certificates supplied by the user’s operating system. So, if an antivirus program or a network is intercepting a connection with a security certificate issued by a CA that is not in the Mozilla CA store, the connection is considered unsafe.
++cert-error-mitm-mozilla = { -brand-short-name } uses a completely open certificate authority (CA) store. The CA store helps ensure that certificate authorities are following best practices for user security.
++
++cert-error-mitm-connection = { -brand-short-name } uses its own CA store to verify that a connection is secure, rather than certificates supplied by the user’s operating system. So, if an antivirus program or a network is intercepting a connection with a security certificate issued by a CA that is not in that CA store, the connection is considered unsafe.
+ 
+ cert-error-trust-unknown-issuer-intro = Someone could be trying to impersonate the site and you should not continue.
+ 
+--- a/toolkit/locales/en-US/toolkit/about/aboutAddons.ftl
++++ b/toolkit/locales/en-US/toolkit/about/aboutAddons.ftl
+@@ -493,7 +493,7 @@
+ # recommendation. As such, we hard code "Firefox" and avoid personalising
+ # language like the words "our" or "we".
+ addon-badge-recommended4 =
+-  .title = Mozilla only recommends extensions that meet standards for security and performance
++  .title = Recommended extensions meet standards for security and performance
+ # We hard code "Mozilla" in the string below because the extensions are built
+ # by Mozilla and we don't want forks to display "by Fork".
+ addon-badge-line4 =
+@@ -575,9 +575,9 @@
+     .message = { $name } could not be verified for use in { -brand-short-name }. Proceed with caution.
+ 
+ details-notification-hard-blocked-extension =
+-    .message = This extension is blocked for violating Mozilla’s policies and has been disabled.
++    .message = This extension is blocked for violating the extension policies and has been disabled.
+ details-notification-hard-blocked-other =
+-    .message = This add-on is blocked for violating Mozilla’s policies and has been disabled.
++    .message = This add-on is blocked for violating the add-on policies and has been disabled.
+ details-notification-blocked-link2 = See Details
+ 
+ details-notification-soft-blocked-extension-disabled2 =
+@@ -599,7 +599,7 @@
+ plugins-gmp-privacy-info = Privacy Information
+ 
+ plugins-openh264-name = OpenH264 Video Codec provided by Cisco Systems, Inc.
+-plugins-openh264-description = This plugin is automatically installed by Mozilla to comply with the WebRTC specification and to enable WebRTC calls with devices that require the H.264 video codec. Visit https://www.openh264.org/ to view the codec source code and learn more about the implementation.
++plugins-openh264-description = This plugin is installed automatically to comply with the WebRTC specification and to enable WebRTC calls with devices that require the H.264 video codec. Visit https://www.openh264.org/ to view the codec source code and learn more about the implementation.
+ 
+ plugins-widevine-name = Widevine Content Decryption Module provided by Google Inc.
+ plugins-widevine-description = This plugin enables playback of encrypted media in compliance with the Encrypted Media Extensions specification. Encrypted media is typically used by sites to protect against copying of premium media content. Visit https://www.w3.org/TR/encrypted-media/ for more information on Encrypted Media Extensions.
+--- a/browser/locales/en-US/browser/unifiedExtensions.ftl
++++ b/browser/locales/en-US/browser/unifiedExtensions.ftl
+@@ -82,7 +82,7 @@
+ unified-extensions-mb-blocklist-error-single =
+     .heading = { $extensionName } disabled
+     .message =
+-        This extension violates Mozilla’s policies and has been disabled.
++        This extension violates the extension policies and has been disabled.
+ 
+ # Variables:
+ #   $extensionsCount (Number) - Number of extensions disabled through both soft and hard-blocks (always going to be greater than 1)
+@@ -103,4 +103,4 @@
+             *[other] { $extensionsCount } extensions disabled
+         }
+     .message =
+-        Some of your extensions have been disabled for violating Mozilla’s policies.
++        Some of your extensions have been disabled for violating the extension policies.
+--- a/browser/locales/en-US/browser/addonNotifications.ftl
++++ b/browser/locales/en-US/browser/addonNotifications.ftl
+@@ -136,7 +136,7 @@
+ # Variables:
+ #   $appVersion (String): the application version.
+ addon-install-error-incompatible = { $addonName } could not be installed because it is not compatible with { -brand-short-name } { $appVersion }.
+-addon-install-error-hard-blocked = { $addonName } violates Mozilla’s policies and can’t be installed on { -brand-short-name }.
++addon-install-error-hard-blocked = { $addonName } violates the add-on policies and can’t be installed on { -brand-short-name }.
+ addon-install-error-soft-blocked2 = { $addonName } is restricted and can’t be installed on { -brand-short-name }.
+ # Enterprise policies is a feature aimed at system administrators who want to deploy custom settings for Firefox.
+ addon-install-error-admin-install-only = You cannot install { $addonName } as an end user, it can only be installed by an organization using enterprise policies.
+--- a/browser/locales/en-US/browser/search.ftl
++++ b/browser/locales/en-US/browser/search.ftl
+@@ -77,7 +77,7 @@
+ ## The following placeholders are shown in the inputs when adding a new engine.
+ 
+ add-engine-name-placeholder =
+-    .placeholder = e.g., Mozilla Developer Network
++    .placeholder = e.g., Recipe search
+ add-engine-url-placeholder =
+     .placeholder = e.g., https://developer.mozilla.com/search?q=%s
+ add-engine-keyword-placeholder =
+--- a/browser/locales/en-US/browser/preferences/preferences.ftl
++++ b/browser/locales/en-US/browser/preferences/preferences.ftl
+@@ -1092,7 +1092,7 @@
+ # with their own vendor name, since the online suggest is created and maintained
+ # by Mozilla.
+ addressbar-firefox-suggest-online =
+-    .label = Retrieve suggestions from Mozilla as you type
++    .label = Retrieve suggestions as you type
+ 
+ addressbar-dismissed-suggestions-label-2 =
+     .label = Dismissed suggestions
+--- a/toolkit/locales/en-US/toolkit/global/processTypes.ftl
++++ b/toolkit/locales/en-US/toolkit/global/processTypes.ftl
+@@ -14,7 +14,7 @@
+ 
+ # process used to run privileged mozilla pages,
+ # such as accounts.firefox.com
+-process-type-privilegedmozilla = Privileged Mozilla Content
++process-type-privilegedmozilla = Privileged Content
+ 
+ process-type-extension = Extension
+ 
+--- a/toolkit/locales/en-US/toolkit/about/aboutSupport.ftl
++++ b/toolkit/locales/en-US/toolkit/about/aboutSupport.ftl
+@@ -77,7 +77,7 @@
+ app-basics-enterprise-policies = Enterprise Policies
+ app-basics-location-service-key-google = Google Location Service Key
+ app-basics-safebrowsing-key-google = Google Safebrowsing Key
+-app-basics-key-mozilla = Mozilla Location Service Key
++app-basics-key-mozilla = Location Service Key
+ app-basics-safe-mode = Safe Mode
+ app-basics-memory-size = Memory Size (RAM)
+ app-basics-disk-available = Disk Space Available

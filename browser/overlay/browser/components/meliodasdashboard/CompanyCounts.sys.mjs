@@ -1,3 +1,4 @@
+import { localDay } from "moz-src:///browser/components/meliodasdashboard/LocalDay.sys.mjs";
 import { EncryptedFile } from "moz-src:///browser/components/meliodassync/EncryptedFile.sys.mjs";
 
 const lazy = {};
@@ -10,10 +11,6 @@ const FILE_NAME = "meliodas-tracker-companies.json";
 const KEPT_DAYS = 13 * 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SAVE_DELAY_MS = 60 * 1000;
-
-function dayName(time) {
-  return new Date(time).toISOString().slice(0, 10);
-}
 
 export const CompanyCounts = {
   file: new EncryptedFile(FILE_NAME),
@@ -64,13 +61,13 @@ export const CompanyCounts = {
   },
 
   dropOldDays() {
-    const oldest = dayName(Date.now() - (KEPT_DAYS - 1) * DAY_MS);
+    const oldest = localDay(Date.now() - (KEPT_DAYS - 1) * DAY_MS);
     this.dropDays(day => day < oldest);
   },
 
   async add(company) {
     await this.load();
-    const today = dayName(Date.now());
+    const today = localDay(Date.now());
     if (!this.days[today]) {
       this.dropOldDays();
       this.days[today] = {};
@@ -87,7 +84,7 @@ export const CompanyCounts = {
 
   async clearSince(time) {
     await this.load();
-    const first = dayName(time);
+    const first = localDay(time);
     this.dropDays(day => day >= first);
     this.saving.disarm();
     await this.save();

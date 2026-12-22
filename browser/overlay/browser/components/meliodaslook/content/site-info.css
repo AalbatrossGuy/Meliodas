@@ -45,7 +45,7 @@
     }
   }
 
-  &:not([meliodas-connection="secure"], [meliodas-connection="own"], [meliodas-connection="file"]) #trustpanel-connection-icon {
+  &:not([meliodas-connection="secure"], [meliodas-connection="own"], [meliodas-connection="extension"], [meliodas-connection="file"]) #trustpanel-connection-icon {
     list-style-image: url("chrome://browser/content/meliodaslook/icons/not-secure.svg");
     color: var(--meliodas-danger);
   }
@@ -107,7 +107,7 @@
     background: var(--meliodas-glass-row);
   }
 
-  & button.meliodas-permission:focus-visible {
+  & .meliodas-permission:focus-visible {
     outline: 2px solid var(--focus-outline-color);
     outline-offset: -2px;
   }

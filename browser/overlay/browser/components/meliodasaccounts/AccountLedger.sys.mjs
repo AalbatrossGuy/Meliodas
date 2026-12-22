@@ -20,17 +20,17 @@ const FORGET_SITE_TOPIC = "meliodas-forget-site";
 const DAILY_TOPIC = "idle-daily";
 const { TYPE_DOCUMENT } = Ci.nsIContentPolicy;
 
-const ACTORS = {
-  SignIn: {
-    parent: { esModuleURI: `${ROOT}SignInParent.sys.mjs` },
-    child: {
-      esModuleURI: `${ROOT}SignInChild.sys.mjs`,
-      events: { input: { capture: true }, ...FORM_ACTION_EVENTS },
-    },
-    matches: ["http://*/*", "https://*/*"],
-    allFrames: true,
-    safeForUntrustedWebProcess: true,
+const SIGN_IN_ACTOR = {
+  parent: { esModuleURI: `${ROOT}SignInParent.sys.mjs` },
+  child: {
+    esModuleURI: `${ROOT}SignInChild.sys.mjs`,
+    events: { input: { capture: true }, ...FORM_ACTION_EVENTS },
   },
+  matches: ["http://*/*", "https://*/*"],
+  allFrames: true,
+  safeForUntrustedWebProcess: true,
+};
+const RECORDING_ACTORS = {
   BoarPasskey: {
     parent: { esModuleURI: `${ROOT}BoarPasskeyParent.sys.mjs` },
     child: {
@@ -61,6 +61,14 @@ function sitesBefore({ triggeringPrincipal, redirectChain }) {
 
 export const AccountLedger = {
   isWatching: false,
+  areFormsWatched: false,
+
+  watchForms() {
+    if (!this.areFormsWatched) {
+      this.areFormsWatched = true;
+      ChromeUtils.registerWindowActor("SignIn", SIGN_IN_ACTOR);
+    }
+  },
 
   init() {
     const defaults = Services.prefs.getDefaultBranch("");
@@ -69,6 +77,7 @@ export const AccountLedger = {
     Services.prefs.addObserver(ENABLED_PREF, this);
     Services.obs.addObserver(this, FORGET_SITE_TOPIC);
     Services.obs.addObserver(this, DAILY_TOPIC);
+    this.watchForms();
     this.updateWatching();
   },
 
@@ -82,7 +91,7 @@ export const AccountLedger = {
       return;
     }
     this.isWatching = isEnabled;
-    for (const [name, options] of Object.entries(ACTORS)) {
+    for (const [name, options] of Object.entries(RECORDING_ACTORS)) {
       if (isEnabled) {
         ChromeUtils.registerWindowActor(name, options);
       } else {

@@ -1,0 +1,11 @@
+--- a/browser/components/sidebar/SidebarManager.sys.mjs
++++ b/browser/components/sidebar/SidebarManager.sys.mjs
+@@ -220,7 +220,7 @@
+       if (w.SidebarController.isOpen) {
+         w.SidebarController.hide();
+       }
+-      w.SidebarController._state.loadCurrentState({
++      w.SidebarController._state?.loadCurrentState({
+         ...lazy.SidebarState.defaultProperties,
+       });
+     }

@@ -1,0 +1,14 @@
+--- a/browser/base/content/browser-toolbarKeyNav.js
++++ b/browser/base/content/browser-toolbarKeyNav.js
+@@ -239,7 +239,10 @@
+         while (earlierVisibleStopIndex >= 0) {
+           let stopToolbar =
+             allStops[earlierVisibleStopIndex].closest("toolbar");
+-          if (!stopToolbar.collapsed) {
++          if (
++            !stopToolbar.collapsed &&
++            stopToolbar.checkVisibility({ checkVisibilityCSS: true })
++          ) {
+             break;
+           }
+           earlierVisibleStopIndex--;

@@ -2,6 +2,8 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
+  EarlyRequests:
+    "moz-src:///browser/components/meliodasstart/EarlyRequests.sys.mjs",
 });
 
 const WINDOW_READY_TOPIC = "browser-delayed-startup-finished";
@@ -52,6 +54,7 @@ export const LateStart = {
         console.error(`Meliodas start: ${part.name} failed`, error);
       }
     }
+    lazy.EarlyRequests.handOver();
     this.isFinished = true;
   },
 };

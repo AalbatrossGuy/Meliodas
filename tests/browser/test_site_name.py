@@ -15,6 +15,11 @@ gBrowser.selectedBrowser.fixupAndLoadURIString(arguments[0], {
     Services.scriptSecurityManager.createNullPrincipal({}),
 });
 """
+SHOWN_TITLE = """
+const { safeTitle } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/meliodaslook/SiteName.sys.mjs");
+return safeTitle(arguments[0]);
+"""
 NAME_IS = """
 return document.getElementById("meliodas-site-name-text").textContent
   === arguments[0];
@@ -112,3 +117,18 @@ def test_title_that_poses_as_an_address_is_left_out(
     browser.wait_until("return gBrowser.selectedTab.label === 'bank.example'")
     assert browser.text_of("meliodas-site-title") == ""
     browser.set_preferences(meliodas__tabs__layout="row")
+
+
+@pytest.mark.parametrize("title", [
+    "bank.\u200bexample", "bank\u2024example", "bank\u3002example",
+    "bank\uff0eexample", "bank.\u2060example", "bank.\u00adexample",
+])
+def test_disguised_address_in_a_title_is_left_out(
+    browser: BrowserWindow, title: str
+) -> None:
+    assert browser.run(SHOWN_TITLE, title) == ""
+
+
+def test_title_keeps_its_words_but_not_a_lock(browser: BrowserWindow) -> None:
+    assert browser.run(SHOWN_TITLE, "\U0001f512 Kettles") == "Kettles"
+    assert browser.run(SHOWN_TITLE, "St. Moritz \u00a9") == "St. Moritz \u00a9"

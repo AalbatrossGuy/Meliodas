@@ -1,3 +1,7 @@
+const { localDay } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/meliodasdashboard/LocalDay.sys.mjs"
+);
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SHOWN_WEEKS = 13;
 const { nsITrackingDBService } = Ci;
@@ -15,7 +19,11 @@ export const BLOCKED_TYPES = [
   { id: "other", sources: [] },
 ];
 
-export function dayKey(time) {
+export function todayKey() {
+  return localDay(Date.now());
+}
+
+function dayKey(time) {
   return new Date(time).toISOString().slice(0, 10);
 }
 
@@ -57,7 +65,7 @@ export async function readBlockedHistory() {
   );
   const counted = countedDays(await service.getEventsByDateRange(0, Date.now()));
   const keys = [...counted.keys()].sort();
-  const today = new Date(dayKey(Date.now()));
+  const today = new Date(todayKey());
   const firstDay = new Date(firstShownTime(today));
   const startTime = Math.max(firstDay, new Date(keys[0] ?? today));
   const days = [];

@@ -21,6 +21,7 @@ const FORGET_SITE_TOPIC = "meliodas-forget-site";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CHECK_INTERVAL_MS = 30 * DAY_MS;
 const LONGEST_WAIT_MS = 2000;
+const LONGEST_START_WAIT_MS = 1000;
 const { TYPE_DOCUMENT } = Ci.nsIContentPolicy;
 const { LOCATION_CHANGE_ERROR_PAGE } = Ci.nsIWebProgressListener;
 
@@ -28,9 +29,9 @@ function siteOf(uri) {
   return /^https?$/.test(uri.scheme) ? Services.eTLD.getSchemelessSite(uri) : "";
 }
 
-function timeLimit() {
+function timeLimit(limitMs = LONGEST_WAIT_MS) {
   const { promise, resolve } = Promise.withResolvers();
-  lazy.setTimeout(resolve, LONGEST_WAIT_MS);
+  lazy.setTimeout(resolve, limitMs);
   return promise;
 }
 
@@ -124,9 +125,22 @@ export const HandoverGuard = {
       return;
     }
     const site = siteOf(channel.URI);
-    if (this.isDue(site)) {
+    if (site && this.isEnabled && !SiteTrust.isReady) {
+      channel.suspend();
+      this.releaseWhenLoaded(channel, site).catch(console.error);
+    } else if (this.isDue(site)) {
       channel.suspend();
       this.releaseWhenChecked(channel, site).catch(console.error);
+    }
+  },
+
+  async releaseWhenLoaded(channel, site) {
+    const loading = this.ready().catch(() => null);
+    await Promise.race([loading, timeLimit(LONGEST_START_WAIT_MS)]);
+    if (this.isDue(site)) {
+      await this.releaseWhenChecked(channel, site);
+    } else {
+      channel.resume();
     }
   },
 

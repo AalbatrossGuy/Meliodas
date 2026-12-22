@@ -18,6 +18,7 @@ const STATE_LABELS = {
   "needs-key": "Waiting for the encryption key",
 };
 
+const FIRST_SYNC_LABEL = "Not synced yet";
 const ATTENTION_LABEL = "Needs attention";
 const UNREADABLE_SIGN_IN =
   "Meliodas could not read its saved sync sign-in. Unlock your saved passwords, then reload this page.";
@@ -35,7 +36,10 @@ function listItem(text, className = "") {
   return item;
 }
 
-function statusLabel({ state, unreadable }) {
+function statusLabel({ state, unreadable, lastSyncAt }) {
+  if (state === "idle" && !lastSyncAt) {
+    return FIRST_SYNC_LABEL;
+  }
   const needsAttention = state === "idle" && unreadable > 0;
   return needsAttention ? ATTENTION_LABEL : (STATE_LABELS[state] ?? state);
 }
@@ -45,7 +49,7 @@ function renderStatus() {
   element("status-line").textContent = statusLabel(SyncScheduler.status);
   element("last-sync-line").textContent = lastSyncAt
     ? `Last sync ${new Date(lastSyncAt).toLocaleString()}`
-    : "Not synced yet";
+    : FIRST_SYNC_LABEL;
   element("error-list").replaceChildren(...errors.map(text => listItem(text)));
 }
 

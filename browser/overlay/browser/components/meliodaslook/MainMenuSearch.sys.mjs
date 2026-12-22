@@ -26,6 +26,7 @@ export class MainMenuSearch {
     this.element.append(icon, this.#input);
     this.#input.addEventListener("input", () => this.#filter());
     this.#input.addEventListener("keydown", event => this.#onKey(event));
+    view.addEventListener("keydown", event => this.#onEscape(event), true);
     window.addEventListener("keypress", event => this.#takeTyping(event), true);
   }
 
@@ -65,15 +66,21 @@ export class MainMenuSearch {
     if (event.key === "ArrowDown") {
       event.preventDefault();
       this.#focusRow(this.#firstMatch());
-    } else if (event.key === "Escape" && this.#input.value) {
-      event.preventDefault();
-      event.stopPropagation();
-      this.clear();
     } else if (event.key === "Enter" && this.#input.value) {
       event.preventDefault();
       this.#firstMatch()?.doCommand();
       this.#closeAfter(this.#firstMatch());
     }
+  }
+
+  #onEscape(event) {
+    if (event.key !== "Escape" || !this.#input.value) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    this.clear();
+    this.#input.focus();
   }
 
   #focusRow(row) {

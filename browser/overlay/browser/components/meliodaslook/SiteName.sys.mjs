@@ -6,7 +6,10 @@ ChromeUtils.defineESModuleGetters(lazy, {
   ReaderMode: "moz-src:///toolkit/components/reader/ReaderMode.sys.mjs",
 });
 
-const LOOKS_LIKE_AN_ADDRESS = /[^\s.]\.\p{L}{2,}/u;
+const HIDDEN_CHARACTERS_OR_PICTURES =
+  /[\p{Cc}\p{Cf}\p{Co}\p{Default_Ignorable_Code_Point}]|(?![©®™])\p{Extended_Pictographic}/gu;
+const LOOKS_LIKE_AN_ADDRESS =
+  /[^\s.][.\u00b7\u2027\u2219\u22c5\u3002\u30fb]\p{L}{2,}/u;
 
 const NEW_TAB_PAGES = new Set([
   "about:newtab",
@@ -72,7 +75,11 @@ export function siteName(browser) {
 }
 
 export function safeTitle(title) {
-  return LOOKS_LIKE_AN_ADDRESS.test(title) ? "" : title;
+  const plain = title
+    .normalize("NFKC")
+    .replace(HIDDEN_CHARACTERS_OR_PICTURES, "")
+    .trim();
+  return LOOKS_LIKE_AN_ADDRESS.test(plain) ? "" : plain;
 }
 
 export function isConnectionSecure(browser) {

@@ -131,7 +131,8 @@ class MainMenu {
   #showPage(page) {
     this.#view.setAttribute("meliodas-page", page);
     const target = page === "more" ? this.#back : this.#more;
-    target.focus({ focusVisible: false });
+    target.setAttribute("tabindex", "-1");
+    target.focus();
   }
 
   #reset(event) {

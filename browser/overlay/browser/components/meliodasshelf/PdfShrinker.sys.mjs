@@ -30,6 +30,11 @@ const FIXED_CHOICES = {
   optimizeLevel: "5",
 };
 
+async function startsLikePdf(path) {
+  const start = await IOUtils.read(path, { maxBytes: PDF_START.length });
+  return new TextDecoder().decode(start) === PDF_START;
+}
+
 export class PdfShrinker {
   constructor({ address, accessKey }) {
     this.root = `${address}/api/v1`;
@@ -75,7 +80,8 @@ export class PdfShrinker {
     const [before, after] = await Promise.all(
       [path, smaller].map(async file => (await IOUtils.stat(file)).size)
     );
-    const [kept, dropped] = after < before ? [smaller, path] : [path, smaller];
+    const isUsable = after < before && (await startsLikePdf(smaller));
+    const [kept, dropped] = isUsable ? [smaller, path] : [path, smaller];
     await ShelfFiles.discard(dropped);
     return kept;
   }

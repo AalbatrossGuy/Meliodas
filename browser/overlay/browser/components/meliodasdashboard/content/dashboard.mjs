@@ -1,7 +1,7 @@
 import {
-  dayKey,
   levelStarts,
   readBlockedHistory,
+  todayKey,
 } from "chrome://browser/content/meliodasdashboard/blockedHistory.mjs";
 import { Calendar } from "chrome://browser/content/meliodasdashboard/calendar.mjs";
 import { dayAndMonth } from "chrome://browser/content/meliodasdashboard/dateText.mjs";
@@ -18,7 +18,7 @@ const { CompanyCounts } = ChromeUtils.importESModule(
 );
 
 const byId = id => document.getElementById(id);
-const openedOn = dayKey(Date.now());
+const openedOn = todayKey();
 
 function rangeItem(level, range, args) {
   const item = document.createElement("li");
@@ -77,7 +77,7 @@ function refresh() {
   if (document.hidden) {
     return;
   }
-  if (dayKey(Date.now()) !== openedOn) {
+  if (todayKey() !== openedOn) {
     location.reload();
     return;
   }

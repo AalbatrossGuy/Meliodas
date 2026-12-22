@@ -1,0 +1,158 @@
+from collections.abc import Iterator
+
+import pytest
+from browser_window import BrowserWindow
+from local_sites import LocalSite
+
+PAGE = """<!doctype html><title>Two stops</title>
+<input id="first"><a id="last" href="#end">Last link</a>"""
+FOCUSED = """
+const focused = Services.focus.focusedElement;
+return focused ? focused.id || focused.localName : "";
+"""
+IS_FOCUS_IN_TOOLBARS = """
+return gNavToolbox.contains(Services.focus.focusedElement);
+"""
+OPEN_IN_NEW_TAB = """
+const triggeringPrincipal = Services.scriptSecurityManager.getSystemPrincipal();
+const previous = gBrowser.selectedTab;
+gBrowser.selectedTab = gBrowser.addTab(arguments[0], { triggeringPrincipal });
+gBrowser.removeTab(previous, { animate: false });
+"""
+IS_LOADED = """
+return gBrowser.currentURI.spec === arguments[0]
+  && !gBrowser.selectedTab.hasAttribute("busy");
+"""
+MENU_STATE = "return document.getElementById('appMenu-popup').state"
+MENU_FILTER = """
+return document.getElementById("meliodas-menu-search-input").value;
+"""
+IS_LIST_OPEN = """
+return document.getElementById("meliodas-tab-list").matches(":popover-open");
+"""
+SITE_INFO_STATE = "return document.getElementById('trustpanel-popup')?.state"
+ALLOW_LOCATION = """
+const { contentPrincipal } = gBrowser.selectedBrowser;
+Services.perms.addFromPrincipal(
+  contentPrincipal, "geo", Services.perms.ALLOW_ACTION);
+"""
+LOCATION_CHOICE = """
+return Services.perms.testPermissionFromPrincipal(
+  gBrowser.selectedBrowser.contentPrincipal, "geo");
+"""
+FOCUSED_ROW_NAME = """
+const row = document.activeElement;
+if (!row.classList.contains("meliodas-permission")) {
+  return "";
+}
+return row.getAttribute("aria-labelledby").split(" ")
+  .map(id => document.getElementById(id).textContent).join(" ");
+"""
+
+
+@pytest.fixture(autouse=True)
+def fresh_page(browser: BrowserWindow, site: LocalSite) -> Iterator[str]:
+    site.pages["/"] = PAGE
+    address = f"http://stops.test:{site.port}/"
+    browser.set_preference_map({"network.dns.localDomains": "stops.test"})
+    browser.close_other_tabs()
+    browser.run(OPEN_IN_NEW_TAB, address)
+    browser.wait_until(IS_LOADED, address, seconds=20)
+    browser.follow_selected_tab()
+    browser.wait_for_page_focus()
+    yield address
+    browser.run("PanelUI.hide()")
+    browser.run("document.getElementById('trustpanel-popup')?.hidePopup()")
+    browser.run("document.getElementById('meliodas-tab-list').hidePopover()")
+    browser.set_preference_map({"meliodas.tabs.layout": "row"})
+
+
+def focused_after_tabbing(browser: BrowserWindow, presses: int) -> list[str]:
+    stops = []
+    for _press in range(presses):
+        browser.press("Tab")
+        stops.append(browser.run(FOCUSED))
+    return stops
+
+
+def open_menu(browser: BrowserWindow) -> None:
+    browser.run("PanelUI.show()")
+    browser.wait_until(f"{MENU_STATE} === 'open'")
+
+
+def test_tab_leaves_the_page_in_list_layout(browser: BrowserWindow) -> None:
+    browser.set_preferences(meliodas__tabs__layout="list")
+    browser.run_in_page("document.getElementById('last').focus()")
+    browser.press("Tab")
+    browser.wait_until(IS_FOCUS_IN_TOOLBARS)
+
+
+def test_tab_skips_the_hidden_page_buttons(browser: BrowserWindow) -> None:
+    stops = focused_after_tabbing(browser, 8)
+    assert "PanelUI-menu-button" in stops
+    assert "star-button-box" not in stops
+
+
+def test_escape_works_from_a_filtered_menu_row(browser: BrowserWindow) -> None:
+    open_menu(browser)
+    for letter in "new":
+        browser.press(letter)
+    browser.wait_until(f"{MENU_FILTER.strip().rstrip(';')} === 'new'")
+    browser.press("ArrowDown")
+    browser.wait_until(lambda: browser.run(FOCUSED).startswith("appMenu-new"))
+
+    browser.press("Escape")
+    assert browser.run(MENU_FILTER) == ""
+    assert browser.run(FOCUSED) == "meliodas-menu-search-input"
+    browser.press("Escape")
+    browser.wait_until(f"{MENU_STATE} === 'closed'")
+
+
+def test_more_page_of_the_menu_takes_focus(browser: BrowserWindow) -> None:
+    open_menu(browser)
+    browser.click("appMenu-meliodas-more")
+    assert browser.run(FOCUSED) == "appMenu-meliodas-back"
+    browser.click("appMenu-meliodas-back")
+    assert browser.run(FOCUSED) == "appMenu-meliodas-more"
+
+
+def test_closing_the_tab_list_returns_focus(browser: BrowserWindow) -> None:
+    browser.set_preferences(meliodas__tabs__layout="list")
+    browser.click("meliodas-tabs")
+    browser.wait_until(IS_LIST_OPEN)
+    browser.press("Escape")
+    browser.wait_until(lambda: browser.run(FOCUSED) == "meliodas-tabs")
+
+    browser.click("meliodas-tabs")
+    browser.wait_until(IS_LIST_OPEN)
+    browser.press("Enter")
+    browser.wait_until(lambda: browser.run(FOCUSED) == "browser")
+
+
+def test_second_press_on_the_tabs_button_closes_the_list(
+    browser: BrowserWindow,
+) -> None:
+    browser.set_preferences(meliodas__tabs__layout="list")
+    browser.wait_until(lambda: browser.is_shown("#meliodas-tabs"))
+    browser.mouse_press("#meliodas-tabs")
+    browser.wait_until(IS_LIST_OPEN)
+    browser.mouse_press("#meliodas-tabs")
+    browser.wait_until(f"{IS_LIST_OPEN.strip().rstrip(';')} === false")
+    browser.mouse_press("#meliodas-tabs")
+    browser.wait_until(IS_LIST_OPEN)
+
+
+def test_forgetting_a_site_choice_keeps_focus_on_its_row(
+    browser: BrowserWindow,
+) -> None:
+    browser.run(ALLOW_LOCATION)
+    browser.mouse_press("#trust-icon-container")
+    browser.wait_until(f"{SITE_INFO_STATE} === 'open'")
+    browser.run("document.querySelector('button.meliodas-permission').focus()")
+    browser.wait_until(
+        lambda: browser.run(FOCUSED_ROW_NAME) == "Location Allowed"
+    )
+
+    browser.press("Enter")
+    browser.wait_until(f"{LOCATION_CHOICE.strip().rstrip(';')} === 0")
+    browser.wait_until(lambda: browser.run(FOCUSED_ROW_NAME) == "Location Ask")

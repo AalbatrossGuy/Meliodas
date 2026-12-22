@@ -1,6 +1,8 @@
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+  AccountLedger:
+    "moz-src:///browser/components/meliodasaccounts/AccountLedger.sys.mjs",
   SyncScheduler:
     "moz-src:///browser/components/meliodassync/SyncScheduler.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
@@ -77,6 +79,7 @@ export class ToolAttention {
       return;
     }
     try {
+      lazy.AccountLedger.watchForms();
       const isShown = await page.getActor("SignIn").sendQuery("SignIn:IsFormShown");
       if (selectedBrowser === this.#window.gBrowser.selectedBrowser) {
         this.#showPasswords(isShown);

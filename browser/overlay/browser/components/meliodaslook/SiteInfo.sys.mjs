@@ -14,6 +14,17 @@ ChromeUtils.defineESModuleGetters(lazy, {
 const HTML = "http://www.w3.org/1999/xhtml";
 const POPUP_ID = "trustpanel-popup";
 const INSECURE_ADDRESS_STATES = new Set(["cert-error-page", "net-error-page"]);
+const SIZES_STAY_FRESH_MS = 60 * 1000;
+
+let sizesReadAt = 0;
+
+async function readSizes() {
+  if (Date.now() - sizesReadAt < SIZES_STAY_FRESH_MS) {
+    return;
+  }
+  sizesReadAt = Date.now();
+  await lazy.SiteDataManager.updateSites();
+}
 
 function connectionKind(window) {
   const browser = window.gBrowser.selectedBrowser;
@@ -28,8 +39,11 @@ function connectionKind(window) {
   if (shown === "file") {
     return "file";
   }
-  if (shown === "chrome" || shown === "extension") {
+  if (shown === "chrome") {
     return "own";
+  }
+  if (shown === "extension") {
+    return "extension";
   }
   return shown?.startsWith("secure") ? "secure" : "insecure";
 }
@@ -98,35 +112,54 @@ class SiteInfo {
       return;
     }
     permissions.replaceChildren(
-      ...permissionRows(browser).map(row => this.#permissionRow(browser, row))
+      ...permissionRows(browser).map((row, position) =>
+        this.#permissionRow(browser, row, position)
+      )
     );
   }
 
-  #permissionRow(browser, { l10nId, label, icon, decided, state }) {
+  #forget(browser, decided, position) {
+    const { permissions } = this.#parts;
+    const hadFocus = permissions.contains(this.#window.document.activeElement);
+    forgetChoices(browser, decided);
+    this.#showPermissions(browser);
+    const row = permissions.children[position];
+    if (hadFocus && row) {
+      row.tabIndex = -1;
+      row.focus();
+    }
+  }
+
+  #permissionRow(browser, row, position) {
+    const { l10nId, label, icon, decided, state } = row;
     const { document } = this.#window;
-    const row = this.#element(
+    const element = this.#element(
       decided.length ? "button" : "div",
       `meliodas-permission meliodas-permission-${icon}`
     );
     const name = this.#element("span", "meliodas-permission-name");
+    name.id = `meliodas-permission-name-${position}`;
     if (l10nId) {
       document.l10n.setAttributes(name, l10nId);
     } else {
       name.textContent = label;
     }
     const value = this.#element("span", "meliodas-permission-state");
+    value.id = `meliodas-permission-state-${position}`;
     document.l10n.setAttributes(value, state);
-    row.append(this.#element("span", "meliodas-permission-icon"), name, value);
+    const picture = this.#element("span", "meliodas-permission-icon");
+    element.append(picture, name, value);
+    element.setAttribute("aria-labelledby", `${name.id} ${value.id}`);
     if (!decided.length) {
-      return row;
+      element.setAttribute("role", "group");
+      return element;
     }
-    row.type = "button";
-    document.l10n.setAttributes(row, "site-forget");
-    row.addEventListener("click", () => {
-      forgetChoices(browser, decided);
-      this.#showPermissions(browser);
-    });
-    return row;
+    element.type = "button";
+    document.l10n.setAttributes(element, "site-forget");
+    element.addEventListener("click", () =>
+      this.#forget(browser, decided, position)
+    );
+    return element;
   }
 
   async #showDataSize(uri) {
@@ -136,7 +169,7 @@ class SiteInfo {
       return;
     }
     const { SiteDataManager, DownloadUtils } = lazy;
-    await SiteDataManager.updateSites();
+    await readSizes();
     const host = SiteDataManager.getBaseDomainFromHost(uri.host);
     const site = await SiteDataManager.getSite(host);
     if (this.#window.gBrowser.selectedBrowser.currentURI !== uri) {

@@ -3,5 +3,6 @@ JAR_MANIFESTS += ["jar.mn"]
 MOZ_SRC_FILES += [
     "BlockedRequestCounter.sys.mjs",
     "CompanyCounts.sys.mjs",
+    "LocalDay.sys.mjs",
     "TrackerCompanies.sys.mjs",
 ]

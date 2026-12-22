@@ -16,12 +16,18 @@ export class TabList {
   #rows;
   #opener;
   #isCycling = false;
+  #wasOpenAtPress = false;
+  #hadFocus = false;
+  #wasTabChosen = false;
 
   constructor(window) {
     this.#window = window;
     this.#panel = this.#build();
     window.document.getElementById("browser").after(this.#panel);
     this.#panel.addEventListener("keydown", event => this.#onKey(event));
+    this.#panel.addEventListener("beforetoggle", event =>
+      this.#onBeforeToggle(event)
+    );
     this.#panel.addEventListener("toggle", event => this.#onToggle(event));
     this.#search.addEventListener("input", () => this.#refresh());
   }
@@ -30,8 +36,22 @@ export class TabList {
     return this.#panel.matches(":popover-open");
   }
 
+  notePress() {
+    const forget = () => {
+      this.#wasOpenAtPress = false;
+    };
+    this.#wasOpenAtPress = this.isOpen;
+    this.#window.addEventListener(
+      "mouseup",
+      () => this.#window.setTimeout(forget),
+      { once: true }
+    );
+  }
+
   toggle(opener) {
-    if (this.isOpen) {
+    const wasOpen = this.#wasOpenAtPress || this.isOpen;
+    this.#wasOpenAtPress = false;
+    if (wasOpen) {
       this.close();
       return;
     }
@@ -48,6 +68,11 @@ export class TabList {
 
   close() {
     this.#panel.hidePopover();
+  }
+
+  #closeOnChosenTab() {
+    this.#wasTabChosen = true;
+    this.close();
   }
 
   cycle(step) {
@@ -76,6 +101,24 @@ export class TabList {
     this.#rows.show(this.#search.value.trim());
   }
 
+  #onBeforeToggle({ newState }) {
+    if (newState === "closed") {
+      const focused = this.#window.document.activeElement;
+      this.#hadFocus = this.#panel.contains(focused);
+    }
+  }
+
+  #focusAfterClosing() {
+    const wasTabChosen = this.#wasTabChosen;
+    this.#wasTabChosen = false;
+    if (!this.#hadFocus) {
+      return;
+    }
+    this.#hadFocus = false;
+    const target = wasTabChosen ? null : this.#opener;
+    (target ?? this.#window.gBrowser.selectedBrowser).focus();
+  }
+
   #onToggle({ newState }) {
     const isOpen = newState === "open";
     const { tabContainer } = this.#window.gBrowser;
@@ -92,9 +135,7 @@ export class TabList {
     }
     this.#isCycling = false;
     this.#rows.clear();
-    if (this.#panel.contains(this.#window.document.activeElement)) {
-      this.#opener?.focus();
-    }
+    this.#focusAfterClosing();
   }
 
   #onKey(event) {
@@ -108,7 +149,7 @@ export class TabList {
     const isSideways = event.key === "ArrowRight" || event.key === "ArrowLeft";
     if (event.key === "Enter" && isTyping) {
       this.#rows.activate();
-      this.close();
+      this.#closeOnChosenTab();
     } else if (event.key in steps && !(isTyping && isSideways)) {
       this.#rows.move(steps[event.key], { wrap: false, focus: true });
     } else {
@@ -135,7 +176,9 @@ export class TabList {
     this.#search.type = "search";
     l10n.setAttributes(this.#search, "look-tab-list-search");
     const grid = this.#element("div", "meliodas-tab-list-grid");
-    this.#rows = new TabListRows(this.#window, grid, () => this.close());
+    this.#rows = new TabListRows(this.#window, grid, () =>
+      this.#closeOnChosenTab()
+    );
     const footer = this.#element("div", "meliodas-tab-list-footer");
     for (const hint of ["look-hint-next-tab", "look-hint-new-tab"]) {
       const label = this.#window.document.createElementNS(HTML, "span");

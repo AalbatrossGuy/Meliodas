@@ -188,6 +188,8 @@
   & .hawk-switch-site {
     overflow: hidden;
     color: var(--meliodas-glass-muted);
+    direction: rtl;
+    text-align: left;
     text-overflow: ellipsis;
     white-space: nowrap;
   }

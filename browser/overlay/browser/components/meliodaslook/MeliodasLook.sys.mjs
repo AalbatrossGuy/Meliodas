@@ -17,16 +17,19 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 const HTML = "http://www.w3.org/1999/xhtml";
+const PAGE_BUTTONS = "#page-action-buttons :is([role='button'], toolbarbutton)";
 
 function addTabButtons(window, tabList) {
   const { document } = window;
   const showList = button => tabList.toggle(button);
+  const notePress = () => tabList.notePress();
   const listButton = new lazy.TabsButton(window, {
     id: "meliodas-tabs",
     l10nId: "look-tab-count",
     icon: "tabs",
     onClick: showList,
   });
+  listButton.element.addEventListener("mousedown", notePress);
   document.getElementById("urlbar-container").append(listButton.element);
   const overflowButton = new lazy.TabsButton(window, {
     id: "meliodas-more-tabs",
@@ -34,6 +37,7 @@ function addTabButtons(window, tabList) {
     icon: "chevron-down",
     onClick: showList,
   });
+  overflowButton.element.addEventListener("mousedown", notePress);
   document.getElementById("new-tab-button").before(overflowButton.element);
 }
 
@@ -51,6 +55,12 @@ function addNewTabButton(window) {
     document.getElementById("cmd_newNavigatorTab").doCommand()
   );
   document.getElementById("PanelUI-button").before(button);
+}
+
+function skipPageButtonsWhenTabbing({ document }) {
+  for (const button of document.querySelectorAll(PAGE_BUTTONS)) {
+    button.setAttribute("keyNav", "false");
+  }
 }
 
 let isToolbarArranged = false;
@@ -74,6 +84,7 @@ export const MeliodasLook = {
     new lazy.TabCycling(window, tabList);
     addTabButtons(window, tabList);
     addNewTabButton(window);
+    skipPageButtonsWhenTabbing(window);
     lazy.setUpSidebar(window);
     new lazy.SidebarHiding(window);
     new lazy.ToolAttention(window);

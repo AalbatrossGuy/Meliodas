@@ -6,6 +6,7 @@ const CODE_HINT =
 const NAME_HINT = /user|email|e-mail|login|account|identifier/i;
 const NAME_TYPES = ["email", "text", "tel"];
 const MAX_NAME_LENGTH = 320;
+const RECORDING_PREF = "meliodas.accounts.enabled";
 
 function describe(field) {
   return `${autocompleteOf(field)} ${field.name} ${field.id}`;
@@ -43,7 +44,8 @@ export class SignInChild extends JSWindowActorChild {
       return;
     }
     const form = submittedForm(event);
-    if (form !== undefined) {
+    const isRecorded = Services.prefs.getBoolPref(RECORDING_PREF, false);
+    if (isRecorded && form !== undefined) {
       this.submitted(form);
     }
   }
