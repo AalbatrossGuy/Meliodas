@@ -1,0 +1,46 @@
+--- a/browser/components/preferences/jar.mn
++++ b/browser/components/preferences/jar.mn
+@@ -24,6 +24,7 @@
+    content/browser/preferences/FocusHistory.mjs
+    content/browser/preferences/DefaultBrowserHelper.mjs
+    content/browser/preferences/config/about-firefox.mjs                 (config/about-firefox.mjs)
++   content/browser/preferences/config/built-in-tools.mjs                (config/built-in-tools.mjs)
+    content/browser/preferences/config/containers.mjs                    (config/containers.mjs)
+    content/browser/preferences/config/account-sync.mjs                  (config/account-sync.mjs)
+    content/browser/preferences/config/accessibility.mjs                 (config/accessibility.mjs)
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -446,6 +446,7 @@
+       "securityPrivacyStatus",
+       "securityPrivacyWarnings",
+       "etpStatus",
++      "builtInTools",
+       "ipprotection",
+       "cookiesAndSiteData",
+       "history",
+--- a/browser/components/preferences/config/privacy.mjs
++++ b/browser/components/preferences/config/privacy.mjs
+@@ -7,6 +7,7 @@
+ import { ADDITIONAL_LOCATIONS_AVAILABLE } from "chrome://browser/content/ipprotection/ipprotection-constants.mjs";
+ import { DefaultBrowserHelper } from "chrome://browser/content/preferences/DefaultBrowserHelper.mjs";
+ import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
++import "chrome://browser/content/preferences/config/built-in-tools.mjs";
+ import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
+ 
+ // These register preferences and settings that privacy settings depend on,
+--- a/browser/locales/en-US/browser/preferences/preferences.ftl
++++ b/browser/locales/en-US/browser/preferences/preferences.ftl
+@@ -2019,6 +2019,13 @@
+ httpsonly-radio-enabled-pbm =
+     .label = Enable HTTPS-Only Mode in private windows only
+ 
++built-in-tools-group =
++    .label = Built-in tools
++    .description = These update themselves. Select one to open its settings.
++built-in-tools-item =
++    .label = { $name }
++    .description = { $realName } { $version }, by { $credit }
++
+ certs-require-safe-negotiation =
+     .label = Block servers with outdated TLS renegotiation
+     .description = Turn this off if an old router or NAS page refuses to open.
