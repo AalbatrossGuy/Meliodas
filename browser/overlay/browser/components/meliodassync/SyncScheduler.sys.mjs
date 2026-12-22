@@ -38,7 +38,7 @@ function createToolbarButton() {
     tooltiptext: "Meliodas Sync",
     defaultArea: lazy.CustomizableUI.AREA_NAVBAR,
     onCommand: event =>
-      event.target.ownerGlobal.openTrustedLinkIn(SYNC_PAGE, "tab"),
+      event.target.documentGlobal.openTrustedLinkIn(SYNC_PAGE, "tab"),
   });
 }
 
