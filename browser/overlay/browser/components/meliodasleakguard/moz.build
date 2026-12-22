@@ -1,0 +1,16 @@
+MOZ_SRC_FILES += [
+    "AllowedServices.sys.mjs",
+    "FieldValue.sys.mjs",
+    "FormActions.sys.mjs",
+    "LeakGuard.sys.mjs",
+    "LeakGuardBar.sys.mjs",
+    "LeakGuardChild.sys.mjs",
+    "LeakGuardPanel.sys.mjs",
+    "LeakGuardParent.sys.mjs",
+    "LeakGuardText.sys.mjs",
+    "LeakMatcher.sys.mjs",
+    "OutgoingText.sys.mjs",
+    "StoppedLeaks.sys.mjs",
+    "TypedValues.sys.mjs",
+    "ValueHashes.sys.mjs",
+]

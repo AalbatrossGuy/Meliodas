@@ -1,0 +1,17 @@
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -33,6 +33,7 @@
+     "contextualidentity",
+     "controlcenter",
+     "meliodasfixer",
++    "meliodasleakguard",
+     "meliodassync",
+     "meliodastools",
+     "meliodasupdate",
+--- a/browser/components/BrowserComponents.manifest
++++ b/browser/components/BrowserComponents.manifest
+@@ -262,3 +262,4 @@
+ category browser-idle-startup moz-src:///browser/components/meliodasupdate/UpdateChecker.sys.mjs UpdateChecker.init
+ category browser-quit-application-granted moz-src:///browser/components/meliodasupdate/UpdateChecker.sys.mjs UpdateChecker.uninit
+ category browser-before-ui-startup moz-src:///browser/components/meliodasfixer/SiteExceptions.sys.mjs SiteExceptions.init
++category browser-before-ui-startup moz-src:///browser/components/meliodasleakguard/LeakGuard.sys.mjs LeakGuard.init

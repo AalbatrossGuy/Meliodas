@@ -1,0 +1,111 @@
+--- a/netwerk/protocol/websocket/WebSocketChannelParent.cpp
++++ b/netwerk/protocol/websocket/WebSocketChannelParent.cpp
+@@ -7,6 +7,8 @@
+ #include "IPCTransportProvider.h"
+ #include "SerializedLoadContext.h"
+ #include "WebSocketLog.h"
++#include "mozilla/Preferences.h"
++#include "mozilla/Services.h"
+ #include "mozilla/dom/ContentParent.h"
+ #include "mozilla/ipc/BackgroundUtils.h"
+ #include "mozilla/ipc/InputStreamUtils.h"
+@@ -15,10 +17,14 @@
+ #include "mozilla/net/NeckoCommon.h"
+ #include "mozilla/net/WebSocketChannel.h"
+ #include "nsIAuthPromptProvider.h"
++#include "nsHashPropertyBag.h"
+ #include "nsICookieJarSettings.h"
++#include "nsIObserverService.h"
+ #include "nsIPrincipal.h"
+ #include "nsIWebSocketProtocolHandler.h"
++#include "nsNetUtil.h"
+ #include "nsServiceManagerUtils.h"
++#include "nsStreamUtils.h"
+ 
+ using namespace mozilla::ipc;
+ 
+@@ -170,12 +176,62 @@
+   }
+ 
+   return IPC_OK();
++}
++
++static constexpr uint32_t kMaxScreenedStreamLength = 4 * 1024 * 1024;
++
++static bool ShouldScreenMessages() {
++  return Preferences::GetBool("meliodas.leakGuard.screenWebSockets", false);
++}
++
++static bool IsMessageRefused(nsIWebSocketChannel* aChannel,
++                             const nsACString& aPayload) {
++  if (!ShouldScreenMessages()) {
++    return false;
++  }
++  nsCOMPtr<nsIObserverService> observers = services::GetObserverService();
++  if (!observers) {
++    return false;
++  }
++  RefPtr<nsHashPropertyBag> message = new nsHashPropertyBag();
++  message->SetPropertyAsInterface(u"channel"_ns, aChannel);
++  message->SetPropertyAsACString(u"payload"_ns, aPayload);
++  observers->NotifyObservers(static_cast<nsIWritablePropertyBag2*>(message),
++                             "meliodas-websocket-message", nullptr);
++  bool refused = false;
++  (void)message->GetPropertyAsBool(u"refused"_ns, &refused);
++  return refused;
++}
++
++static bool IsStreamRefused(nsIWebSocketChannel* aChannel,
++                            nsCOMPtr<nsIInputStream>& aStream,
++                            uint32_t aLength) {
++  if (!ShouldScreenMessages() || aLength > kMaxScreenedStreamLength) {
++    return false;
++  }
++  nsCOMPtr<nsIInputStream> clone;
++  nsCOMPtr<nsIInputStream> replacement;
++  nsresult rv = NS_CloneInputStream(aStream, getter_AddRefs(clone),
++                                    getter_AddRefs(replacement));
++  if (NS_FAILED(rv)) {
++    return false;
++  }
++  if (replacement) {
++    aStream = replacement;
++  }
++  nsAutoCString payload;
++  rv = NS_ReadInputStreamToString(clone, payload, aLength);
++  return NS_SUCCEEDED(rv) && IsMessageRefused(aChannel, payload);
+ }
+ 
+ mozilla::ipc::IPCResult WebSocketChannelParent::RecvSendMsg(
+     const nsCString& aMsg) {
+   LOG(("WebSocketChannelParent::RecvSendMsg() %p\n", this));
+   if (mChannel) {
++    if (IsMessageRefused(mChannel, aMsg)) {
++      (void)SendOnAcknowledge(aMsg.Length());
++      return IPC_OK();
++    }
+     nsresult rv = mChannel->SendMsg(aMsg);
+     NS_ENSURE_SUCCESS(rv, IPC_OK());
+   }
+@@ -186,6 +242,10 @@
+     const nsCString& aMsg) {
+   LOG(("WebSocketChannelParent::RecvSendBinaryMsg() %p\n", this));
+   if (mChannel) {
++    if (IsMessageRefused(mChannel, aMsg)) {
++      (void)SendOnAcknowledge(aMsg.Length());
++      return IPC_OK();
++    }
+     nsresult rv = mChannel->SendBinaryMsg(aMsg);
+     NS_ENSURE_SUCCESS(rv, IPC_OK());
+   }
+@@ -200,6 +260,10 @@
+     if (!stream) {
+       return IPC_FAIL_NO_REASON(this);
+     }
++    if (IsStreamRefused(mChannel, stream, aLength)) {
++      (void)SendOnAcknowledge(aLength);
++      return IPC_OK();
++    }
+     nsresult rv = mChannel->SendBinaryStream(stream, aLength);
+     NS_ENSURE_SUCCESS(rv, IPC_OK());
+   }
