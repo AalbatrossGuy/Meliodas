@@ -1,0 +1,8 @@
+[Unit]
+Description=Meliodas remote browser proxy
+Requires=meliodas-browser.service meliodas-browser.socket
+After=meliodas-browser.service meliodas-browser.socket
+
+[Service]
+Type=notify
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --exit-idle-time=10min 127.0.0.1:27422

@@ -1,0 +1,9 @@
+[Unit]
+Description=Meliodas remote browser socket
+
+[Socket]
+ListenStream=127.0.0.1:27423
+Service=meliodas-browser-proxy.service
+
+[Install]
+WantedBy=sockets.target

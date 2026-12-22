@@ -2,6 +2,8 @@ name: meliodas
 
 services:
   selkies-firewall:
+    profiles:
+      - browser
     build:
       context: ../remote/firewall
     init: true
@@ -15,18 +17,22 @@ services:
       remote:
         aliases:
           - selkies-browser
+    ports:
+      - 127.0.0.1:27422:3000
     healthcheck:
       test: ["CMD", "test", "-f", "/run/firewall-ready"]
       interval: 2s
       retries: 10
-    restart: unless-stopped
+    restart: "no"
 
   selkies-browser:
+    profiles:
+      - browser
     build:
       context: ..
       dockerfile: remote/selkies/Dockerfile
     shm_size: 1gb
-    cpus: 4
+    cpus: 2
     mem_limit: 4g
     memswap_limit: 4g
     pids_limit: 2048
@@ -40,6 +46,9 @@ services:
       NO_DECOR: "true"
       SELKIES_ALLOWED_ORIGINS: https://${REMOTE_HOSTNAME}
       SELKIES_ENABLE_SHARING: "false"
+      SELKIES_FRAMERATE: 30,8-30
+      SELKIES_ENCODER: h264enc,jpeg
+      SELKIES_USE_CSS_SCALING: "true"
     volumes:
       - selkies-config:/config
     network_mode: service:selkies-firewall
@@ -47,7 +56,12 @@ services:
       selkies-firewall:
         condition: service_healthy
         restart: true
-    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "-o", "/dev/null", "http://127.0.0.1:3000/"]
+      interval: 2s
+      retries: 40
+    stop_grace_period: 30s
+    restart: "no"
 
   selkies-auth:
     image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
@@ -58,8 +72,8 @@ services:
       OAUTH2_PROXY_CLIENT_SECRET: ${SELKIES_CLIENT_SECRET}
       OAUTH2_PROXY_COOKIE_SECRET: ${SELKIES_COOKIE_SECRET}
       OAUTH2_PROXY_REDIRECT_URL: https://${REMOTE_HOSTNAME}/oauth2/callback
-      OAUTH2_PROXY_UPSTREAMS: http://selkies-browser:3000/
-      OAUTH2_PROXY_HTTP_ADDRESS: 0.0.0.0:4180
+      OAUTH2_PROXY_UPSTREAMS: http://127.0.0.1:27423/
+      OAUTH2_PROXY_HTTP_ADDRESS: 127.0.0.1:${SELKIES_AUTH_PORT}
       OAUTH2_PROXY_AUTHENTICATED_EMAILS_FILE: /etc/oauth2-proxy/allowed-emails.txt
       OAUTH2_PROXY_COOKIE_SECURE: "true"
       OAUTH2_PROXY_COOKIE_SAMESITE: lax
@@ -71,12 +85,7 @@ services:
       OAUTH2_PROXY_SKIP_PROVIDER_BUTTON: "true"
     volumes:
       - ./allowed-emails.txt:/etc/oauth2-proxy/allowed-emails.txt:ro
-    ports:
-      - 127.0.0.1:${SELKIES_AUTH_PORT}:4180
-    networks:
-      - remote
-    depends_on:
-      - selkies-browser
+    network_mode: host
     restart: unless-stopped
 
 

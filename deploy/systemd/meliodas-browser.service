@@ -1,0 +1,12 @@
+[Unit]
+Description=Meliodas remote browser containers
+StopWhenUnneeded=yes
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=%h/meliodas/deploy
+ExecStart=/usr/bin/docker compose --profile browser up -d --no-build --wait selkies-firewall selkies-browser
+ExecStop=/usr/bin/docker compose --profile browser stop selkies-browser selkies-firewall
+TimeoutStartSec=120
+TimeoutStopSec=60
