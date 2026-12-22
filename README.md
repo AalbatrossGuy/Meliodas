@@ -1,6 +1,6 @@
 # Meliodas
 
-A browser for me. Meliodas is a Firefox (Gecko) based browser with uBlock Origin and Bitwarden built in, a self-hosted SearXNG instance as the default search engine, privacy-first defaults, a streamed remote browser on your own server, and (in a later phase) a self-hosted Rust sync server.
+A browser for me. Meliodas is a Firefox (Gecko) based browser with uBlock Origin and Bitwarden built in, a self-hosted SearXNG instance as the default search engine, privacy-first defaults, a streamed remote browser on your own server, and a self-hosted, end-to-end encrypted Rust sync server.
 
 ## Layout
 
@@ -9,7 +9,8 @@ A browser for me. Meliodas is a Firefox (Gecko) based browser with uBlock Origin
 | `browser/` | The Gecko fork: pinned Firefox version, branding, policies, prefs, patches and build scripts |
 | `benchmarks/` | Speed gate: Speedometer 3.1, JetStream 3.0, launch time and memory across browsers |
 | `remote/` | Streamed remote browser image (Selkies with Meliodas defaults) |
-| `deploy/` | Server deployment: compose stack with oauth2-proxy in front of the remote browser |
+| `server/` | Rust sync server, plus Meliodas Web in `server/web/` |
+| `deploy/` | Server deployment: compose stack and the systemd units that start the remote browser on demand |
 
 ## Try the defaults on stock Firefox
 
@@ -49,15 +50,42 @@ sh browser/builders/linux/build.sh dev
 ## Remote browser
 
 ```sh
-rsync -a --relative browser/distribution/policies.json browser/prefs/autoconfig.js browser/prefs/meliodas.cfg remote/ deploy/compose.yaml deploy/.env.example deploy/allowed-emails.example.txt server:meliodas/
+rsync -a --relative browser/distribution/policies.json browser/prefs/autoconfig.js browser/prefs/meliodas.cfg remote/ server/ browser/overlay/browser/components/meliodassync/ deploy/compose.yaml deploy/systemd/ deploy/.env.example deploy/allowed-emails.example.txt server:meliodas/
 ssh server 'cp -n ~/meliodas/deploy/.env.example ~/meliodas/deploy/.env && chmod 600 ~/meliodas/deploy/.env'
 ssh server 'openssl rand -base64 32 | tr -- "+/" "-_" | tr -d "="'
-ssh server 'cd ~/meliodas/deploy && docker compose up -d --build'
+ssh server 'cd ~/meliodas/deploy && docker compose --profile browser build && docker compose up -d'
 ```
 
 The image needs the Linux build first: run `sh browser/builders/linux/build.sh dev` on the server so `browser/dist/meliodas-linux-x86_64-dev.tar.xz` exists.
 
 Fill `.env` before the last command: Keycloak issuer, client secret, and the cookie secret printed by the third command. Also create `deploy/allowed-emails.txt` on the server (see `deploy/allowed-emails.example.txt`) with the email of every Keycloak account allowed in. The stack runs the Linux Meliodas build inside Selkies, streamed over WebSocket, with oauth2-proxy and Keycloak in front. Point a tunnel or reverse proxy at `127.0.0.1:${SELKIES_AUTH_PORT}`.
+
+The remote browser runs only while someone is signed in to it. systemd starts its containers on the first connection and stops them 10 minutes after the last one closes. Open tabs are restored on the next start; downloads in progress are not. Install the units once:
+
+```sh
+ssh server 'mkdir -p ~/.config/systemd/user && cp ~/meliodas/deploy/systemd/* ~/.config/systemd/user/'
+ssh server 'systemctl --user daemon-reload && systemctl --user enable --now meliodas-browser.socket'
+ssh -t server 'sudo loginctl enable-linger "$USER"'
+```
+
+Without lingering, the socket disappears when you log out of the server.
+
+## Meliodas Web
+
+The sync server serves a small page at `/app/` with your synced tabs, bookmarks and history. The page decrypts everything on the device, and changes arrive over server-sent events from `/v1/events`. Add `https://<sync host>/app/` to the redirect URIs and `https://<sync host>` to the web origins of the sync client in Keycloak.
+
+Whoever controls the server can change this page, so only enter the recovery key if you trust the server.
+
+## Signed updates
+
+Create the signing key on the server once, back it up, and put its public half in `UpdateChecker.sys.mjs` as `SIGNING_PUBLIC_KEY`:
+
+```sh
+ssh server 'umask 077; mkdir -p ~/.config/meliodas; openssl genpkey -algorithm ed25519 -out ~/.config/meliodas/update-signing.pem'
+ssh server 'openssl pkey -in ~/.config/meliodas/update-signing.pem -pubout -outform DER | tail -c 32 | base64'
+```
+
+`publish_update.py` signs the manifest with that key, and Meliodas ignores a manifest without a valid signature.
 
 ## Speed gate
 
