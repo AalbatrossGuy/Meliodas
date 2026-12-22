@@ -8,6 +8,7 @@ BRANDING_OVERRIDES_DIR = BROWSER_DIR / "branding" / "meliodas"
 OVERLAY_DIR = BROWSER_DIR / "overlay"
 PATCHES_DIR = BROWSER_DIR / "patches"
 APPLIED_MARKER = ".meliodas-applied"
+OVERLAY_MARKER = ".meliodas-overlay-files"
 
 
 def existing_source_tree() -> Path:
@@ -26,12 +27,30 @@ def install_branding(tree_dir: Path) -> None:
     shutil.copytree(BRANDING_OVERRIDES_DIR, branding_dir, dirs_exist_ok=True)
 
 
+def overlay_file_names() -> set[str]:
+    return {
+        str(path.relative_to(OVERLAY_DIR))
+        for path in OVERLAY_DIR.rglob("*")
+        if path.is_file()
+    }
+
+
 def install_overlay(tree_dir: Path) -> None:
-    if OVERLAY_DIR.exists():
-        shutil.copytree(OVERLAY_DIR, tree_dir, dirs_exist_ok=True)
+    marker = tree_dir / OVERLAY_MARKER
+    added_before = read_lines(marker)
+    wanted = overlay_file_names()
+    for name in added_before - wanted:
+        (tree_dir / name).unlink(missing_ok=True)
+    added = {
+        name
+        for name in wanted
+        if name in added_before or not (tree_dir / name).exists()
+    }
+    shutil.copytree(OVERLAY_DIR, tree_dir, dirs_exist_ok=True)
+    marker.write_text("\n".join(sorted(added)) + "\n")
 
 
-def read_applied_patches(marker: Path) -> set[str]:
+def read_lines(marker: Path) -> set[str]:
     if not marker.exists():
         return set()
     return set(marker.read_text().splitlines())
@@ -39,7 +58,7 @@ def read_applied_patches(marker: Path) -> set[str]:
 
 def apply_patch_files(tree_dir: Path) -> None:
     marker = tree_dir / APPLIED_MARKER
-    applied = read_applied_patches(marker)
+    applied = read_lines(marker)
     for patch_file in sorted(PATCHES_DIR.rglob("*.patch")):
         patch_name = str(patch_file.relative_to(PATCHES_DIR))
         if patch_name in applied:

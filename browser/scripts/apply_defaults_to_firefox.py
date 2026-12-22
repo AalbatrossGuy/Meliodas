@@ -3,7 +3,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from firefox_release import BROWSER_DIR
+from firefox_release import BROWSER_DIR, read_meliodas_version
 
 POLICIES_FILE = BROWSER_DIR / "distribution" / "policies.json"
 AUTOCONFIG_FILE = BROWSER_DIR / "prefs" / "autoconfig.js"
@@ -22,14 +22,22 @@ def copy_app_bundle(source_app: Path, test_dir: Path) -> Path:
 
 
 def install_defaults(app_bundle: Path) -> None:
-    resources_dir = app_bundle / "Contents" / "Resources"
+    copy_defaults(app_bundle / "Contents" / "Resources")
+
+
+def copy_defaults(resources_dir: Path) -> None:
     distribution_dir = resources_dir / "distribution"
     pref_dir = resources_dir / "defaults" / "pref"
     distribution_dir.mkdir(parents=True, exist_ok=True)
     pref_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy2(POLICIES_FILE, distribution_dir / "policies.json")
     shutil.copy2(AUTOCONFIG_FILE, pref_dir / "autoconfig.js")
-    shutil.copy2(MELIODAS_CFG_FILE, resources_dir / "meliodas.cfg")
+    version_preference = (
+        f'lockPref("meliodas.version", "{read_meliodas_version()}");\n'
+    )
+    (resources_dir / "meliodas.cfg").write_text(
+        MELIODAS_CFG_FILE.read_text() + version_preference
+    )
 
 
 def ad_hoc_sign(app_bundle: Path) -> None:

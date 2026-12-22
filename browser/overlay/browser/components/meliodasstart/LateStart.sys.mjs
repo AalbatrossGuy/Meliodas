@@ -17,6 +17,7 @@ const LATE_PARTS = [
   { name: "DownloadVerifier", folder: "meliodasdownloads" },
   { name: "Paperwork", folder: "meliodaspaperwork" },
   { name: "HomeShelf", folder: "meliodasshelf" },
+  { name: "SleepingTabs", folder: "meliodassleep" },
 ];
 
 function idle() {

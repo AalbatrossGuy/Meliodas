@@ -6,6 +6,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
   ReaderMode: "moz-src:///toolkit/components/reader/ReaderMode.sys.mjs",
 });
 
+const LOOKS_LIKE_AN_ADDRESS = /[^\s.]\.\p{L}{2,}/u;
+
 const NEW_TAB_PAGES = new Set([
   "about:newtab",
   "about:home",
@@ -53,7 +55,11 @@ export function siteName(browser) {
     return { l10nId: "look-local-file", icon: "page" };
   }
   if (uri.schemeIs("moz-extension")) {
-    return { text: extensionName(uri) ?? uri.host, icon: "page" };
+    const name = extensionName(uri) ?? uri.host;
+    return { l10nId: "look-extension-page", l10nArgs: { name }, icon: "page" };
+  }
+  if (uri.schemeIs("blob") && writer.isContentPrincipal) {
+    return { text: webAddressName(writer.URI), icon: "page" };
   }
   const address = originalAddress(uri);
   if (address.schemeIs("https") || address.schemeIs("http")) {
@@ -63,6 +69,10 @@ export function siteName(browser) {
     return { text: browser.contentTitle || uri.spec, icon: "page" };
   }
   return { text: `${uri.scheme}:`, icon: "page" };
+}
+
+export function safeTitle(title) {
+  return LOOKS_LIKE_AN_ADDRESS.test(title) ? "" : title;
 }
 
 export function isConnectionSecure(browser) {

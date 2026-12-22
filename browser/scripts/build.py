@@ -1,5 +1,6 @@
 import argparse
 import os
+import plistlib
 import shutil
 import subprocess
 from dataclasses import dataclass
@@ -7,13 +8,18 @@ from pathlib import Path
 
 from apply_defaults_to_firefox import install_defaults
 from apply_patches import existing_source_tree
-from firefox_release import BROWSER_DIR, read_pinned_release
+from firefox_release import (
+    APP_RESOURCES,
+    BROWSER_DIR,
+    read_meliodas_version,
+)
 
 MOZCONFIG_DIR = BROWSER_DIR / "mozconfigs"
 GENERATED_MOZCONFIG_DIR = MOZCONFIG_DIR / "generated"
 DIST_DIR = BROWSER_DIR / "dist"
 LINUX_PACKAGE_PATTERN = "meliodas-*.linux-x86_64.tar.xz"
-SIGNING_ENTITLEMENTS = "developer"
+EVERYDAY_ENTITLEMENTS = "meliodas"
+DEBUGGING_ENTITLEMENTS = "developer"
 
 
 @dataclass(frozen=True)
@@ -63,6 +69,13 @@ def bootstrap(tree_dir: Path, target: BuildTarget, allow_system: bool) -> None:
     run_mach(tree_dir, target, *bootstrap_arguments)
 
 
+def shrink_front_end(
+    tree_dir: Path, target: BuildTarget, resources_dir: Path
+) -> None:
+    script = Path(__file__).with_name("shrink_front_end.py")
+    run_mach(tree_dir, target, "python", str(script), str(resources_dir))
+
+
 def stage_mac_app(tree_dir: Path, target: BuildTarget) -> Path:
     if target.staging_dir.exists():
         shutil.rmtree(target.staging_dir)
@@ -74,12 +87,19 @@ def stage_mac_app(tree_dir: Path, target: BuildTarget) -> Path:
     return staged_app
 
 
+def write_shown_version(staged_app: Path) -> None:
+    info_file = staged_app / "Contents" / "Info.plist"
+    info = plistlib.loads(info_file.read_bytes())
+    info["CFBundleShortVersionString"] = read_meliodas_version()
+    info_file.write_bytes(plistlib.dumps(info))
+
+
 def sign_mac_app(
-    tree_dir: Path, target: BuildTarget, staged_app: Path
+    tree_dir: Path, target: BuildTarget, staged_app: Path, entitlements: str
 ) -> None:
     run_mach(
         tree_dir, target, "macos-sign", "-a", str(staged_app),
-        "-e", SIGNING_ENTITLEMENTS, "-c", "release",
+        "-e", entitlements, "-c", "release",
     )
 
 
@@ -94,12 +114,17 @@ def create_dmg(version: str, target: BuildTarget) -> Path:
     return dmg_path
 
 
-def finish_macos(tree_dir: Path, target: BuildTarget) -> Path:
+def finish_macos(
+    tree_dir: Path, target: BuildTarget, entitlements: str
+) -> Path:
     staged_app = stage_mac_app(tree_dir, target)
+    shrink_front_end(
+        tree_dir, target, target.staging_dir / APP_RESOURCES
+    )
     install_defaults(staged_app)
-    sign_mac_app(tree_dir, target, staged_app)
-    version, _ = read_pinned_release()
-    return create_dmg(version, target)
+    write_shown_version(staged_app)
+    sign_mac_app(tree_dir, target, staged_app, entitlements)
+    return create_dmg(read_meliodas_version(), target)
 
 
 def finish_linux(tree_dir: Path, target: BuildTarget) -> Path:
@@ -124,6 +149,10 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument("--skip-bootstrap", action="store_true")
     parser.add_argument("--allow-system-bootstrap", action="store_true")
     parser.add_argument("--skip-build", action="store_true")
+    parser.add_argument(
+        "--debug-entitlements", action="store_true",
+        help="Sign so a debugger can attach and DYLD variables work.",
+    )
     return parser.parse_args()
 
 
@@ -140,7 +169,11 @@ def main() -> None:
         run_mach(tree_dir, target, "build")
     run_mach(tree_dir, target, "package")
     if target.platform == "macos":
-        print(finish_macos(tree_dir, target))
+        entitlements = (
+            DEBUGGING_ENTITLEMENTS if arguments.debug_entitlements
+            else EVERYDAY_ENTITLEMENTS
+        )
+        print(finish_macos(tree_dir, target, entitlements))
         return
     print(finish_linux(tree_dir, target))
 

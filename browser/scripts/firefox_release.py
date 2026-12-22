@@ -1,7 +1,9 @@
 from pathlib import Path
 
 BROWSER_DIR = Path(__file__).resolve().parents[1]
+APP_RESOURCES = Path("Meliodas.app") / "Contents" / "Resources"
 VERSION_FILE = BROWSER_DIR / "firefox-version.txt"
+MELIODAS_VERSION_FILE = BROWSER_DIR / "meliodas-version.txt"
 SOURCE_DIR = BROWSER_DIR / "source"
 
 
@@ -9,6 +11,10 @@ def read_pinned_release() -> tuple[str, str]:
     lines = VERSION_FILE.read_text().splitlines()
     settings = dict(line.split("=", 1) for line in lines if "=" in line)
     return settings["version"], settings["sha256"]
+
+
+def read_meliodas_version() -> str:
+    return MELIODAS_VERSION_FILE.read_text().strip()
 
 
 def source_tree_path() -> Path:

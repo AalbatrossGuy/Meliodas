@@ -1,5 +1,6 @@
 import {
   isConnectionSecure,
+  safeTitle,
   siteName,
 } from "moz-src:///browser/components/meliodaslook/SiteName.sys.mjs";
 
@@ -117,16 +118,16 @@ export class SiteChip {
   #update() {
     const { gBrowser, document } = this.#window;
     const browser = gBrowser.selectedBrowser;
-    const { l10nId, text, icon } = siteName(browser);
+    const { l10nId, l10nArgs, text, icon } = siteName(browser);
     const { open, name, favicon, title } = this.#parts;
     if (l10nId) {
-      document.l10n.setAttributes(name, l10nId);
+      document.l10n.setAttributes(name, l10nId, l10nArgs);
     } else {
       name.removeAttribute("data-l10n-id");
       name.textContent = text;
     }
     if (l10nId) {
-      document.l10n.setAttributes(this.#parts.strip, l10nId);
+      document.l10n.setAttributes(this.#parts.strip, l10nId, l10nArgs);
     } else {
       this.#parts.strip.removeAttribute("data-l10n-id");
       this.#parts.strip.textContent = text;
@@ -134,7 +135,7 @@ export class SiteChip {
     const securityIcon = isConnectionSecure(browser) ? "lock" : "not-secure";
     this.#parts.icon.src = `${ICONS}/${icon || securityIcon}.svg`;
     favicon.src = gBrowser.selectedTab.image || `${ICONS}/page.svg`;
-    title.textContent = icon ? "" : gBrowser.selectedTab.label;
+    title.textContent = icon ? "" : safeTitle(gBrowser.selectedTab.label);
     document.l10n.setAttributes(open, "look-open-search");
     this.#showReload(browser.webProgress?.isLoadingDocument ?? false);
     this.#parts.reload.hidden = l10nId === "look-new-tab";
