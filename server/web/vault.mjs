@@ -18,10 +18,16 @@ async function keyStore(mode) {
   return database.transaction(STORE_NAME, mode).objectStore(STORE_NAME);
 }
 
-export async function rememberedCiphers(collections) {
+function keyName(subject, collection) {
+  return `${subject}/${collection}`;
+}
+
+export async function rememberedCiphers(subject, collections) {
   const store = await keyStore("readonly");
   const keys = await Promise.all(
-    collections.map(collection => completed(store.get(collection)))
+    collections.map(collection =>
+      completed(store.get(keyName(subject, collection)))
+    )
   );
   if (keys.some(key => !key)) {
     return null;
@@ -37,10 +43,12 @@ export async function unlock(bundle, recoveryKeyText, collections) {
   );
 }
 
-export async function remember(ciphers) {
+export async function remember(subject, ciphers) {
   const store = await keyStore("readwrite");
   await Promise.all(
-    ciphers.map(cipher => completed(store.put(cipher.key, cipher.collection)))
+    ciphers.map(cipher =>
+      completed(store.put(cipher.key, keyName(subject, cipher.collection)))
+    )
   );
 }
 

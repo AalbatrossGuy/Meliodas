@@ -32,9 +32,7 @@ async function fetchFields(id) {
 }
 
 async function removeExpiredSignIns(contents) {
-  const expired = ParkedTabs.list().filter(
-    ({ signInExpiresAt }) => signInExpiresAt && signInExpiresAt < Date.now()
-  );
+  const expired = ParkedTabs.list().filter(hasExpiredSignIn);
   await contents.push(
     expired.map(({ id }) => ({ id: signInId(id), fields: REMOVED }))
   );
@@ -43,8 +41,21 @@ async function removeExpiredSignIns(contents) {
   }
 }
 
+function hasExpiredSignIn({ signInExpiresAt }) {
+  return Boolean(signInExpiresAt) && signInExpiresAt < Date.now();
+}
+
 export const ParkingEngine = {
   name: "parked tabs",
+  collections: [SUMMARIES, CONTENTS],
+
+  async hasPending() {
+    await ParkedTabs.init();
+    return (
+      ParkedTabs.unsynced().length > 0 ||
+      ParkedTabs.list().some(hasExpiredSignIn)
+    );
+  },
 
   async isReady() {
     return (

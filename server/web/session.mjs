@@ -1,4 +1,4 @@
-import { randomBytes, toBase64Url } from "./SyncCrypto.mjs";
+import { fromBase64Url, randomBytes, toBase64Url } from "./SyncCrypto.mjs";
 
 const PENDING_SIGN_IN = "pending-sign-in";
 const EXPIRY_MARGIN_MS = 30000;
@@ -30,6 +30,15 @@ async function requestTokens(form) {
     refresh: granted.refresh_token,
     expiresAt: Date.now() + granted.expires_in * 1000 - EXPIRY_MARGIN_MS,
   };
+}
+
+export function accountSubject() {
+  try {
+    const claims = fromBase64Url(tokens.access.split(".")[1]);
+    return JSON.parse(new TextDecoder().decode(claims)).sub ?? "";
+  } catch {
+    return "";
+  }
 }
 
 export async function startSignIn() {

@@ -16,6 +16,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 const DISMISSED_PREF = "meliodas.update.dismissedBuildID";
+const AWAITED_DOWNLOADS_PREF = "meliodas.update.awaitedDownloads";
 const NOTIFICATION_ID = "meliodas-update-available";
 const FIRST_CHECK_DELAY_MS = 60 * 1000;
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -27,9 +28,18 @@ function manifestUrl() {
   return platformName() ? feedFileUrl(`${platformName()}.json`) : "";
 }
 
+function isCurrentNotice(manifest) {
+  return (
+    manifest.platform === platformName() &&
+    Number.isSafeInteger(manifest.expires) &&
+    manifest.expires * 1000 > Date.now()
+  );
+}
+
 function isNewer(manifest) {
   const dismissed = Services.prefs.getStringPref(DISMISSED_PREF, "");
   return (
+    isCurrentNotice(manifest) &&
     typeof manifest.buildId === "string" &&
     typeof manifest.version === "string" &&
     BUILD_ID_PATTERN.test(manifest.buildId) &&
@@ -82,6 +92,9 @@ export const UpdateChecker = {
   init() {
     if (!manifestUrl()) {
       return;
+    }
+    if (Services.prefs.prefHasUserValue(AWAITED_DOWNLOADS_PREF)) {
+      lazy.UpdateDownload.resume().catch(console.error);
     }
     this.firstTimer = lazy.setTimeout(() => this.check(), FIRST_CHECK_DELAY_MS);
     this.intervalTimer = lazy.setInterval(() => this.check(), CHECK_INTERVAL_MS);

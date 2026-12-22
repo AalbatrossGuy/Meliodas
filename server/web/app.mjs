@@ -1,6 +1,11 @@
 import { followChanges } from "./changes.mjs";
 import { LibraryCollection } from "./library.mjs";
-import { fetchFromSync, finishSignIn, startSignIn } from "./session.mjs";
+import {
+  accountSubject,
+  fetchFromSync,
+  finishSignIn,
+  startSignIn,
+} from "./session.mjs";
 import { forget, remember, rememberedCiphers, unlock } from "./vault.mjs";
 import { renderView } from "./views.mjs";
 
@@ -49,14 +54,39 @@ function showSignedOut() {
   show("sign-in-button", "Sign in to see your synced tabs, bookmarks and history.");
 }
 
+function countIn(pickSize) {
+  return [...library.values()].reduce(
+    (total, collection) => total + pickSize(collection),
+    0
+  );
+}
+
+async function askForKeyAgain() {
+  await forget();
+  liveUpdates.abort();
+  library = null;
+  element("results").replaceChildren();
+  show("unlock-form", "This key does not open your data. Enter your recovery key.");
+}
+
+async function showLibraryState() {
+  await refresh(COLLECTIONS);
+  const unreadable = countIn(collection => collection.unreadableIds.size);
+  const readable = countIn(collection => collection.records.size);
+  if (unreadable && !readable) {
+    await askForKeyAgain();
+    return;
+  }
+  element("status-line").textContent = unreadable
+    ? `Up to date. ${unreadable} items cannot be read with this key.`
+    : "Up to date";
+}
+
 function startLiveUpdates() {
   liveUpdates?.abort();
   liveUpdates = new AbortController();
   followChanges(liveUpdates.signal, {
-    onOpen: async () => {
-      await refresh(COLLECTIONS);
-      element("status-line").textContent = "Up to date";
-    },
+    onOpen: showLibraryState,
     onChange: collection => refresh([collection]).catch(() => null),
     onSignedOut: showSignedOut,
   });
@@ -77,7 +107,7 @@ async function submitRecoveryKey(event) {
     const bundle = await (await fetchFromSync("keys")).json();
     const ciphers = await unlock(bundle, input.value, COLLECTIONS);
     if (element("remember-input").checked) {
-      await remember(ciphers);
+      await remember(accountSubject(), ciphers);
     }
     openLibrary(ciphers);
   } catch (error) {
@@ -127,7 +157,7 @@ const signedIn = await finishSignIn().catch(() => false);
 if (!signedIn) {
   showSignedOut();
 } else {
-  const ciphers = await rememberedCiphers(COLLECTIONS);
+  const ciphers = await rememberedCiphers(accountSubject(), COLLECTIONS);
   if (ciphers) {
     openLibrary(ciphers);
   } else {

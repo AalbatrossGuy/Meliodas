@@ -9,7 +9,10 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 const PING_INTERVAL_SECONDS = 30;
 const PING_TIMEOUT_SECONDS = 10;
+const FIRST_RECONNECT_DELAY_MS = 1000;
 const MAX_RECONNECT_DELAY_MS = 5 * 60 * 1000;
+const SETTLED_AFTER_MS = 30 * 1000;
+const LONG_GAP_MS = 30 * 1000;
 
 function pushUri() {
   const socketUrl = SyncSettings.serverUrl.replace(/^http/i, "ws");
@@ -34,55 +37,101 @@ function newChannel(uri) {
 }
 
 export class PushSocket {
-  constructor(onChange) {
+  constructor({ onChange, onReconnect }) {
     this.onChange = onChange;
+    this.onReconnect = onReconnect;
     this.channel = null;
     this.reconnectTimer = null;
-    this.reconnectDelay = 1000;
+    this.reconnectDelay = FIRST_RECONNECT_DELAY_MS;
     this.stopped = true;
+    this.connectedAt = 0;
+    this.droppedAt = 0;
+  }
+
+  get isHealthy() {
+    return (
+      this.connectedAt > 0 && Date.now() - this.connectedAt >= SETTLED_AFTER_MS
+    );
   }
 
   async start() {
     this.stopped = false;
-    const token = await SyncAuth.validAccessToken();
+    let token;
+    try {
+      token = await SyncAuth.validAccessToken();
+    } catch {
+      this.scheduleReconnect();
+      return;
+    }
+    if (this.stopped || this.channel) {
+      return;
+    }
     const uri = pushUri();
-    this.channel = newChannel(uri);
-    this.channel.asyncOpen(uri, uri.spec, {}, 0, this.listener(token), null);
+    const channel = newChannel(uri);
+    this.channel = channel;
+    channel.asyncOpen(uri, uri.spec, {}, 0, this.listener(token, channel), null);
   }
 
-  listener(token) {
+  listener(token, channel) {
+    const whenCurrent = action => () => {
+      if (this.channel === channel) {
+        action();
+      }
+    };
     return {
-      onStart: () => {
-        this.channel.sendMsg(JSON.stringify({ token }));
-      },
-      onMessageAvailable: (context, text) => {
-        this.reconnectDelay = 1000;
-        const change = JSON.parse(text);
-        if (change.device !== SyncSettings.deviceId) {
-          this.onChange(change.collection);
-        }
-      },
+      onStart: whenCurrent(() => this.opened(token)),
+      onMessageAvailable: (context, text) => this.received(text),
       onBinaryMessageAvailable() {},
       onAcknowledge() {},
       onServerClose() {},
       onError() {},
-      onStop: () => this.scheduleReconnect(),
+      onStop: whenCurrent(() => this.scheduleReconnect()),
     };
   }
 
+  opened(token) {
+    this.channel.sendMsg(JSON.stringify({ token }));
+    this.connectedAt = Date.now();
+    const wasGoneLong =
+      this.droppedAt > 0 && this.connectedAt - this.droppedAt >= LONG_GAP_MS;
+    this.droppedAt = 0;
+    if (wasGoneLong) {
+      this.onReconnect();
+    }
+  }
+
+  received(text) {
+    this.reconnectDelay = FIRST_RECONNECT_DELAY_MS;
+    const change = JSON.parse(text);
+    if (change.device !== SyncSettings.deviceId) {
+      this.onChange(change.collection);
+    }
+  }
+
   scheduleReconnect() {
+    if (this.isHealthy) {
+      this.reconnectDelay = FIRST_RECONNECT_DELAY_MS;
+    }
+    if (this.connectedAt) {
+      this.droppedAt = Date.now();
+    }
+    this.connectedAt = 0;
     this.channel = null;
+    lazy.clearTimeout(this.reconnectTimer);
     if (this.stopped) {
       return;
     }
-    this.reconnectTimer = lazy.setTimeout(() => {
-      this.start().catch(() => this.scheduleReconnect());
-    }, this.reconnectDelay);
+    this.reconnectTimer = lazy.setTimeout(
+      () => this.start(),
+      this.reconnectDelay
+    );
     this.reconnectDelay = Math.min(this.reconnectDelay * 2, MAX_RECONNECT_DELAY_MS);
   }
 
   stop() {
     this.stopped = true;
+    this.connectedAt = 0;
+    this.droppedAt = 0;
     lazy.clearTimeout(this.reconnectTimer);
     this.channel?.close(Ci.nsIWebSocketChannel.CLOSE_NORMAL, "");
     this.channel = null;

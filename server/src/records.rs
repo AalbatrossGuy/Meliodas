@@ -77,6 +77,11 @@ pub struct ChangesPage {
     records: Vec<StoredRecord>,
     cursor: i64,
     more: bool,
+    store: String,
+}
+
+pub fn is_plain_text(value: &str) -> bool {
+    !value.chars().any(char::is_control)
 }
 
 fn checked_collection(collection: &str) -> Result<(), StatusCode> {
@@ -98,6 +103,8 @@ fn checked_batch(records: &[IncomingRecord], payload_limit: usize) -> Result<(),
     let record_invalid = records.iter().any(|record| {
         record.id.is_empty()
             || record.id.len() > MAX_RECORD_ID_LENGTH
+            || !is_plain_text(&record.id)
+            || !is_plain_text(&record.payload)
             || record.payload.len() > payload_limit
     });
     if batch_too_large || record_invalid {
@@ -115,7 +122,7 @@ pub async fn upload_records(
 ) -> Result<Json<UploadResult>, StatusCode> {
     checked_collection(&collection)?;
     checked_batch(&body.records, payload_limit(&collection))?;
-    if upload.device.len() > MAX_RECORD_ID_LENGTH {
+    if upload.device.len() > MAX_RECORD_ID_LENGTH || !is_plain_text(&upload.device) {
         return Err(StatusCode::UNPROCESSABLE_ENTITY);
     }
     let mut transaction = state.database.begin().await.map_err(internal_error)?;
@@ -164,6 +171,9 @@ pub async fn fetch_record(
     Path((collection, record_id)): Path<(String, String)>,
 ) -> Result<Json<StoredRecord>, StatusCode> {
     checked_collection(&collection)?;
+    if !is_plain_text(&record_id) {
+        return Err(StatusCode::NOT_FOUND);
+    }
     sqlx::query_as::<_, StoredRecord>(
         "SELECT record_id AS id, payload, is_deleted AS deleted, \
                 change_cursor AS cursor, origin_device \
@@ -209,7 +219,10 @@ pub async fn list_changes(
     let page_length = usize::try_from(page_size).unwrap_or(1);
     let more = records.len() > page_length;
     records.truncate(page_length);
-    let cursor = records.last().map_or(query.since, |record| record.cursor);
+    let cursor = match records.last() {
+        Some(record) => record.cursor,
+        None => query.since.min(newest_cursor(&state).await?),
+    };
     if !query.exclude_device.is_empty() {
         records.retain(|record| record.origin_device != query.exclude_device);
     }
@@ -217,10 +230,48 @@ pub async fn list_changes(
         records,
         cursor,
         more,
+        store: state.store_id.clone(),
     }))
+}
+
+async fn newest_cursor(state: &AppState) -> Result<i64, StatusCode> {
+    sqlx::query_scalar::<_, i64>(
+        "SELECT CASE WHEN is_called THEN last_value ELSE 0 END \
+         FROM record_change_sequence",
+    )
+    .fetch_one(&state.database)
+    .await
+    .map_err(internal_error)
 }
 
 pub fn internal_error(error: sqlx::Error) -> StatusCode {
     tracing::error!(%error, "database error");
     StatusCode::INTERNAL_SERVER_ERROR
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{IncomingRecord, checked_batch, is_plain_text};
+
+    fn record(id: &str) -> IncomingRecord {
+        IncomingRecord {
+            id: id.to_owned(),
+            payload: "sealed".to_owned(),
+            deleted: false,
+        }
+    }
+
+    #[test]
+    fn control_characters_are_not_plain_text() {
+        assert!(is_plain_text("site-fix:3f2a"));
+        assert!(!is_plain_text("a\u{0}b"));
+        assert!(!is_plain_text("line\nbreak"));
+    }
+
+    #[test]
+    fn batches_with_control_characters_in_ids_are_refused() {
+        assert!(checked_batch(&[record("plain")], 100).is_ok());
+        assert!(checked_batch(&[record("a\u{0}b")], 100).is_err());
+        assert!(checked_batch(&[], 100).is_err());
+    }
 }

@@ -5,6 +5,27 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 const WARNING_ID = "meliodas-update-mismatch";
+const AWAITED_PREF = "meliodas.update.awaitedDownloads";
+
+function savedAwaited() {
+  try {
+    const saved = Services.prefs.getStringPref(AWAITED_PREF, "{}");
+    return new Map(Object.entries(JSON.parse(saved)));
+  } catch {
+    return new Map();
+  }
+}
+
+function saveAwaited(awaited) {
+  if (!awaited.size) {
+    Services.prefs.clearUserPref(AWAITED_PREF);
+    return;
+  }
+  Services.prefs.setStringPref(
+    AWAITED_PREF,
+    JSON.stringify(Object.fromEntries(awaited))
+  );
+}
 
 export async function matchesNotice(path, sha256) {
   return (await IOUtils.computeHexDigest(path, "sha256")) === sha256;
@@ -42,11 +63,24 @@ async function warn(download) {
 }
 
 export const UpdateDownload = {
-  awaited: new Map(),
+  awaited: null,
   isWatching: false,
 
   async expect(url, sha256) {
+    this.awaited ??= savedAwaited();
     this.awaited.set(url, sha256);
+    saveAwaited(this.awaited);
+    await this.watch();
+  },
+
+  async resume() {
+    this.awaited ??= savedAwaited();
+    if (this.awaited.size) {
+      await this.watch();
+    }
+  },
+
+  async watch() {
     if (this.isWatching) {
       return;
     }
@@ -65,11 +99,15 @@ export const UpdateDownload = {
       return;
     }
     this.awaited.delete(download.source.url);
+    saveAwaited(this.awaited);
     this.check(download, sha256).catch(console.error);
   },
 
   async check(download, sha256) {
-    if (!(await matchesNotice(download.target.path, sha256))) {
+    const isMatch = await matchesNotice(download.target.path, sha256).catch(
+      () => null
+    );
+    if (isMatch === false) {
       await warn(download);
     }
   },

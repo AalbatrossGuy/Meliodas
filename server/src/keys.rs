@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::AppState;
 use crate::auth::Account;
-use crate::records::internal_error;
+use crate::records::{internal_error, is_plain_text};
 
 const MAX_KEY_FIELD_LENGTH: usize = 4096;
 
@@ -48,10 +48,12 @@ pub async fn store_key_bundle(
     account: Account,
     Json(upload): Json<KeyBundleUpload>,
 ) -> Result<StatusCode, StatusCode> {
-    let oversized = [&upload.wrapped_key, &upload.key_salt]
+    let invalid = [&upload.wrapped_key, &upload.key_salt]
         .into_iter()
-        .any(|value| value.is_empty() || value.len() > MAX_KEY_FIELD_LENGTH);
-    if oversized {
+        .any(|value| {
+            value.is_empty() || value.len() > MAX_KEY_FIELD_LENGTH || !is_plain_text(value)
+        });
+    if invalid {
         return Err(StatusCode::UNPROCESSABLE_ENTITY);
     }
     let stored_rows = sqlx::query(

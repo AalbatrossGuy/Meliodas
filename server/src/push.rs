@@ -7,12 +7,13 @@ use axum::response::Response;
 use futures_util::{SinkExt, StreamExt};
 use serde::{Deserialize, Serialize};
 use tokio::sync::broadcast::error::RecvError;
-use tokio::time::{interval, timeout};
+use tokio::time::{interval, sleep, timeout};
 
 use crate::AppState;
 
 const AUTHENTICATION_TIMEOUT: Duration = Duration::from_secs(10);
 pub const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(30);
+pub const SESSION_LIMIT: Duration = Duration::from_secs(60 * 60);
 const MAX_SOCKET_MESSAGE_BYTES: usize = 8192;
 
 #[derive(Clone)]
@@ -76,8 +77,11 @@ async fn serve_push_socket(state: Arc<AppState>, mut socket: WebSocket) {
     let mut notices = state.change_notices.subscribe();
     let (mut sender, mut receiver) = socket.split();
     let mut keepalive = interval(KEEPALIVE_INTERVAL);
+    let session_end = sleep(SESSION_LIMIT);
+    tokio::pin!(session_end);
     loop {
         tokio::select! {
+            () = &mut session_end => break,
             notice = notices.recv() => {
                 let notice = match notice {
                     Ok(notice) => notice,
@@ -105,4 +109,5 @@ async fn serve_push_socket(state: Arc<AppState>, mut socket: WebSocket) {
             }
         }
     }
+    let _ = sender.close().await;
 }

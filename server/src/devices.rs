@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::AppState;
 use crate::auth::Account;
-use crate::records::internal_error;
+use crate::records::{internal_error, is_plain_text};
 
 const MAX_DEVICE_FIELD_LENGTH: usize = 128;
 
@@ -25,8 +25,8 @@ pub struct DeviceEntry {
     last_seen: String,
 }
 
-fn field_too_long(value: &str) -> bool {
-    value.is_empty() || value.len() > MAX_DEVICE_FIELD_LENGTH
+fn field_invalid(value: &str) -> bool {
+    value.is_empty() || value.len() > MAX_DEVICE_FIELD_LENGTH || !is_plain_text(value)
 }
 
 pub async fn register_device(
@@ -37,7 +37,7 @@ pub async fn register_device(
 ) -> Result<StatusCode, StatusCode> {
     let invalid = [&device_id, &details.name, &details.platform]
         .into_iter()
-        .any(|value| field_too_long(value));
+        .any(|value| field_invalid(value));
     if invalid {
         return Err(StatusCode::UNPROCESSABLE_ENTITY);
     }
@@ -83,6 +83,9 @@ pub async fn remove_device(
     account: Account,
     Path(device_id): Path<String>,
 ) -> Result<StatusCode, StatusCode> {
+    if !is_plain_text(&device_id) {
+        return Ok(StatusCode::NO_CONTENT);
+    }
     sqlx::query("DELETE FROM sync_devices WHERE account_subject = $1 AND device_id = $2")
         .bind(&account.subject)
         .bind(&device_id)

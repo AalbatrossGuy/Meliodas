@@ -44,6 +44,17 @@ async function push(collection, rootKey, { prefix, store, identity }) {
 
 export const EditorLibraryEngine = {
   name: "editor library",
+  collections: [COLLECTION],
+
+  async hasPending() {
+    for (const { store } of SHELVES) {
+      await store.init();
+      if (store.book.unsynced().length) {
+        return true;
+      }
+    }
+    return false;
+  },
 
   async sync(rootKey) {
     const collection = await SyncedCollection.open(rootKey, COLLECTION);

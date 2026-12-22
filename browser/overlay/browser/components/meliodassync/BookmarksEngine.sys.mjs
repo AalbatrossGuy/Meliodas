@@ -45,6 +45,9 @@ function mirrorRecord(cleartext, modifiedSeconds) {
 
 async function currentSyncId(meta) {
   const { records } = await meta.pull(0);
+  if (meta.isUnreadable(COLLECTION)) {
+    throw new Error("the bookmarks on the server cannot be read with this key");
+  }
   const remote = records.find(record => record.id === COLLECTION);
   if (remote) {
     await lazy.PlacesSyncUtils.bookmarks.ensureCurrentSyncId(remote.fields.syncId);
@@ -94,6 +97,17 @@ async function uploadOutgoing(mirror, collection, nowSeconds) {
 
 export const BookmarksEngine = {
   name: COLLECTION,
+  collections: [COLLECTION, "meta"],
+
+  hasPending() {
+    return lazy.PlacesSyncUtils.bookmarks.havePendingChanges();
+  },
+
+  async forget() {
+    for (const ending of ["", "-wal", "-shm"]) {
+      await IOUtils.remove(mirrorPath() + ending, { ignoreAbsent: true });
+    }
+  },
 
   async sync(rootKey) {
     const meta = await SyncedCollection.open(rootKey, "meta");

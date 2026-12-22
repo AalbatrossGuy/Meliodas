@@ -22,33 +22,61 @@ function localTabs() {
     .slice(0, MAX_TABS);
 }
 
+function publishedMark(tabs) {
+  return JSON.stringify([SyncSettings.deviceName, tabs.map(({ url }) => url)]);
+}
+
 export const TabsEngine = {
   name: COLLECTION,
+  collections: [COLLECTION],
   remoteDevices: [],
+  devicesById: new Map(),
+  cursor: 0,
   lastPublished: "",
+
+  hasPending() {
+    return publishedMark(localTabs()) !== this.lastPublished;
+  },
+
+  forget() {
+    this.lastPublished = "";
+    this.cursor = 0;
+    this.devicesById.clear();
+    this.remoteDevices = [];
+  },
+
+  async publish(collection) {
+    const tabs = localTabs();
+    const mark = publishedMark(tabs);
+    if (mark === this.lastPublished) {
+      return;
+    }
+    const fields = {
+      deviceName: SyncSettings.deviceName,
+      updatedAt: Date.now(),
+      tabs,
+    };
+    await collection.push([{ id: SyncSettings.deviceId, fields }]);
+    this.lastPublished = mark;
+  },
+
+  keep({ id, cursor, fields }) {
+    if (id === SyncSettings.deviceId || fields.deleted) {
+      this.devicesById.delete(id);
+      return;
+    }
+    this.devicesById.set(id, { id, changedAt: cursor, ...fields });
+  },
 
   async sync(rootKey) {
     const collection = await SyncedCollection.open(rootKey, COLLECTION);
-    const tabs = localTabs();
-    const published = JSON.stringify([SyncSettings.deviceName, tabs]);
-    if (published !== this.lastPublished) {
-      await collection.push([
-        {
-          id: SyncSettings.deviceId,
-          fields: {
-            deviceName: SyncSettings.deviceName,
-            updatedAt: Date.now(),
-            tabs,
-          },
-        },
-      ]);
-      this.lastPublished = published;
-    }
-    const { records } = await collection.pull(0);
-    this.remoteDevices = records
-      .filter(({ id, fields }) => id !== SyncSettings.deviceId && !fields.deleted)
-      .sort((first, second) => second.cursor - first.cursor)
-      .map(({ id, fields }) => ({ id, ...fields }));
+    await this.publish(collection);
+    const { records, cursor } = await collection.pull(this.cursor);
+    records.forEach(record => this.keep(record));
+    this.cursor = cursor;
+    this.remoteDevices = [...this.devicesById.values()].sort(
+      (first, second) => second.changedAt - first.changedAt
+    );
   },
 
   async retract(rootKey) {
@@ -56,8 +84,7 @@ export const TabsEngine = {
     await collection.push([
       { id: SyncSettings.deviceId, fields: { deleted: true } },
     ]);
-    this.lastPublished = "";
-    this.remoteDevices = [];
+    this.forget();
   },
 
   openRemoteTab(url) {

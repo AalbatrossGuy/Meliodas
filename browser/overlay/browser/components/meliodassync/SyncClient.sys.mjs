@@ -3,6 +3,27 @@ import { SyncSettings } from "moz-src:///browser/components/meliodassync/SyncSet
 
 const UPLOAD_BATCH_SIZE = 500;
 
+export class StoreChanged extends Error {
+  constructor(storeId) {
+    super("the sync server holds a different set of records");
+    this.storeId = storeId;
+  }
+}
+
+function noticeStore(page, askedSince) {
+  const knownStoreId = SyncSettings.storeId;
+  const servedStoreId = page.store ?? "";
+  const isOtherStore = Boolean(
+    servedStoreId && knownStoreId && servedStoreId !== knownStoreId
+  );
+  if (isOtherStore || page.cursor < askedSince) {
+    throw new StoreChanged(servedStoreId);
+  }
+  if (servedStoreId && !knownStoreId) {
+    SyncSettings.storeId = servedStoreId;
+  }
+}
+
 async function sendOnce(path, method, body) {
   const token = await SyncAuth.validAccessToken();
   const headers = { Authorization: `Bearer ${token}` };
@@ -53,6 +74,7 @@ export const SyncClient = {
       if (!page) {
         return null;
       }
+      noticeStore(page, cursor);
       records.push(...page.records);
       cursor = page.cursor;
       more = page.more;

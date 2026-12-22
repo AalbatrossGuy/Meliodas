@@ -12,6 +12,12 @@ function outgoingRecord({ id, unsynced: _unsynced, ...fields }) {
 
 export const SiteFixesEngine = {
   name: "site fixes",
+  collections: [COLLECTION],
+
+  async hasPending() {
+    await SiteExceptions.init();
+    return SiteExceptions.unsynced().length > 0;
+  },
 
   async sync(rootKey) {
     await SiteExceptions.init();

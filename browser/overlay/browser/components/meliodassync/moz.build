@@ -24,4 +24,5 @@ MOZ_SRC_FILES += [
     "SyncScheduler.sys.mjs",
     "SyncSettings.sys.mjs",
     "TabsEngine.sys.mjs",
+    "UnreadableRecords.sys.mjs",
 ]

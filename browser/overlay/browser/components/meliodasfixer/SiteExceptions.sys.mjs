@@ -215,9 +215,10 @@ export const SiteExceptions = {
 
   async applyRemote(records) {
     const local = new Map(this.list().map(fix => [fix.id, fix]));
+    const everSeen = new Set(this.file.data.fixes.map(({ id }) => id));
     const removed = records.filter(({ deleted }) => deleted);
     const added = records
-      .filter(fix => !fix.deleted && !local.has(fix.id) && isValidFix(fix))
+      .filter(fix => !fix.deleted && !everSeen.has(fix.id) && isValidFix(fix))
       .map(({ id, origin, kind, value, listName, createdAt }) => ({
         id,
         origin,
@@ -236,14 +237,12 @@ export const SiteExceptions = {
   },
 
   markSynced(records) {
-    const ids = new Set(records.map(({ id }) => id));
+    const sent = new Set(records);
     const remaining = this.file.data.fixes.filter(
-      ({ id, deleted }) => !(deleted && ids.has(id))
+      fix => !(fix.deleted && sent.has(fix))
     );
-    for (const fix of remaining) {
-      if (ids.has(fix.id)) {
-        delete fix.unsynced;
-      }
+    for (const fix of remaining.filter(kept => sent.has(kept))) {
+      delete fix.unsynced;
     }
     this.store(remaining);
   },

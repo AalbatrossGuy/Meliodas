@@ -1,0 +1,49 @@
+--- a/tools/signing/macos/mach_commands.py
++++ b/tools/signing/macos/mach_commands.py
+@@ -74,7 +74,7 @@
+     "-e",
+     "--entitlements",
+     default="developer",
+-    choices=["developer", "production", "production-without-restricted"],
++    choices=["developer", "meliodas", "production", "production-without-restricted"],
+     type=str,
+     dest="entitlements_arg",
+     help="Whether to sign the build for development or production use. "
+@@ -234,7 +234,7 @@
+     if (
+         (not rcodesign_p12_provided)
+         and (signing_identity_arg is None or signing_identity_arg == "-")
+-        and (entitlements_arg != "developer")
++        and (entitlements_arg not in {"developer", "meliodas"})
+     ):
+         command_context.log(
+             logging.ERROR,
+@@ -285,6 +285,8 @@
+         entitlements_key = "production"
+     elif entitlements_arg == "developer":
+         entitlements_key = "default"
++    elif entitlements_arg == "meliodas":
++        entitlements_key = "meliodas"
+     elif entitlements_arg == "production-without-restricted":
+         # We'll strip out restricted entitlements below.
+         entitlements_key = "production"
+@@ -319,7 +321,7 @@
+     # Store all the mappings
+     signing_groups = parsedconfig["mac-signing"]["hardened-sign-config"][
+         "by-hardened-signing-type"
+-    ][entitlements_key]
++    ]["default" if entitlements_key == "meliodas" else entitlements_key]
+ 
+     command_context.log(
+         logging.INFO, "macos-sign", {}, "Stripping existing xattrs and signatures"
+@@ -393,6 +395,10 @@
+     elif entitlements_key == "default":
+         translated_entitlement_file = os.path.join(
+             "security/mac/hardenedruntime/developer/", entitlement_leaf_name
++        )
++    elif entitlements_key == "meliodas":
++        translated_entitlement_file = os.path.join(
++            "security/mac/hardenedruntime/meliodas/", entitlement_leaf_name
+         )
+ 
+     return translated_entitlement_file

@@ -15,6 +15,29 @@ const REDIRECT_URI = "http://127.0.0.1/meliodas-sync/callback";
 const TOKEN_EXPIRY_MARGIN_MS = 30000;
 const SIGN_IN_TIMEOUT_MS = 10 * 60 * 1000;
 const REQUEST_OBSERVER_TOPIC = "http-on-modify-request";
+const REFUSED_REQUEST = 400;
+const ENDED_SESSION = "invalid_grant";
+
+export const ACCOUNT_CHANGED_TOPIC = "meliodas-sync:account-changed";
+
+function subjectOf(token) {
+  try {
+    const claims = Uint8Array.fromBase64(token.split(".")[1], {
+      alphabet: "base64url",
+    });
+    return JSON.parse(new TextDecoder().decode(claims)).sub ?? "";
+  } catch {
+    return "";
+  }
+}
+
+async function hasSessionEnded(response, form) {
+  if (response.status !== REFUSED_REQUEST || form.grant_type !== "refresh_token") {
+    return false;
+  }
+  const refusal = await response.json().catch(() => ({}));
+  return refusal.error === ENDED_SESSION;
+}
 
 function openidEndpoint(name) {
   return `${SyncSettings.issuerUrl}/protocol/openid-connect/${name}`;
@@ -112,7 +135,7 @@ export const SyncAuth = {
 
   async requestTokens(form) {
     const response = await postForm("token", form);
-    if (response.status === 400 && form.grant_type === "refresh_token") {
+    if (await hasSessionEnded(response, form)) {
       this.accessToken = null;
       await SecretStore.update({ refreshToken: undefined });
       throw new Error("signed-out");
@@ -125,8 +148,31 @@ export const SyncAuth = {
     this.accessToken = tokens.access_token;
     this.accessExpiresAt =
       Date.now() + tokens.expires_in * 1000 - TOKEN_EXPIRY_MARGIN_MS;
-    if (tokens.refresh_token) {
-      await SecretStore.update({ refreshToken: tokens.refresh_token });
+    await this.rememberAccount(
+      subjectOf(tokens.access_token ?? ""),
+      tokens.refresh_token
+    );
+  },
+
+  async rememberAccount(subject, refreshToken) {
+    const known = await SecretStore.read();
+    const isOtherAccount = Boolean(
+      subject && known.accountSubject && subject !== known.accountSubject
+    );
+    const changes = {
+      ...(refreshToken && { refreshToken }),
+      ...(subject && { accountSubject: subject }),
+      ...(isOtherAccount && { rootKey: undefined }),
+    };
+    const isUnchanged = Object.entries(changes).every(
+      ([name, value]) => known[name] === value
+    );
+    if (!isUnchanged) {
+      await SecretStore.update(changes);
+    }
+    if (isOtherAccount) {
+      SyncSettings.resetSyncState();
+      Services.obs.notifyObservers(null, ACCOUNT_CHANGED_TOPIC);
     }
   },
 
@@ -170,6 +216,7 @@ export const SyncAuth = {
       }).catch(() => null);
     }
     this.accessToken = null;
+    await this.pendingRefresh?.catch(() => null);
     await SecretStore.clear();
   },
 };

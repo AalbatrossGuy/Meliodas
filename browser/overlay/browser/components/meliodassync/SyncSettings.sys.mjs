@@ -1,4 +1,6 @@
 const PREF_ROOT = "meliodas.sync.";
+const KEPT_ON_SIGN_OUT = ["serverURL", "issuerURL", "clientId", "deviceId"];
+const KEPT_ON_STORE_CHANGE = [...KEPT_ON_SIGN_OUT, "deviceName"];
 
 function stringPref(name, fallback = "") {
   return Services.prefs.getStringPref(PREF_ROOT + name, fallback);
@@ -6,6 +8,15 @@ function stringPref(name, fallback = "") {
 
 function setStringPref(name, value) {
   Services.prefs.setStringPref(PREF_ROOT + name, value);
+}
+
+function clearAllExcept(keptSettings) {
+  const kept = new Set(keptSettings.map(setting => PREF_ROOT + setting));
+  for (const name of Services.prefs.getChildList(PREF_ROOT)) {
+    if (!kept.has(name)) {
+      Services.prefs.clearUserPref(name);
+    }
+  }
 }
 
 export const SyncSettings = {
@@ -58,14 +69,19 @@ export const SyncSettings = {
     setStringPref(name, JSON.stringify(value));
   },
 
+  get storeId() {
+    return stringPref("storeId");
+  },
+
+  set storeId(storeId) {
+    setStringPref("storeId", storeId);
+  },
+
   resetSyncState() {
-    for (const name of Services.prefs.getChildList(PREF_ROOT)) {
-      const keep = ["serverURL", "issuerURL", "clientId", "deviceId"].some(
-        setting => name === PREF_ROOT + setting
-      );
-      if (!keep) {
-        Services.prefs.clearUserPref(name);
-      }
-    }
+    clearAllExcept(KEPT_ON_SIGN_OUT);
+  },
+
+  forgetServerState() {
+    clearAllExcept(KEPT_ON_STORE_CHANGE);
   },
 };

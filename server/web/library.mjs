@@ -5,6 +5,7 @@ export class LibraryCollection {
     this.cipher = cipher;
     this.cursor = 0;
     this.records = new Map();
+    this.unreadableIds = new Set();
     this.pendingPull = Promise.resolve();
   }
 
@@ -26,10 +27,16 @@ export class LibraryCollection {
   }
 
   async store({ id, payload, deleted }) {
+    this.unreadableIds.delete(id);
     if (deleted) {
       this.records.delete(id);
       return;
     }
-    this.records.set(id, await this.cipher.open(id, payload));
+    const fields = await this.cipher.open(id, payload).catch(() => null);
+    if (fields === null || typeof fields !== "object") {
+      this.unreadableIds.add(id);
+      return;
+    }
+    this.records.set(id, fields);
   }
 }

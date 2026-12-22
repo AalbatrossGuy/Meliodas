@@ -5,6 +5,8 @@ const COLLECTION = "prefs";
 const RECORD_ID = "prefs";
 const SNAPSHOT_SETTING = "prefsSnapshot";
 const APPLIED_SETTING = "prefsAppliedCursor";
+const KNOWN_ON_SERVER_SETTING = "prefsKnownOnServer";
+const CURSOR_NAME = "prefsValues";
 const UNSAFE_VALUE = /^(moz-extension|blob|data|file):/i;
 const SYNCED_PREFS = [
   "browser.uidensity",
@@ -75,36 +77,50 @@ async function publish(collection, values) {
   SyncSettings.storeJson(SNAPSHOT_SETTING, values);
 }
 
+function applyRemote(remote, local, snapshot) {
+  const merged = mergedValues(local, remote.fields.values, snapshot);
+  for (const name of SYNCED_PREFS) {
+    if (merged[name] !== local[name]) {
+      writePref(name, merged[name]);
+    }
+  }
+  SyncSettings.storeJson(APPLIED_SETTING, remote.cursor);
+  SyncSettings.storeJson(SNAPSHOT_SETTING, localValues());
+  return !sameValues(merged, remote.fields.values);
+}
+
 export const PrefsEngine = {
   name: COLLECTION,
+  collections: [COLLECTION],
+
+  hasPending() {
+    const snapshot = SyncSettings.storedJson(SNAPSHOT_SETTING, null);
+    return !sameValues(localValues(), snapshot);
+  },
 
   async sync(rootKey) {
     const collection = await SyncedCollection.open(rootKey, COLLECTION);
-    const { records } = await collection.pull(0);
+    const { records, cursor } = await collection.pull(
+      SyncSettings.cursor(CURSOR_NAME)
+    );
+    if (collection.isUnreadable(RECORD_ID)) {
+      SyncSettings.setCursor(CURSOR_NAME, cursor);
+      throw new Error("the settings on the server cannot be read with this key");
+    }
     const remote = records.find(({ id }) => id === RECORD_ID);
     const local = localValues();
     const snapshot = SyncSettings.storedJson(SNAPSHOT_SETTING, null);
-    const appliedCursor = SyncSettings.storedJson(APPLIED_SETTING, 0);
-    if (!remote) {
-      await publish(collection, local);
-      return;
-    }
-    if (remote.cursor <= appliedCursor) {
-      if (!sameValues(local, snapshot)) {
-        await publish(collection, local);
-      }
-      return;
-    }
-    const merged = mergedValues(local, remote.fields.values, snapshot);
-    for (const name of SYNCED_PREFS) {
-      if (merged[name] !== local[name]) {
-        writePref(name, merged[name]);
-      }
-    }
-    SyncSettings.storeJson(APPLIED_SETTING, remote.cursor);
-    SyncSettings.storeJson(SNAPSHOT_SETTING, localValues());
-    if (!sameValues(merged, remote.fields.values)) {
+    const isRemoteNewer =
+      remote && remote.cursor > SyncSettings.storedJson(APPLIED_SETTING, 0);
+    const isKnownOnServer =
+      Boolean(remote) || SyncSettings.storedJson(KNOWN_ON_SERVER_SETTING, false);
+    const needsPublishing = isRemoteNewer
+      ? applyRemote(remote, local, snapshot)
+      : !isKnownOnServer || !sameValues(local, snapshot);
+    if (needsPublishing) {
       await publish(collection, localValues());
     }
+    SyncSettings.storeJson(KNOWN_ON_SERVER_SETTING, true);
+    SyncSettings.setCursor(CURSOR_NAME, cursor);
   },
 };

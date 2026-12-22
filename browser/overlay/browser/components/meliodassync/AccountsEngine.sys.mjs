@@ -10,6 +10,12 @@ const ID_CONTEXT = "meliodas-account-id-v1";
 
 export const AccountsEngine = {
   name: "accounts",
+  collections: [COLLECTION],
+
+  async hasPending() {
+    await Accounts.init();
+    return [...Accounts.records.values()].some(({ unsynced }) => unsynced);
+  },
 
   async sync(rootKey) {
     await Accounts.init();

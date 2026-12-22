@@ -11,6 +11,12 @@ const ID_CONTEXT = "meliodas-site-trust-id-v1";
 
 export const SiteTrustEngine = {
   name: "site trust",
+  collections: [COLLECTION],
+
+  async hasPending() {
+    await SiteTrust.init();
+    return SiteTrust.unsynced().length > 0;
+  },
 
   async sync(rootKey) {
     await SiteTrust.init();

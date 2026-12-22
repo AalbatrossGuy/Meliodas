@@ -10,6 +10,12 @@ const ID_CONTEXT = "meliodas-search-rule-id-v1";
 
 export const SearchRulesEngine = {
   name: "search rules",
+  collections: [COLLECTION],
+
+  async hasPending() {
+    await SiteRules.init();
+    return SiteRules.rules.some(({ unsynced }) => unsynced);
+  },
 
   async sync(rootKey) {
     await SiteRules.init();

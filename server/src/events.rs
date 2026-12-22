@@ -4,14 +4,15 @@ use std::sync::Arc;
 use axum::extract::State;
 use axum::response::Sse;
 use axum::response::sse::{Event, KeepAlive};
-use futures_util::Stream;
 use futures_util::stream::unfold;
+use futures_util::{Stream, StreamExt};
 use tokio::sync::broadcast::Receiver;
 use tokio::sync::broadcast::error::RecvError;
+use tokio::time::sleep;
 
 use crate::AppState;
 use crate::auth::Account;
-use crate::push::{ChangeMessage, ChangeNotice, KEEPALIVE_INTERVAL};
+use crate::push::{ChangeMessage, ChangeNotice, KEEPALIVE_INTERVAL, SESSION_LIMIT};
 
 async fn next_notice(notices: &mut Receiver<ChangeNotice>, subject: &str) -> Option<ChangeNotice> {
     loop {
@@ -33,5 +34,6 @@ pub async fn stream_changes(
         let text = serde_json::to_string(&ChangeMessage::from(&notice)).unwrap_or_default();
         Some((Ok(Event::default().data(text)), (notices, subject)))
     });
-    Sse::new(changes).keep_alive(KeepAlive::new().interval(KEEPALIVE_INTERVAL))
+    let until_session_end = changes.take_until(sleep(SESSION_LIMIT));
+    Sse::new(until_session_end).keep_alive(KeepAlive::new().interval(KEEPALIVE_INTERVAL))
 }

@@ -18,6 +18,10 @@ const STATE_LABELS = {
   "needs-key": "Waiting for the encryption key",
 };
 
+const ATTENTION_LABEL = "Needs attention";
+const UNREADABLE_SIGN_IN =
+  "Meliodas could not read its saved sync sign-in. Unlock your saved passwords, then reload this page.";
+
 const element = id => document.getElementById(id);
 
 function setHidden(id, hidden) {
@@ -31,9 +35,14 @@ function listItem(text, className = "") {
   return item;
 }
 
+function statusLabel({ state, unreadable }) {
+  const needsAttention = state === "idle" && unreadable > 0;
+  return needsAttention ? ATTENTION_LABEL : (STATE_LABELS[state] ?? state);
+}
+
 function renderStatus() {
-  const { state, lastSyncAt, errors } = SyncScheduler.status;
-  element("status-line").textContent = STATE_LABELS[state] ?? state;
+  const { lastSyncAt, errors } = SyncScheduler.status;
+  element("status-line").textContent = statusLabel(SyncScheduler.status);
   element("last-sync-line").textContent = lastSyncAt
     ? `Last sync ${new Date(lastSyncAt).toLocaleString()}`
     : "Not synced yet";
@@ -92,8 +101,8 @@ function deviceItem({ id, name, platform, last_seen: lastSeen }) {
 }
 
 async function renderDevices() {
-  const devices = (await SyncClient.listDevices().catch(() => null)) ?? [];
-  const items = devices.map(deviceItem);
+  const listed = await SyncClient.listDevices().catch(() => null);
+  const items = (Array.isArray(listed) ? listed : []).map(deviceItem);
   element("device-list").replaceChildren(...items);
   setHidden("devices-section", !items.length);
 }
@@ -107,10 +116,28 @@ async function renderKeySection() {
   setHidden("restore-key-form", !hasRemote);
 }
 
-async function render() {
-  renderStatus();
+function showUnreadableSignIn() {
+  element("status-line").textContent = STATE_LABELS.error;
+  element("account-line").textContent = UNREADABLE_SIGN_IN;
+}
+
+async function savedSignIn() {
   const signedIn = await SyncAuth.isSignedIn();
   const hasKey = signedIn && (await SyncKeys.hasLocalRootKey());
+  return { signedIn, hasKey };
+}
+
+async function render() {
+  renderStatus();
+  const signIn = await savedSignIn().catch(() => null);
+  if (!signIn) {
+    showUnreadableSignIn();
+    return;
+  }
+  await renderAccount(signIn);
+}
+
+async function renderAccount({ signedIn, hasKey }) {
   element("account-line").textContent = signedIn
     ? "Signed in with your Keycloak account."
     : "Sign in with your Keycloak account to sync bookmarks, history, tabs and settings.";

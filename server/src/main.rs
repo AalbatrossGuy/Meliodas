@@ -31,6 +31,7 @@ pub struct AppState {
     pub database: PgPool,
     pub token_verifier: TokenVerifier,
     pub change_notices: broadcast::Sender<ChangeNotice>,
+    pub store_id: String,
 }
 
 fn build_router(state: Arc<AppState>, settings: &Settings) -> Router {
@@ -78,11 +79,16 @@ async fn main() {
         .run(&database)
         .await
         .expect("database migration failed");
+    let store_id = sqlx::query_scalar::<_, String>("SELECT store_id FROM sync_store")
+        .fetch_one(&database)
+        .await
+        .expect("store identity missing");
     let (change_notices, _) = broadcast::channel(CHANGE_NOTICE_BUFFER);
     let state = Arc::new(AppState {
         database,
         token_verifier: TokenVerifier::new(settings.issuer_url.clone(), settings.client_id.clone()),
         change_notices,
+        store_id,
     });
     let listener = TcpListener::bind(settings.bind_address)
         .await

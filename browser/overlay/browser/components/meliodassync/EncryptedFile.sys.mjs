@@ -22,7 +22,15 @@ export class EncryptedFile {
     const values = await secretDecoderRing().asyncDecryptStrings(
       names.map(name => sealed[name])
     );
-    return Object.fromEntries(names.map((name, index) => [name, values[index]]));
+    const opened = names
+      .map((name, index) => [name, values[index]])
+      .filter(([, value]) => value);
+    if (opened.length < names.length) {
+      await IOUtils.copy(this.path, `${this.path}.unreadable`, {
+        noOverwrite: true,
+      }).catch(() => null);
+    }
+    return Object.fromEntries(opened);
   }
 
   async write(texts) {

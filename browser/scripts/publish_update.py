@@ -5,14 +5,15 @@ import json
 import shlex
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 from build import BuildTarget
-from firefox_release import read_pinned_release
+from firefox_release import APP_RESOURCES, read_meliodas_version
 
 RELEASE_TARGET = BuildTarget(platform="macos", profile="release")
-APP_RESOURCES = Path("Meliodas.app") / "Contents" / "Resources"
 CHUNK_SIZE = 1024 * 1024
+NOTICE_VALID_SECONDS = 90 * 24 * 60 * 60
 SIGN_STDIN_COMMAND = (
     "set -e; unsigned=$(mktemp); trap 'rm -f \"$unsigned\"' EXIT; "
     "cat > \"$unsigned\"; "
@@ -49,17 +50,20 @@ def code_hash(app: Path) -> str:
     raise SystemExit(f"{app} has no code hash")
 
 
-def write_manifest(installer: Path, manifest_path: Path) -> dict[str, str]:
-    version, _ = read_pinned_release()
+def write_manifest(
+    installer: Path, manifest_path: Path
+) -> dict[str, str | int]:
     application_ini = RELEASE_TARGET.staging_dir / APP_RESOURCES / (
         "application.ini"
     )
-    manifest = {
-        "version": version,
+    manifest: dict[str, str | int] = {
+        "version": read_meliodas_version(),
         "buildId": build_id(application_ini),
         "url": installer.name,
         "sha256": file_sha256(installer),
         "codeHash": code_hash(RELEASE_TARGET.staging_dir / "Meliodas.app"),
+        "platform": RELEASE_TARGET.platform,
+        "expires": int(time.time()) + NOTICE_VALID_SECONDS,
     }
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
     return manifest
@@ -74,8 +78,9 @@ def copy_for_build(notice_path: Path, build: str) -> Path:
 
 
 def write_signature(manifest_path: Path, signing_host: str) -> Path:
+    remote_command = f"bash -o pipefail -c {shlex.quote(SIGN_STDIN_COMMAND)}"
     signed = subprocess.run(
-        ["ssh", signing_host, f"bash -o pipefail -c {shlex.quote(SIGN_STDIN_COMMAND)}"],
+        ["ssh", signing_host, remote_command],
         input=manifest_path.read_bytes(),
         stdout=subprocess.PIPE,
         check=True,
@@ -103,8 +108,7 @@ def parse_arguments() -> argparse.Namespace:
 
 def main() -> None:
     arguments = parse_arguments()
-    version, _ = read_pinned_release()
-    installer = RELEASE_TARGET.dmg_path(version)
+    installer = RELEASE_TARGET.dmg_path(read_meliodas_version())
     if not installer.exists():
         raise SystemExit(f"{installer} missing; run build.py first.")
     signing_host = arguments.destination.partition(":")[0]
@@ -113,7 +117,7 @@ def main() -> None:
         manifest = write_manifest(installer, manifest_path)
         signature_path = write_signature(manifest_path, signing_host)
         build_notices = [
-            copy_for_build(path, manifest["buildId"])
+            copy_for_build(path, str(manifest["buildId"]))
             for path in (signature_path, manifest_path)
         ]
         upload([installer, *build_notices], arguments.destination)

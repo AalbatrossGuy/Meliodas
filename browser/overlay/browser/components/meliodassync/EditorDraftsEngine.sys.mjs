@@ -24,6 +24,7 @@ async function sendDraft(collection, drafts, change) {
 
 export const EditorDraftsEngine = {
   name: "editor drafts",
+  collections: [COLLECTION],
 
   async sync(rootKey) {
     const collection = await SyncedCollection.open(rootKey, COLLECTION);

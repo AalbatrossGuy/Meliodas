@@ -3,6 +3,7 @@
   --muted: light-dark(#5c5c66, #a9a9b3);
   --line: light-dark(#dcdce2, #38383f);
   --accent: light-dark(#0b57d0, #8ab4f8);
+  --on-accent: light-dark(#fff, #111);
 }
 
 [hidden] {
@@ -50,7 +51,7 @@ button.primary,
 nav button[aria-pressed="true"] {
   background: var(--accent);
   border-color: var(--accent);
-  color: light-dark(#fff, #111);
+  color: var(--on-accent);
 }
 
 :focus-visible {
