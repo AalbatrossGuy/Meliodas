@@ -70,15 +70,13 @@ export const EditorLibraryEngine = {
       if (since === 0) {
         store.book.markAllUnsynced();
       }
-      const incoming = changes.records
-        .filter(({ id }) => id.startsWith(prefix))
-        .map(({ fields }) => fields);
+      const incoming = changes.records.filter(({ id }) => id.startsWith(prefix));
       if (incoming.length) {
         await store.book.applyRemote(incoming, merge);
       }
       refused += await push(collection, rootKey, shelf);
     }
-    SyncSettings.setCursor(CURSOR_NAME, changes.cursor);
+    await collection.keepCursor(CURSOR_NAME);
     if (refused) {
       throw new Error(`${refused} snippets or site codes are too large to sync`);
     }

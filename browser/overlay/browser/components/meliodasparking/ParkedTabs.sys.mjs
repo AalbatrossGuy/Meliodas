@@ -105,11 +105,11 @@ export const ParkedTabs = {
     return this.save();
   },
 
-  applyRemote(records, { isComplete }) {
-    if (isComplete) {
-      const idsOnServer = new Set(records.map(({ id }) => id));
+  applyRemote(records, { idsOnServer }) {
+    if (idsOnServer) {
+      const known = new Set(idsOnServer);
       for (const id of this.tabs.keys()) {
-        if (!idsOnServer.has(id)) {
+        if (!known.has(id)) {
           this.tabs.delete(id);
         }
       }

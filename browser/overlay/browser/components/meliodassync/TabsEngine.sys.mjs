@@ -34,6 +34,10 @@ export const TabsEngine = {
   cursor: 0,
   lastPublished: "",
 
+  get localCount() {
+    return localTabs().length;
+  },
+
   hasPending() {
     return publishedMark(localTabs()) !== this.lastPublished;
   },
@@ -73,6 +77,7 @@ export const TabsEngine = {
     await this.publish(collection);
     const { records, cursor } = await collection.pull(this.cursor);
     records.forEach(record => this.keep(record));
+    await collection.keepVersions();
     this.cursor = cursor;
     this.remoteDevices = [...this.devicesById.values()].sort(
       (first, second) => second.changedAt - first.changedAt

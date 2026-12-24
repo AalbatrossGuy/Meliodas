@@ -26,17 +26,17 @@ export const SiteFixesEngine = {
     if (since === 0) {
       SiteExceptions.markAllUnsynced();
     }
-    const { records, cursor } = await collection.pull(since);
-    const remote = records
-      .filter(({ id }) => id.startsWith(RECORD_PREFIX))
-      .map(({ id, fields }) => ({
-        ...fields,
-        id: id.slice(RECORD_PREFIX.length),
-      }));
+    const { records } = await collection.pull(since, {
+      owns: id => id.startsWith(RECORD_PREFIX),
+    });
+    const remote = records.map(({ id, fields }) => ({
+      ...fields,
+      id: id.slice(RECORD_PREFIX.length),
+    }));
     await SiteExceptions.applyRemote(remote);
     const outgoing = SiteExceptions.unsynced();
     await collection.push(outgoing.map(outgoingRecord));
     SiteExceptions.markSynced(outgoing);
-    SyncSettings.setCursor(CURSOR_NAME, cursor);
+    await collection.keepCursor(CURSOR_NAME);
   },
 };

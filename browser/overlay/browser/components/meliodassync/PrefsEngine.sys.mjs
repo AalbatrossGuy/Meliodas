@@ -20,6 +20,8 @@ const SYNCED_PREFS = [
   "layout.spellcheckDefault",
   "general.smoothScroll",
   "media.autoplay.default",
+  "meliodas.colors.light",
+  "meliodas.colors.dark",
 ];
 
 function readPref(name) {
@@ -100,14 +102,14 @@ export const PrefsEngine = {
 
   async sync(rootKey) {
     const collection = await SyncedCollection.open(rootKey, COLLECTION);
-    const { records, cursor } = await collection.pull(
-      SyncSettings.cursor(CURSOR_NAME)
-    );
+    const { records } = await collection.pull(SyncSettings.cursor(CURSOR_NAME), {
+      owns: id => id === RECORD_ID,
+    });
     if (collection.isUnreadable(RECORD_ID)) {
-      SyncSettings.setCursor(CURSOR_NAME, cursor);
+      await collection.keepCursor(CURSOR_NAME);
       throw new Error("the settings on the server cannot be read with this key");
     }
-    const remote = records.find(({ id }) => id === RECORD_ID);
+    const [remote] = records;
     const local = localValues();
     const snapshot = SyncSettings.storedJson(SNAPSHOT_SETTING, null);
     const isRemoteNewer =
@@ -121,6 +123,6 @@ export const PrefsEngine = {
       await publish(collection, localValues());
     }
     SyncSettings.storeJson(KNOWN_ON_SERVER_SETTING, true);
-    SyncSettings.setCursor(CURSOR_NAME, cursor);
+    await collection.keepCursor(CURSOR_NAME);
   },
 };

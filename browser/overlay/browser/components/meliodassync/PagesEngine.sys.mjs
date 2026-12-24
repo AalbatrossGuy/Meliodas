@@ -1,6 +1,6 @@
 import { PageStore } from "moz-src:///browser/components/meliodaspages/PageStore.sys.mjs";
-import { SyncAuth } from "moz-src:///browser/components/meliodassync/SyncAuth.sys.mjs";
 import { SyncKeys } from "moz-src:///browser/components/meliodassync/SyncKeys.sys.mjs";
+import { SyncPlace } from "moz-src:///browser/components/meliodassync/SyncPlace.sys.mjs";
 import { SyncSettings } from "moz-src:///browser/components/meliodassync/SyncSettings.sys.mjs";
 import { SyncedCollection } from "moz-src:///browser/components/meliodassync/SyncRecords.sys.mjs";
 
@@ -37,8 +37,7 @@ async function uploadRemoval(pages, pictures, { id, pictureNames }) {
 
 async function uploadPage(pages, pictures, page) {
   const { id, address, site, title, byline, article, body } = page;
-  const { pictureNames, savedAt } = page;
-  const addressKeys = await PageStore.addressKeys(id);
+  const { pictureNames, savedAt, addressKeys } = page;
   const fields = {
     address,
     site,
@@ -50,7 +49,7 @@ async function uploadPage(pages, pictures, page) {
     savedAt,
     addressKeys,
   };
-  const sealed = await pages.sealed({ id, fields });
+  const [sealed] = await pages.sealed([{ id, fields }]);
   if (sealed.payload.length > MAX_SEALED_LENGTH) {
     throw Object.assign(new Error("saved page too large"), { status: TOO_LARGE });
   }
@@ -113,7 +112,7 @@ export const PagesEngine = {
     for (const { id, fields } of changes.records) {
       await PageStore.applyRemote(id, fields);
     }
-    SyncSettings.setCursor(CURSOR_NAME, changes.cursor);
+    await pages.keepCursor(CURSOR_NAME);
     const refused = await uploadUnsynced(
       pages,
       pictures,
@@ -128,7 +127,7 @@ export const PagesEngine = {
   async fetchPicture(id, name) {
     const canFetch =
       SyncSettings.isConfigured &&
-      (await SyncAuth.isSignedIn()) &&
+      (await SyncPlace.isConnected()) &&
       (await SyncKeys.hasLocalRootKey());
     if (!canFetch) {
       return null;

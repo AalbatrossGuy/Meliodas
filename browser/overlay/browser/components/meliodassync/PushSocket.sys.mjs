@@ -90,7 +90,8 @@ export class PushSocket {
   }
 
   opened(token) {
-    this.channel.sendMsg(JSON.stringify({ token }));
+    const minutes = SyncSettings.connectionMinutes;
+    this.channel.sendMsg(JSON.stringify({ token, minutes }));
     this.connectedAt = Date.now();
     const wasGoneLong =
       this.droppedAt > 0 && this.connectedAt - this.droppedAt >= LONG_GAP_MS;
@@ -126,6 +127,10 @@ export class PushSocket {
       this.reconnectDelay
     );
     this.reconnectDelay = Math.min(this.reconnectDelay * 2, MAX_RECONNECT_DELAY_MS);
+  }
+
+  renew() {
+    this.channel?.close(Ci.nsIWebSocketChannel.CLOSE_NORMAL, "");
   }
 
   stop() {

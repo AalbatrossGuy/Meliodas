@@ -1,3 +1,7 @@
+import {
+  HistoryReset,
+  RESET_RECORD_ID,
+} from "moz-src:///browser/components/meliodassync/HistoryReset.sys.mjs";
 import { SyncSettings } from "moz-src:///browser/components/meliodassync/SyncSettings.sys.mjs";
 import { SyncedCollection } from "moz-src:///browser/components/meliodassync/SyncRecords.sys.mjs";
 
@@ -38,6 +42,9 @@ function noteChange(event) {
 }
 
 function onPlacesEvents(events) {
+  if (HistoryReset.isRemovingVisits) {
+    return;
+  }
   for (const event of events) {
     const ignored =
       !event.pageGuid ||
@@ -82,8 +89,10 @@ function visitKey(visit, date = visitDate(visit)) {
 
 function unseenVisits(incoming, local, knownTransitions) {
   const seen = new Set(local.map(visit => visitKey(visit)));
-  const oldestCompared =
-    local.length >= COMPARED_VISITS ? visitDate(local.at(-1)).getTime() : 0;
+  const oldestCompared = Math.max(
+    HistoryReset.clearedAt + 1,
+    local.length >= COMPARED_VISITS ? visitDate(local.at(-1)).getTime() : 0
+  );
   const unseen = [];
   for (const visit of incoming) {
     const isUsable =
@@ -119,7 +128,18 @@ async function followRename(id, url) {
   }
 }
 
-async function applyRecord({ id, fields }) {
+async function hasVisits(guid) {
+  const info = await lazy.PlacesSyncUtils.history.fetchURLInfoForGuid(guid);
+  const visits =
+    info && (await lazy.PlacesSyncUtils.history.fetchVisitsForURL(info.url));
+  return Boolean(visits?.length);
+}
+
+async function applyRecord({ id, fields, isContested }) {
+  if (fields.clearedAt && (await hasVisits(id))) {
+    changedGuids.add(id);
+    return;
+  }
   incomingGuids.add(id);
   if (fields.deleted) {
     await lazy.PlacesUtils.history.remove(id);
@@ -132,6 +152,11 @@ async function applyRecord({ id, fields }) {
   if (pageInfo) {
     await followRename(id, fields.histUri);
     await lazy.PlacesUtils.history.insertMany([pageInfo]);
+  }
+  if (isContested) {
+    const { histUri } = fields;
+    const guid = await lazy.PlacesSyncUtils.history.fetchGuidForURL(histUri);
+    changedGuids.add(guid ?? id);
   }
 }
 
@@ -150,7 +175,15 @@ async function visitedEntry(guid) {
   if (!info) {
     return null;
   }
-  const visits = await lazy.PlacesSyncUtils.history.fetchVisitsForURL(info.url);
+  const allVisits = await lazy.PlacesSyncUtils.history.fetchVisitsForURL(
+    info.url
+  );
+  const visits = allVisits.filter(
+    visit => visitDate(visit).getTime() > HistoryReset.clearedAt
+  );
+  if (allVisits.length && !visits.length) {
+    return null;
+  }
   return {
     id: guid,
     fields: { id: guid, histUri: info.url, title: info.title || "", visits },
@@ -171,6 +204,29 @@ async function outgoingEntries(visitedGuids, deletedGuids) {
     }
   }
   return [...entries.values()];
+}
+
+async function resetEntries(collection, clearedAt) {
+  const removals = [];
+  for (const id of await collection.liveIds()) {
+    if (id === RESET_RECORD_ID) {
+      continue;
+    }
+    if (await hasVisits(id)) {
+      changedGuids.add(id);
+    } else {
+      removals.push({ id, fields: { id, deleted: true, clearedAt } });
+    }
+  }
+  return [{ id: RESET_RECORD_ID, fields: { clearedAt } }, ...removals];
+}
+
+async function receiveAll(records, isFirstPull) {
+  const reset = records.find(({ id }) => id === RESET_RECORD_ID);
+  if (reset) {
+    await HistoryReset.receive(reset, { keepsLocalVisits: isFirstPull });
+  }
+  await applyIncoming(records.filter(record => record !== reset));
 }
 
 function takeAll(guids) {
@@ -196,7 +252,12 @@ export const HistoryEngine = {
   },
 
   hasPending() {
-    return !sessionScanDone || changedGuids.size > 0 || removedGuids.size > 0;
+    return (
+      !sessionScanDone ||
+      changedGuids.size > 0 ||
+      removedGuids.size > 0 ||
+      HistoryReset.requestedAt > 0
+    );
   },
 
   forget() {
@@ -211,23 +272,38 @@ export const HistoryEngine = {
       await scanVisitsSince(scanStartDate());
       sessionScanDone = true;
     }
-    const { records, cursor } = await collection.pull(
-      SyncSettings.cursor(COLLECTION),
-      { excludeOwn: true }
-    );
-    await applyIncoming(records);
+    const { records } = await collection.pull(SyncSettings.cursor(COLLECTION), {
+      excludeOwn: SyncSettings.hasSynced(COLLECTION),
+    });
+    const requestedAt = HistoryReset.requestedAt;
+    if (requestedAt) {
+      await HistoryReset.receive(
+        { fields: { clearedAt: requestedAt } },
+        { keepsLocalVisits: false }
+      );
+    }
+    await receiveAll(records, !SyncSettings.hasSynced(COLLECTION));
+    const resetting = requestedAt
+      ? await resetEntries(collection, requestedAt)
+      : [];
     const visitedGuids = takeAll(changedGuids);
     const deletedGuids = takeAll(removedGuids);
     const uploadStartedAt = Date.now();
     try {
-      await collection.push(await outgoingEntries(visitedGuids, deletedGuids));
+      const outgoing = await outgoingEntries(visitedGuids, deletedGuids);
+      const resetIds = new Set(resetting.map(({ id }) => id));
+      await collection.push([
+        ...resetting,
+        ...outgoing.filter(({ id }) => !resetIds.has(id)),
+      ]);
     } catch (error) {
       putBack(changedGuids, visitedGuids);
       putBack(removedGuids, deletedGuids);
       throw error;
     }
     SyncSettings.storeJson(LAST_UPLOAD_SETTING, uploadStartedAt);
-    SyncSettings.setCursor(COLLECTION, cursor);
+    HistoryReset.finishRequest(requestedAt);
+    await collection.keepCursor(COLLECTION);
     incomingGuids.clear();
   },
 };

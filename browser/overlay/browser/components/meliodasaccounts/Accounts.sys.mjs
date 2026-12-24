@@ -1,9 +1,17 @@
 import { EncryptedFile } from "moz-src:///browser/components/meliodassync/EncryptedFile.sys.mjs";
+import { settledTime } from "moz-src:///browser/components/meliodassync/RecordOrder.sys.mjs";
 
 const accountsFile = new EncryptedFile("meliodas-accounts.json");
 const METHODS = ["password", "code", "provider", "passkey", "unknown"];
 const SITE = /^[a-z0-9._-]{1,253}$/;
 const MAX_NAME_LENGTH = 320;
+const TIME_FIELDS = [
+  "firstSignIn",
+  "lastSignIn",
+  "lastVisit",
+  "addedAt",
+  "deletedAt",
+];
 
 export const ACCOUNTS_CHANGED = "meliodas-accounts:changed";
 
@@ -46,6 +54,14 @@ function cleanRecord(record) {
     lastVisit,
     addedAt: isDate(addedAt) ? addedAt : 0,
   };
+}
+
+function withSettledTimes(record) {
+  const times = TIME_FIELDS.filter(name => record[name]).map(name => [
+    name,
+    settledTime(record[name]),
+  ]);
+  return { ...record, ...Object.fromEntries(times) };
 }
 
 function earliest(first, second) {
@@ -213,7 +229,8 @@ export const Accounts = {
   async applyRemote(records) {
     await this.init();
     let hasChanges = false;
-    for (const incoming of records.filter(isValidRecord)) {
+    for (const record of records.filter(isValidRecord)) {
+      const incoming = withSettledTimes(record);
       const key = keyOf(incoming);
       const current = this.records.get(key);
       const result = current ? merged(current, incoming) : incoming;

@@ -24,12 +24,10 @@ export const SearchRulesEngine = {
     if (since === 0) {
       SiteRules.markAllUnsynced();
     }
-    const { records, cursor } = await collection.pull(since);
-    SiteRules.applyRemote(
-      records
-        .filter(({ id }) => id.startsWith(RECORD_PREFIX))
-        .map(({ fields }) => fields)
-    );
+    const { records } = await collection.pull(since, {
+      owns: id => id.startsWith(RECORD_PREFIX),
+    });
+    SiteRules.applyRemote(records);
     const outgoing = SiteRules.takeUnsynced();
     const ids = await HiddenRecordIds.create(rootKey, RECORD_PREFIX, ID_CONTEXT);
     await collection.push(
@@ -43,6 +41,6 @@ export const SearchRulesEngine = {
     if (outgoing.length) {
       SiteRules.markSynced(outgoing);
     }
-    SyncSettings.setCursor(CURSOR_NAME, cursor);
+    await collection.keepCursor(CURSOR_NAME);
   },
 };

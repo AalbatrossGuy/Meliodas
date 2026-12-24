@@ -1,4 +1,8 @@
 import { EncryptedFile } from "moz-src:///browser/components/meliodassync/EncryptedFile.sys.mjs";
+import {
+  isRemoteChosen,
+  settledTime,
+} from "moz-src:///browser/components/meliodassync/RecordOrder.sys.mjs";
 
 const trustFile = new EncryptedFile("meliodas-site-trust.json");
 const SITE = /^[a-z0-9._-]{1,253}$/;
@@ -76,12 +80,28 @@ export const SiteTrust = {
   },
 
   newerChoices(incoming) {
-    return incoming.filter(isValidChoice).filter(choice => {
-      const known = this.get(choice.site);
-      const isOutdated =
-        choice.registeredAt + DAY_MS < (known.registeredAt ?? 0);
-      return choice.chosenAt > (known.chosenAt ?? 0) && !isOutdated;
-    });
+    return incoming
+      .filter(({ fields }) => isValidChoice(fields))
+      .filter(record => this.isNewer(record))
+      .map(({ fields }) => ({
+        ...fields,
+        chosenAt: settledTime(fields.chosenAt),
+      }));
+  },
+
+  isNewer(record) {
+    const { site, registeredAt, chosenAt } = record.fields;
+    const known = this.get(site);
+    const isForEarlierOwner =
+      registeredAt + DAY_MS < (known.registeredAt ?? 0);
+    const isChosen =
+      !known.choice ||
+      isRemoteChosen(record, {
+        isEdited: known.isUnsynced,
+        localTime: known.chosenAt,
+        remoteTime: settledTime(chosenAt),
+      });
+    return isChosen && !isForEarlierOwner;
   },
 
   acceptChoice({ site, choice, registeredAt, chosenAt }) {

@@ -1,33 +1,16 @@
 from collections.abc import Iterator
-from typing import Any
 
 import pytest
 from browser_window import BrowserWindow
 from local_sites import LocalSite
-from record_server import ROOT_KEY, RecordServer
+from record_server import RecordServer
+from sync_steps import (
+    decrypted,
+    push_from_other_device,
+    sync_now,
+    with_modules,
+)
 
-MODULES = """
-const sync = name => ChromeUtils.importESModule(
-  `moz-src:///browser/components/meliodassync/${name}.sys.mjs`)[name];
-const { SiteRules } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/meliodassearch/SiteRules.sys.mjs");
-const { PlacesUtils } = ChromeUtils.importESModule(
-  "resource://gre/modules/PlacesUtils.sys.mjs");
-const { SyncedCollection } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/meliodassync/SyncRecords.sys.mjs");
-const key = Uint8Array.fromBase64(arguments[0], { alphabet: "base64url" });
-"""
-AS_OTHER_DEVICE = """
-const [, collectionName, id, fields] = arguments;
-const ownId = sync("SyncSettings").deviceId;
-Services.prefs.setStringPref("meliodas.sync.deviceId", "other-device");
-try {
-  const collection = await SyncedCollection.open(key, collectionName);
-  await collection.push([{ id, fields }]);
-} finally {
-  Services.prefs.setStringPref("meliodas.sync.deviceId", ownId);
-}
-"""
 VISITS = """
 const { PlacesSyncUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/PlacesSyncUtils.sys.mjs");
@@ -61,35 +44,6 @@ def records(browser: BrowserWindow) -> Iterator[RecordServer]:
     server.sign_in(browser)
     yield server
     server.close()
-
-
-def with_modules(browser: BrowserWindow, body: str, *values: Any) -> Any:
-    return browser.run_async(MODULES + body, ROOT_KEY, *values)
-
-
-def sync_now(browser: BrowserWindow) -> list[str]:
-    return with_modules(
-        browser,
-        """const scheduler = sync("SyncScheduler");
-        await scheduler.syncNow();
-        return [scheduler.status.state, ...scheduler.status.errors];""",
-    )
-
-
-def push_from_other_device(
-    browser: BrowserWindow, collection: str, record_id: str, fields: dict
-) -> None:
-    with_modules(browser, AS_OTHER_DEVICE, collection, record_id, fields)
-
-
-def decrypted(browser: BrowserWindow, collection: str) -> list[dict]:
-    return with_modules(
-        browser,
-        """const synced = await SyncedCollection.open(key, arguments[1]);
-        const { records } = await synced.pull(0);
-        return records.map(record => record.fields);""",
-        collection,
-    )
 
 
 def test_bookmarks_and_search_rules_leave_only_encrypted(
@@ -429,5 +383,22 @@ def test_signed_out_sends_nothing(
     with_modules(browser, 'await sync("SecretStore").clear();')
     sent_before = len(records.uploaded)
 
-    assert sync_now(browser)[0] == "signed-out"
+    assert sync_now(browser) == ["off"]
+    assert len(records.uploaded) == sent_before
+
+
+def test_sync_sleeps_until_someone_signs_in(
+    browser: BrowserWindow, records: RecordServer
+) -> None:
+    with_modules(browser, 'await sync("SyncScheduler").signOut();')
+    sent_before = len(records.uploaded)
+
+    assert sync_now(browser) == ["off"]
+    assert with_modules(
+        browser, 'return sync("SyncScheduler").pushSocket === null;'
+    )
+    assert not browser.run(
+        "return document.documentElement"
+        ".hasAttribute('meliodas-sync-attention')"
+    )
     assert len(records.uploaded) == sent_before

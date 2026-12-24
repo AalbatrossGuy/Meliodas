@@ -24,12 +24,10 @@ export const AccountsEngine = {
     if (since === 0) {
       Accounts.markAllUnsynced();
     }
-    const { records, cursor } = await collection.pull(since);
-    await Accounts.applyRemote(
-      records
-        .filter(({ id }) => id.startsWith(RECORD_PREFIX))
-        .map(({ fields }) => fields)
-    );
+    const { records } = await collection.pull(since, {
+      owns: id => id.startsWith(RECORD_PREFIX),
+    });
+    await Accounts.applyRemote(records.map(({ fields }) => fields));
     const outgoing = Accounts.takeUnsynced();
     const ids = await HiddenRecordIds.create(rootKey, RECORD_PREFIX, ID_CONTEXT);
     await collection.push(
@@ -43,6 +41,6 @@ export const AccountsEngine = {
     if (outgoing.length) {
       await Accounts.markSynced(outgoing);
     }
-    SyncSettings.setCursor(CURSOR_NAME, cursor);
+    await collection.keepCursor(CURSOR_NAME);
   },
 };

@@ -25,12 +25,10 @@ export const SiteTrustEngine = {
     if (since === 0) {
       SiteTrust.markAllUnsynced();
     }
-    const { records, cursor } = await collection.pull(since);
-    HandoverGuard.applyChoices(
-      records
-        .filter(({ id }) => id.startsWith(RECORD_PREFIX))
-        .map(({ fields }) => fields)
-    );
+    const { records } = await collection.pull(since, {
+      owns: id => id.startsWith(RECORD_PREFIX),
+    });
+    HandoverGuard.applyChoices(records);
     const outgoing = SiteTrust.unsynced();
     const ids = await HiddenRecordIds.create(rootKey, RECORD_PREFIX, ID_CONTEXT);
     await collection.push(
@@ -44,6 +42,6 @@ export const SiteTrustEngine = {
     if (outgoing.length) {
       SiteTrust.markSynced(outgoing);
     }
-    SyncSettings.setCursor(CURSOR_NAME, cursor);
+    await collection.keepCursor(CURSOR_NAME);
   },
 };

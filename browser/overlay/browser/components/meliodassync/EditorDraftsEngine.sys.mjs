@@ -41,7 +41,7 @@ export const EditorDraftsEngine = {
     }
     await drafts.saveStates();
     SyncSettings.storeJson(STARTED_NAME, true);
-    SyncSettings.setCursor(CURSOR_NAME, changes.cursor);
+    await collection.keepCursor(CURSOR_NAME);
     for (const change of await drafts.outgoing()) {
       await sendDraft(collection, drafts, change);
       await drafts.saveStates();

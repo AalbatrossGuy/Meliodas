@@ -1,6 +1,6 @@
 import { ParkedTabs } from "moz-src:///browser/components/meliodasparking/ParkedTabs.sys.mjs";
-import { SyncAuth } from "moz-src:///browser/components/meliodassync/SyncAuth.sys.mjs";
 import { SyncKeys } from "moz-src:///browser/components/meliodassync/SyncKeys.sys.mjs";
+import { SyncPlace } from "moz-src:///browser/components/meliodassync/SyncPlace.sys.mjs";
 import { SyncSettings } from "moz-src:///browser/components/meliodassync/SyncSettings.sys.mjs";
 import { SyncedCollection } from "moz-src:///browser/components/meliodassync/SyncRecords.sys.mjs";
 
@@ -60,7 +60,7 @@ export const ParkingEngine = {
   async isReady() {
     return (
       SyncSettings.isConfigured &&
-      (await SyncAuth.isSignedIn()) &&
+      (await SyncPlace.isConnected()) &&
       (await SyncKeys.hasLocalRootKey())
     );
   },
@@ -74,9 +74,11 @@ export const ParkingEngine = {
       return;
     }
     if (changes.records.length || since === 0) {
-      await ParkedTabs.applyRemote(changes.records, { isComplete: since === 0 });
+      await ParkedTabs.applyRemote(changes.records, {
+        idsOnServer: since === 0 ? changes.idsOnServer : null,
+      });
     }
-    SyncSettings.setCursor(CURSOR_NAME, changes.cursor);
+    await summaries.keepCursor(CURSOR_NAME);
     const contents = await open(rootKey, CONTENTS);
     await removeExpiredSignIns(contents);
     const outgoing = ParkedTabs.unsynced();

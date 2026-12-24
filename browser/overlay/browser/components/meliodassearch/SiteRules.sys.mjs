@@ -1,3 +1,8 @@
+import {
+  isRemoteChosen,
+  settledTime,
+} from "moz-src:///browser/components/meliodassync/RecordOrder.sys.mjs";
+
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   JSONFile: "resource://gre/modules/JSONFile.sys.mjs",
@@ -80,20 +85,29 @@ export const SiteRules = {
     ]);
   },
 
-  applyRemote(incomingRules) {
+  applyRemote(records) {
     const bySite = new Map(this.rules.map(rule => [rule.site, rule]));
     let hasChanges = false;
-    for (const incoming of incomingRules.filter(isValidRule)) {
+    for (const record of records.filter(({ fields }) => isValidRule(fields))) {
+      const incoming = cleanRule(record.fields);
+      incoming.decidedAt = settledTime(incoming.decidedAt);
       const current = bySite.get(incoming.site);
       if (current) {
         current.isOnServer = true;
       }
       const isUnknownReset = !current && incoming.level === "normal";
-      if (isUnknownReset || current?.decidedAt >= incoming.decidedAt) {
+      const isKept =
+        current &&
+        !isRemoteChosen(record, {
+          isEdited: current.unsynced,
+          localTime: current.decidedAt,
+          remoteTime: incoming.decidedAt,
+        });
+      if (isUnknownReset || isKept) {
         continue;
       }
       hasChanges = true;
-      bySite.set(incoming.site, { ...cleanRule(incoming), isOnServer: true });
+      bySite.set(incoming.site, { ...incoming, isOnServer: true });
     }
     if (hasChanges) {
       this.save([...bySite.values()]);

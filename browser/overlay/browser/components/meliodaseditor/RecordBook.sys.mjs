@@ -1,4 +1,8 @@
 import { EncryptedFile } from "moz-src:///browser/components/meliodassync/EncryptedFile.sys.mjs";
+import {
+  isRemoteChosen,
+  settledTime,
+} from "moz-src:///browser/components/meliodassync/RecordOrder.sys.mjs";
 
 export class RecordBook {
   constructor(fileName, { keyOf, isValid, onLoad, onChange }) {
@@ -91,10 +95,19 @@ export class RecordBook {
   }
 
   applyRemote(incoming, merge = record => record) {
-    for (const { deleted, ...record } of incoming) {
+    for (const remote of incoming) {
+      const { deleted, ...record } = remote.fields;
+      record.updatedAt = settledTime(record.updatedAt);
       const key = this.keyOf(record);
       const known = this.records.get(key);
-      if (known && known.updatedAt >= record.updatedAt) {
+      const isKept =
+        known &&
+        !isRemoteChosen(remote, {
+          isEdited: known.isUnsynced,
+          localTime: known.updatedAt,
+          remoteTime: record.updatedAt,
+        });
+      if (isKept) {
         continue;
       }
       if (deleted) {

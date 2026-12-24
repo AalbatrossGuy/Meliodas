@@ -45,6 +45,7 @@ function mirrorRecord(cleartext, modifiedSeconds) {
 
 async function currentSyncId(meta) {
   const { records } = await meta.pull(0);
+  await meta.keepVersions();
   if (meta.isUnreadable(COLLECTION)) {
     throw new Error("the bookmarks on the server cannot be read with this key");
   }
@@ -55,44 +56,47 @@ async function currentSyncId(meta) {
   }
   const syncId = await lazy.PlacesSyncUtils.bookmarks.resetSyncId();
   await meta.push([{ id: COLLECTION, fields: { syncId } }]);
-  SyncSettings.setCursor(COLLECTION, 0);
+  SyncSettings.forgetCursor(COLLECTION);
   return syncId;
 }
 
 async function applyIncoming(mirror, collection) {
-  const { records, cursor } = await collection.pull(
+  const { records, serverTime } = await collection.pull(
     SyncSettings.cursor(COLLECTION),
-    { excludeOwn: true }
+    { excludeOwn: SyncSettings.hasSynced(COLLECTION) }
   );
   const incoming = records
-    .map(({ fields }) => {
-      const { uploadedAt, ...cleartext } = fields;
-      return mirrorRecord(cleartext, uploadedAt);
+    .map(({ fields, storedAt }) => {
+      const { uploadedAt: _uploadedAt, ...cleartext } = fields;
+      return mirrorRecord(cleartext, storedAt / 1000);
     })
     .filter(record => isSyncable(record.cleartext));
   await mirror.store(incoming);
-  return cursor;
+  return serverTime / 1000;
 }
 
-async function uploadOutgoing(mirror, collection, nowSeconds) {
-  const changes = await mirror.apply({ remoteTimeSeconds: nowSeconds });
+async function uploadOutgoing(mirror, collection, serverSeconds) {
+  const changes = await mirror.apply({ remoteTimeSeconds: serverSeconds });
   const outgoing = Object.entries(changes).filter(([, change]) =>
     isSyncable(change.cleartext)
   );
-  await collection.push(
+  const uploadedAt = Date.now() / 1000;
+  const storedAt = await collection.push(
     outgoing.map(([id, change]) => ({
       id,
-      fields: { ...change.cleartext, uploadedAt: nowSeconds },
+      fields: { ...change.cleartext, uploadedAt },
     }))
   );
+  const storedSeconds = storedAt ? storedAt / 1000 : serverSeconds;
   for (const [, change] of outgoing) {
     change.synced = true;
   }
   await mirror.store(
-    outgoing.map(([, change]) => mirrorRecord(change.cleartext, nowSeconds)),
+    outgoing.map(([, change]) => mirrorRecord(change.cleartext, storedSeconds)),
     { needsMerge: false }
   );
   await lazy.PlacesSyncUtils.bookmarks.pushChanges(changes);
+  await mirror.setCollectionLastModified(storedSeconds);
 }
 
 export const BookmarksEngine = {
@@ -119,11 +123,9 @@ export const BookmarksEngine = {
     const mirror = await openMirror();
     try {
       await mirror.ensureCurrentSyncId(syncId);
-      const cursor = await applyIncoming(mirror, collection);
-      const nowSeconds = Date.now() / 1000;
-      await uploadOutgoing(mirror, collection, nowSeconds);
-      await mirror.setCollectionLastModified(nowSeconds);
-      SyncSettings.setCursor(COLLECTION, cursor);
+      const serverSeconds = await applyIncoming(mirror, collection);
+      await uploadOutgoing(mirror, collection, serverSeconds);
+      await collection.keepCursor(COLLECTION);
     } finally {
       await mirror.finalize();
     }
