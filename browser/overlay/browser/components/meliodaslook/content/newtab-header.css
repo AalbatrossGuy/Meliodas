@@ -1,0 +1,75 @@
+body.activity-stream {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+  padding: clamp(24px, 13vh, 150px) 32px 48px;
+
+  &[meliodas-logo-size="none"]:not([meliodas-ring]) {
+    padding-top: clamp(24px, 33vh - 28px, 236px);
+  }
+
+  &[meliodas-logo-size="small"] {
+    --logo-side: 88px;
+  }
+
+  &[meliodas-logo-size="medium"] {
+    --logo-side: 120px;
+  }
+
+  &[meliodas-logo-size="large"] {
+    --logo-side: 156px;
+  }
+}
+
+#meliodas-new-tab-top {
+  position: relative;
+  z-index: 1;
+  order: 0;
+  flex: none;
+  max-width: 100%;
+
+  &:not(:empty) {
+    margin-bottom: 30px;
+  }
+}
+
+.logo-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.logo-picture {
+  width: var(--logo-side);
+  height: var(--logo-side);
+  background: center / contain no-repeat;
+
+  &:not(.own) {
+    background-image: url("chrome://browser/content/meliodaslook/logos/dragon.webp");
+  }
+}
+
+.logo-title {
+  max-width: 100%;
+  margin: 12px 0 0;
+  color: var(--meliodas-text);
+  font-size: calc(var(--logo-side) * 0.06 + 20px);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.logo-subtitle {
+  max-width: 100%;
+  margin: 4px 0 0;
+  color: var(--meliodas-muted);
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,68 @@
+--- a/browser/components/preferences/jar.mn
++++ b/browser/components/preferences/jar.mn
+@@ -37,6 +37,7 @@
+    content/browser/preferences/config/accessibility.mjs                 (config/accessibility.mjs)
+    content/browser/preferences/config/appearance.mjs                    (config/appearance.mjs)
+    content/browser/preferences/config/colors.mjs                        (config/colors.mjs)
++   content/browser/preferences/config/new-tab.mjs                       (config/new-tab.mjs)
+    content/browser/preferences/config/browser-icon.mjs                  (config/browser-icon.mjs)
+    content/browser/preferences/config/aiFeatures.mjs                    (config/aiFeatures.mjs)
+    content/browser/preferences/config/firefoxLabs.mjs                   (config/firefoxLabs.mjs)
+--- a/browser/extensions/newtab/lib/AboutPreferences.sys.mjs
++++ b/browser/extensions/newtab/lib/AboutPreferences.sys.mjs
+@@ -491,55 +491,11 @@
+             type: "info",
+           },
+         },
+-        ...(novaEnabled
+-          ? [
+-              {
+-                id: "firefoxLogo",
+-                l10nId: "home-prefs-firefox-logo-header",
+-                control: "moz-toggle",
+-              },
+-            ]
+-          : []),
+         {
+           id: "webSearch",
+           subcategory: "web-search",
+           l10nId: "home-prefs-search-header2",
+           control: "moz-toggle",
+-        },
+-        {
+-          id: "shortcuts",
+-          subcategory: "topsites",
+-          l10nId: "home-prefs-shortcuts-header-srd",
+-          control: "moz-toggle",
+-          items: [
+-            {
+-              id: "shortcutsRows",
+-              l10nId: "home-prefs-shortcuts-select",
+-              control: "moz-select",
+-              options: [
+-                {
+-                  value: 1,
+-                  l10nId: "home-prefs-sections-rows-option-srd",
+-                  l10nArgs: { num: 1 },
+-                },
+-                {
+-                  value: 2,
+-                  l10nId: "home-prefs-sections-rows-option-srd",
+-                  l10nArgs: { num: 2 },
+-                },
+-                {
+-                  value: 3,
+-                  l10nId: "home-prefs-sections-rows-option-srd",
+-                  l10nArgs: { num: 3 },
+-                },
+-                {
+-                  value: 4,
+-                  l10nId: "home-prefs-sections-rows-option-srd",
+-                  l10nArgs: { num: 4 },
+-                },
+-              ],
+-            },
+-          ],
+         },
+         {
+           id: "widgets",

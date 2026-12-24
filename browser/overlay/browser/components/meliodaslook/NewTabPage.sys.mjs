@@ -1,0 +1,147 @@
+import { NewTabMenu } from "moz-src:///browser/components/meliodaslook/NewTabMenu.sys.mjs";
+import {
+  createHeader,
+  createSites,
+} from "moz-src:///browser/components/meliodaslook/NewTabParts.sys.mjs";
+
+const RESOURCE = "browser/meliodasNewTab.ftl";
+
+function placesOf(container) {
+  return new Map(
+    [...container.querySelectorAll("[data-site]")].map(item => [
+      item.dataset.site,
+      item.getBoundingClientRect(),
+    ])
+  );
+}
+
+export class NewTabPage {
+  #document;
+  #ask;
+  #menu;
+  #top;
+  #sites;
+  #shown = null;
+  #dragged = null;
+
+  constructor(document, ask) {
+    this.#document = document;
+    this.#ask = ask;
+    const l10n = new Localization([RESOURCE], true);
+    this.translate = (id, args) => l10n.formatValueSync(id, args);
+    this.#top = document.createElement("div");
+    this.#top.id = "meliodas-new-tab-top";
+    this.#sites = document.createElement("div");
+    this.#sites.id = "meliodas-new-tab-sites";
+    this.#menu = new NewTabMenu(document, this.translate, ask);
+    const root = document.getElementById("root");
+    root.before(this.#top);
+    root.after(this.#sites);
+    document.body.addEventListener("click", event => this.#onClick(event));
+    document.body.addEventListener("dragstart", event => this.#onDrag(event));
+    document.body.addEventListener("dragover", event => this.#onDragOver(event));
+    document.body.addEventListener("drop", event => this.#onDrop(event));
+  }
+
+  show(shown) {
+    const before = this.#shown;
+    const isSame = JSON.stringify(before) === JSON.stringify(shown);
+    if (isSame) {
+      return;
+    }
+    this.#shown = shown;
+    const hasNewSites =
+      JSON.stringify(before?.sites) !== JSON.stringify(shown.sites);
+    const hasNewDesign = before?.design !== shown.design;
+    if (before?.icons && (hasNewSites || hasNewDesign)) {
+      this.#menu.close();
+      this.#glide(!hasNewDesign);
+    } else {
+      this.#render();
+    }
+  }
+
+  #render() {
+    const { header, design, showsSites } = this.#shown;
+    const { body } = this.#document;
+    const isRing = design === "ring" && showsSites;
+    const list = showsSites
+      ? [createSites(this.#document, this.#shown, this.translate)]
+      : [];
+    const top = header ? [createHeader(this.#document, this.#shown)] : [];
+    body.setAttribute("meliodas-design", design);
+    body.setAttribute("meliodas-logo-size", header?.size ?? "none");
+    body.toggleAttribute("meliodas-ring", isRing);
+    this.#top.replaceChildren(...top, ...(isRing ? list : []));
+    this.#sites.replaceChildren(...(isRing ? [] : list));
+  }
+
+  #glide(isSameDesign) {
+    const { body, defaultView } = this.#document;
+    const before = placesOf(body);
+    this.#render();
+    const style = defaultView.getComputedStyle(body);
+    const timing = {
+      duration: parseFloat(style.getPropertyValue("--meliodas-smooth")),
+      easing: style.getPropertyValue("--meliodas-ease"),
+    };
+    for (const item of body.querySelectorAll("[data-site]")) {
+      const from = isSameDesign && before.get(item.dataset.site);
+      const to = item.getBoundingClientRect();
+      item.animate(
+        from
+          ? [
+              { translate: `${from.left - to.left}px ${from.top - to.top}px` },
+              { translate: "0 0" },
+            ]
+          : [{ opacity: 0 }, { opacity: 1 }],
+        timing
+      );
+    }
+  }
+
+  #siteOf(target) {
+    const id = target.closest?.("[data-site]")?.dataset.site;
+    return this.#shown.sites.find(site => site.id === id);
+  }
+
+  #onClick(event) {
+    const { target } = event;
+    const adder = target.closest("[data-add]");
+    const editor = target.closest("[data-edit]");
+    if (!adder && !editor) {
+      return;
+    }
+    event.preventDefault();
+    const { design, sites } = this.#shown;
+    if (adder) {
+      this.#menu.openForm(adder, { design, sites, group: adder.dataset.add });
+    } else {
+      this.#menu.openChoices(editor, this.#siteOf(editor), { design, sites });
+    }
+  }
+
+  #onDrag(event) {
+    const site = this.#siteOf(event.target);
+    this.#dragged = site?.id ?? null;
+  }
+
+  #onDragOver(event) {
+    if (this.#dragged && this.#siteOf(event.target)) {
+      event.preventDefault();
+    }
+  }
+
+  #onDrop(event) {
+    const target = this.#siteOf(event.target);
+    if (this.#dragged && target) {
+      event.preventDefault();
+      this.#ask("Place", {
+        id: this.#dragged,
+        targetId: target.id,
+        joinsGroup: this.#shown.design === "lists",
+      });
+    }
+    this.#dragged = null;
+  }
+}

@@ -1,0 +1,322 @@
+[meliodas-design="tiles"] .sites {
+  gap: 4px;
+
+  & .site-link {
+    flex-direction: column;
+    gap: 9px;
+    width: 76px;
+    padding: 10px 4px;
+    border-radius: 14px;
+    font-size: 12px;
+    text-align: center;
+
+    &:hover {
+      background: var(--meliodas-hover);
+    }
+  }
+
+  & .site-box {
+    width: 54px;
+    height: 54px;
+    border-radius: 15px;
+    background: var(--meliodas-surface);
+    box-shadow: var(--meliodas-island-shadow);
+  }
+
+  & .add .site-box {
+    box-sizing: border-box;
+    border: 1.5px dashed var(--meliodas-line);
+    background: none;
+    box-shadow: none;
+  }
+
+  & .site-texts {
+    width: 100%;
+  }
+
+  & .site:hover .site-icon {
+    transform: scale(1.1);
+  }
+
+  & .site-edit {
+    inset: 0 0 auto auto;
+  }
+}
+
+[meliodas-design="dock"] .sites {
+  --icon-side: 44px;
+
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 10px 12px;
+  border: 1px solid var(--meliodas-line);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--meliodas-surface) 80%, transparent);
+  box-shadow: var(--meliodas-raised-shadow);
+
+  & .site-link {
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+  }
+
+  & .site-icon {
+    transform-origin: 50% 100%;
+    transition-duration: calc(var(--meliodas-smooth) * 1.25);
+  }
+
+  & .add .site-icon {
+    box-sizing: border-box;
+    border: 1.5px dashed var(--meliodas-line);
+  }
+
+  & .site:is(:hover, :focus-within) .site-icon {
+    transform: scale(1.26) translateY(-3px);
+  }
+
+  & .site:hover + .site .site-icon,
+  & .site:has(+ .site:hover) .site-icon {
+    transform: scale(1.08);
+  }
+
+  & .site-edit {
+    inset: auto auto -14px calc(50% - 13px);
+  }
+}
+
+[meliodas-design="ring"] #meliodas-new-tab-top {
+  display: grid;
+  place-items: center;
+  width: 380px;
+  height: 380px;
+
+  &::before {
+    position: absolute;
+    inset: 28px;
+    border: 1px solid var(--meliodas-line);
+    border-radius: 50%;
+    content: "";
+  }
+
+  & .logo-header {
+    max-width: 210px;
+  }
+
+  & .logo-picture {
+    width: min(var(--logo-side), 120px);
+    height: min(var(--logo-side), 120px);
+  }
+
+  & .logo-title {
+    margin-top: 8px;
+    font-size: 22px;
+  }
+
+  & .logo-subtitle {
+    font-size: 12px;
+  }
+}
+
+[meliodas-design="ring"] .sites {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+
+  & .site {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 54px;
+    height: 54px;
+    margin: -27px;
+    transform: rotate(var(--angle)) translateY(-162px) rotate(calc(-1 * var(--angle)));
+    pointer-events: auto;
+
+    &:is(:hover, :focus-within) {
+      z-index: 4;
+    }
+  }
+
+  & .site-link {
+    justify-content: center;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: var(--meliodas-surface);
+    box-shadow:
+      0 0 0 1px var(--meliodas-line),
+      var(--meliodas-island-shadow);
+
+    &:is(:hover, :focus-visible) {
+      transform: scale(1.14);
+    }
+  }
+}
+
+:is([meliodas-design="dock"], [meliodas-design="ring"]) .sites {
+  & .site-texts {
+    position: absolute;
+    left: 50%;
+    max-width: 180px;
+    padding: 3px 10px;
+    border: 1px solid var(--meliodas-line);
+    border-radius: 8px;
+    background: var(--meliodas-surface);
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0;
+    translate: -50% 6px;
+    pointer-events: none;
+    transition:
+      opacity var(--meliodas-smooth) var(--meliodas-ease),
+      translate var(--meliodas-smooth) var(--meliodas-ease);
+  }
+
+  & .site:is(:hover, :focus-within) .site-texts {
+    opacity: 1;
+    translate: -50% 0;
+  }
+}
+
+[meliodas-design="dock"] .sites .site-texts {
+  bottom: calc(100% + 14px);
+}
+
+[meliodas-design="ring"] .sites .site-texts {
+  top: calc(100% + 6px);
+}
+
+[meliodas-design="cards"] .sites {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  gap: 10px;
+
+  & .site-link {
+    gap: 11px;
+    width: 100%;
+    height: 62px;
+    padding: 12px;
+    border: 1px solid var(--meliodas-line);
+    border-radius: 14px;
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--site-color, transparent) 15%, var(--meliodas-surface)),
+      var(--meliodas-surface) 62%
+    );
+    font-size: 13px;
+  }
+
+  & .site:not(.add):hover .site-link {
+    border-color: color-mix(in srgb, var(--site-color) 55%, var(--meliodas-line));
+    box-shadow: var(--meliodas-raised-shadow);
+    transform: translateY(-3px);
+  }
+
+  & .add .site-link {
+    border-style: dashed;
+    background: none;
+
+    &:hover {
+      background: var(--meliodas-hover);
+    }
+  }
+
+  & .site-name {
+    font-weight: 600;
+  }
+
+  & .site-address {
+    display: block;
+    color: var(--meliodas-muted);
+    font-size: 12px;
+  }
+}
+
+[meliodas-design="lists"] .sites {
+  --icon-side: 22px;
+
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 230px));
+  gap: 14px;
+  align-items: start;
+
+  & h2 {
+    overflow: hidden;
+    margin: 0 0 6px 10px;
+    color: var(--meliodas-muted);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  & ul {
+    padding: 5px;
+    border: 1px solid var(--meliodas-line);
+    border-radius: 14px;
+    background: var(--meliodas-surface);
+  }
+
+  & .site-link {
+    gap: 10px;
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 36px 6px 8px;
+    border-radius: 9px;
+
+    &:hover {
+      background: var(--meliodas-hover);
+    }
+  }
+
+  & .site-edit {
+    inset: 5px 5px auto auto;
+  }
+}
+
+[meliodas-design="keys"] .sites {
+  --icon-side: 20px;
+
+  gap: 8px;
+
+  & .site-link {
+    gap: 9px;
+    height: 42px;
+    padding: 0 8px 0 12px;
+    border: 1px solid var(--meliodas-line);
+    border-radius: 12px;
+    background: var(--meliodas-surface);
+    font-size: 13px;
+    font-weight: 600;
+
+    &:hover {
+      border-color: var(--meliodas-accent);
+      transform: translateY(-2px);
+    }
+  }
+
+  & .add .site-link {
+    padding-inline-end: 14px;
+    border-style: dashed;
+    background: none;
+  }
+
+  & .site-name {
+    max-width: 150px;
+  }
+
+  & .site-key {
+    display: block;
+    min-width: 30px;
+    padding: 0 5px;
+    border-radius: 6px;
+    background: var(--meliodas-page);
+    color: var(--meliodas-muted);
+    font: 600 11px/20px ui-monospace, monospace;
+    text-align: center;
+  }
+}
