@@ -87,12 +87,6 @@ def test_private_page_is_not_saved(
     assert saved_now == saved_before
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Saved page title and text are plain SQLite columns and an FTS "
-    "index in meliodas-pages.sqlite. The plan says device copies are stored "
-    "like history; encryption at rest was asked for in the test brief",
-)
 def test_saved_text_is_not_readable_on_disk(
     browser: BrowserWindow, article: str
 ) -> None:

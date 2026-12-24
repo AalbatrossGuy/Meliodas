@@ -83,6 +83,7 @@ function knownKeys({ browsingContext, documentURI }) {
 
 export const SavedPages = {
   savingPages: new WeakSet(),
+  hasCheckedEarlierPages: false,
 
   init() {
     ChromeUtils.registerWindowActor(ACTOR_NAME, {
@@ -103,9 +104,19 @@ export const SavedPages = {
       PageStore.removeSite(message).catch(console.error);
       return;
     }
+    this.encryptEarlierPagesWhenIdle();
     GonePages.watch(subject);
     this.addContextItem(subject);
     this.hideMenuItemWhenPrivate(subject);
+  },
+
+  encryptEarlierPagesWhenIdle() {
+    if (!this.hasCheckedEarlierPages) {
+      this.hasCheckedEarlierPages = true;
+      ChromeUtils.idleDispatch(() =>
+        PageStore.encryptEarlierPages().catch(console.error)
+      );
+    }
   },
 
   hideMenuItemWhenPrivate(win) {

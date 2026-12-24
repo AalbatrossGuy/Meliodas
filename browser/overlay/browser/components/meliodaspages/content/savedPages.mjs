@@ -4,10 +4,15 @@ import {
 } from "chrome://browser/content/meliodaspages/dayGroups.mjs";
 import { ReadingView } from "chrome://browser/content/meliodaspages/readingView.mjs";
 
-const { MATCH_END, MATCH_START, PAGES_CHANGED, PageStore } =
-  ChromeUtils.importESModule(
-    "moz-src:///browser/components/meliodaspages/PageStore.sys.mjs"
-  );
+const { PAGES_CHANGED, PageStore } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/meliodaspages/PageStore.sys.mjs"
+);
+const { MATCH_END, MATCH_START } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/meliodaspages/PageWords.sys.mjs"
+);
+const { PageCipher } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/meliodaspages/PageCipher.sys.mjs"
+);
 
 const LIST_ADDRESS = "about:meliodas-pages";
 const element = id => document.getElementById(id);
@@ -71,19 +76,31 @@ async function renderList() {
   });
 }
 
+function showProblem(error) {
+  if (!PageCipher.isLocked()) {
+    console.error(error);
+    return;
+  }
+  element("list-view").hidden = false;
+  element("empty").hidden = true;
+  element("locked").hidden = false;
+}
+
 function showList() {
   element("list-view").hidden = false;
-  const update = () => renderList().catch(console.error);
+  const update = () => renderList().catch(showProblem);
   element("search").addEventListener("input", update);
   Services.obs.addObserver(update, PAGES_CHANGED);
-  window.addEventListener("unload", () =>
-    Services.obs.removeObserver(update, PAGES_CHANGED)
-  );
+  window.addEventListener("unload", () => {
+    Services.obs.removeObserver(update, PAGES_CHANGED);
+    PageStore.releaseWords();
+  });
   update();
 }
 
 async function start() {
   window.addEventListener("hashchange", () => location.reload());
+  element("unlock").addEventListener("click", () => location.reload());
   const id = location.hash.slice(1);
   const page = id ? await PageStore.get(id) : null;
   if (!page || page.isRemoved) {
@@ -95,4 +112,4 @@ async function start() {
   await new ReadingView(page, () => location.replace("#")).open();
 }
 
-start().catch(console.error);
+start().catch(showProblem);

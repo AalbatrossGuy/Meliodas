@@ -2,6 +2,7 @@ import {
   articleDocument,
   viewDocument,
 } from "chrome://browser/content/meliodaspages/copyDocument.mjs";
+import { glideChoice } from "chrome://browser/content/meliodaslook/glide.mjs";
 
 const { PageStore } = ChromeUtils.importESModule(
   "moz-src:///browser/components/meliodaspages/PageStore.sys.mjs"
@@ -107,9 +108,11 @@ export class ReadingView {
   }
 
   async show(view) {
-    for (const name of VIEWS) {
-      element(`show-${name}`).setAttribute("aria-pressed", name === view);
-    }
+    glideChoice(element("show-text").parentElement, () => {
+      for (const name of VIEWS) {
+        element(`show-${name}`).setAttribute("aria-pressed", name === view);
+      }
+    });
     element("copy").hidden = view === "changes";
     element("changes").hidden = view !== "changes";
     if (view === "changes") {

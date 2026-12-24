@@ -3,6 +3,19 @@
   --meliodas-removed: light-dark(#fbe3e4, #452227);
 }
 
+#locked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+}
+
+#locked[hidden] {
+  display: none;
+}
+
 a.row {
   flex-wrap: nowrap;
   color: inherit;

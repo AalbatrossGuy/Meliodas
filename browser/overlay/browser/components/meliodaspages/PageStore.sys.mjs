@@ -1,80 +1,43 @@
+import { convertReadablePages } from "moz-src:///browser/components/meliodaspages/PageConversion.sys.mjs";
+import { PageCipher } from "moz-src:///browser/components/meliodaspages/PageCipher.sys.mjs";
+import {
+  contentOf,
+  insertPage,
+  insertPicture,
+  PAGE_TABLES,
+  pictureOf,
+  summaryOf,
+} from "moz-src:///browser/components/meliodaspages/PageRecords.sys.mjs";
+import {
+  PageWords,
+  searchExpression,
+} from "moz-src:///browser/components/meliodaspages/PageWords.sys.mjs";
+import { SyncSettings } from "moz-src:///browser/components/meliodassync/SyncSettings.sys.mjs";
+
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   AsyncShutdown: "resource://gre/modules/AsyncShutdown.sys.mjs",
+  clearTimeout: "resource://gre/modules/Timer.sys.mjs",
+  setTimeout: "resource://gre/modules/Timer.sys.mjs",
   Sqlite: "resource://gre/modules/Sqlite.sys.mjs",
 });
 
 const FILE_NAME = "meliodas-pages.sqlite";
-const SCHEMA_VERSION = 1;
+const ENCRYPTED_PREF = "meliodas.pages.encrypted";
+const SYNC_CURSOR = "pages";
+const READABLE_SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 const MAX_RESULTS = 200;
+const WORDS_KEPT_MS = 30 * 1000;
+const LOCKED_RETRY_MS = 10 * 60 * 1000;
 const PAGE_ID = /^[0-9a-f-]{36}$/;
 const PICTURE_NAME = /^(?:picture|view)-\d{1,3}$/;
 const PICTURE_TYPE = "image/webp";
 
 export const PAGES_CHANGED = "meliodas-pages:changed";
-export const MATCH_START = "\u0002";
-export const MATCH_END = "\u0003";
 
-const SCHEMA = [
-  `CREATE TABLE pages (
-     id TEXT PRIMARY KEY,
-     address TEXT NOT NULL,
-     site TEXT NOT NULL,
-     title TEXT NOT NULL,
-     byline TEXT NOT NULL,
-     article TEXT NOT NULL,
-     body TEXT NOT NULL,
-     picture_names TEXT NOT NULL,
-     saved_at INTEGER NOT NULL,
-     is_removed INTEGER NOT NULL DEFAULT 0,
-     is_unsynced INTEGER NOT NULL DEFAULT 1
-   )`,
-  `CREATE TABLE page_addresses (
-     address_key TEXT NOT NULL,
-     page_id TEXT NOT NULL,
-     PRIMARY KEY (address_key, page_id)
-   )`,
-  `CREATE TABLE pictures (
-     page_id TEXT NOT NULL,
-     name TEXT NOT NULL,
-     bytes BLOB NOT NULL,
-     PRIMARY KEY (page_id, name)
-   )`,
-  `CREATE VIRTUAL TABLE page_words USING fts5(
-     page_id UNINDEXED, title, body,
-     tokenize = 'unicode61 remove_diacritics 2'
-   )`,
-];
-
-const SUMMARY_COLUMNS =
-  "page.id, page.address, page.site, page.title, page.byline, page.saved_at";
-
-function summaryOf(row) {
-  const field = name => row.getResultByName(name);
-  return {
-    id: field("id"),
-    address: field("address"),
-    site: field("site"),
-    title: field("title"),
-    byline: field("byline"),
-    savedAt: field("saved_at"),
-  };
-}
-
-function pageOf(row) {
-  const field = name => row.getResultByName(name);
-  return {
-    ...summaryOf(row),
-    article: field("article"),
-    body: field("body"),
-    pictureNames: JSON.parse(field("picture_names")),
-    isRemoved: Boolean(field("is_removed")),
-  };
-}
-
-function searchExpression(text) {
-  const words = text.normalize().match(/[\p{L}\p{N}]+/gu) ?? [];
-  return words.map(word => `"${word}"*`).join(" ");
+function filePath() {
+  return PathUtils.join(PathUtils.profileDir, FILE_NAME);
 }
 
 function isValidPage(page) {
@@ -89,35 +52,95 @@ function isValidPage(page) {
   );
 }
 
+async function readableSummaries(rows) {
+  const summaries = await Promise.all(
+    rows.map(row =>
+      summaryOf(row).catch(error => {
+        console.error("A saved page could not be opened", error);
+        return null;
+      })
+    )
+  );
+  return summaries.filter(Boolean);
+}
+
+async function createTables(connection) {
+  await connection.executeTransaction(async () => {
+    for (const statement of PAGE_TABLES) {
+      await connection.execute(statement);
+    }
+    await connection.setSchemaVersion(SCHEMA_VERSION);
+  });
+}
+
+async function openDatabase() {
+  const connection = await lazy.Sqlite.openConnection({
+    path: filePath(),
+    extensions: ["fts5"],
+  });
+  try {
+    const version = await connection.getSchemaVersion();
+    if (version === READABLE_SCHEMA_VERSION) {
+      await convertReadablePages(connection, SCHEMA_VERSION);
+    } else if (version < SCHEMA_VERSION) {
+      await createTables(connection);
+    }
+    await PageWords.prepare(connection);
+  } catch (error) {
+    await connection.close();
+    throw error;
+  }
+  lazy.AsyncShutdown.profileBeforeChange.addBlocker(
+    "Saved pages: closing the database",
+    () => connection.close()
+  );
+  Services.prefs.setBoolPref(ENCRYPTED_PREF, true);
+  return connection;
+}
+
 export function isPictureName(name) {
   return typeof name === "string" && PICTURE_NAME.test(name);
 }
 
 export const PageStore = {
   opening: null,
+  wordsTimer: null,
 
   connection() {
-    return (this.opening ??= this.open());
+    return (this.opening ??= openDatabase().catch(error => {
+      this.opening = null;
+      throw error;
+    }));
   },
 
-  async open() {
-    const connection = await lazy.Sqlite.openConnection({
-      path: PathUtils.join(PathUtils.profileDir, FILE_NAME),
-      extensions: ["fts5"],
-    });
-    lazy.AsyncShutdown.profileBeforeChange.addBlocker(
-      "Saved pages: closing the database",
-      () => connection.close()
-    );
-    if ((await connection.getSchemaVersion()) < SCHEMA_VERSION) {
-      await connection.executeTransaction(async () => {
-        for (const statement of SCHEMA) {
-          await connection.execute(statement);
-        }
-        await connection.setSchemaVersion(SCHEMA_VERSION);
-      });
-    }
+  async unlocked() {
+    const connection = await this.connection();
+    await PageCipher.keys(() => this.forgetUnreadable(connection));
     return connection;
+  },
+
+  async forgetUnreadable(connection) {
+    await connection.executeTransaction(async () => {
+      await connection.execute("DELETE FROM pages WHERE is_removed = 0");
+      await connection.execute("DELETE FROM page_addresses");
+      await connection.execute("DELETE FROM pictures");
+    });
+    SyncSettings.setCursor(SYNC_CURSOR, 0);
+  },
+
+  async encryptEarlierPages() {
+    const isDone = Services.prefs.getBoolPref(ENCRYPTED_PREF, false);
+    if (isDone || !(await IOUtils.exists(filePath()))) {
+      return;
+    }
+    if (PageCipher.isLocked()) {
+      lazy.setTimeout(
+        () => this.encryptEarlierPages().catch(console.error),
+        LOCKED_RETRY_MS
+      );
+      return;
+    }
+    await this.connection();
   },
 
   async write(work) {
@@ -126,50 +149,20 @@ export const PageStore = {
     Services.obs.notifyObservers(null, PAGES_CHANGED);
   },
 
-  async insertPage(connection, page, isUnsynced) {
-    const { id, title, body } = page;
-    await connection.executeCached(
-      `INSERT INTO pages (id, address, site, title, byline, article, body,
-                          picture_names, saved_at, is_unsynced)
-       VALUES (:id, :address, :site, :title, :byline, :article, :body,
-               :picture_names, :saved_at, :is_unsynced)`,
-      {
-        id,
-        address: page.address,
-        site: page.site,
-        title,
-        byline: page.byline,
-        article: page.article,
-        body,
-        picture_names: JSON.stringify(page.pictureNames),
-        saved_at: page.savedAt,
-        is_unsynced: isUnsynced ? 1 : 0,
+  async insert(page, pictures, isUnsynced) {
+    await this.unlocked();
+    await this.write(async connection => {
+      await insertPage(connection, page, isUnsynced);
+      await PageWords.add(connection, page);
+      for (const picture of pictures) {
+        await insertPicture(connection, page.id, picture);
       }
-    );
-    await connection.executeCached(
-      "INSERT INTO page_words (page_id, title, body) VALUES (:id, :title, :body)",
-      { id, title: `${title} ${page.byline}`, body }
-    );
-    for (const key of page.addressKeys) {
-      await connection.executeCached(
-        `INSERT OR IGNORE INTO page_addresses (address_key, page_id)
-         VALUES (:key, :id)`,
-        { key, id }
-      );
-    }
-  },
-
-  async insertPicture(connection, id, { name, bytes }) {
-    await connection.executeCached(
-      `INSERT OR REPLACE INTO pictures (page_id, name, bytes)
-       VALUES (:id, :name, :bytes)`,
-      { id, name, bytes }
-    );
+    });
   },
 
   async deleteContents(connection, id) {
+    await PageWords.remove(connection, id);
     for (const statement of [
-      "DELETE FROM page_words WHERE page_id = :id",
       "DELETE FROM page_addresses WHERE page_id = :id",
       "DELETE FROM pictures WHERE page_id = :id",
     ]) {
@@ -180,51 +173,73 @@ export const PageStore = {
   async add(page, pictures) {
     const id = Services.uuid.generateUUID().toString().slice(1, -1);
     const pictureNames = pictures.map(({ name }) => name);
-    await this.write(async connection => {
-      await this.insertPage(connection, { ...page, id, pictureNames }, true);
-      for (const picture of pictures) {
-        await this.insertPicture(connection, id, picture);
-      }
-    });
+    await this.insert({ ...page, id, pictureNames }, pictures, true);
     return id;
   },
 
   async list(searchText = "") {
-    const connection = await this.connection();
+    const connection = await this.unlocked();
     const expression = searchExpression(searchText);
-    if (!expression) {
-      const rows = await connection.executeCached(
-        `SELECT ${SUMMARY_COLUMNS}, substr(page.body, 1, 200) AS excerpt
-         FROM pages AS page
-         WHERE page.is_removed = 0
-         ORDER BY page.saved_at DESC
-         LIMIT :limit`,
-        { limit: MAX_RESULTS }
-      );
-      return rows.map(row => ({
-        ...summaryOf(row),
-        excerpt: row.getResultByName("excerpt"),
-      }));
+    if (expression) {
+      return this.search(connection, expression);
     }
     const rows = await connection.executeCached(
-      `SELECT ${SUMMARY_COLUMNS},
-              snippet(page_words, 2, :match_start, :match_end, '…', 24) AS excerpt
-       FROM page_words
-       JOIN pages AS page ON page.id = page_words.page_id
-       WHERE page_words MATCH :expression
-       ORDER BY page_words.rank
+      `SELECT id, sealed_summary, saved_at
+       FROM pages
+       WHERE is_removed = 0
+       ORDER BY saved_at DESC
        LIMIT :limit`,
-      {
-        expression,
-        limit: MAX_RESULTS,
-        match_start: MATCH_START,
-        match_end: MATCH_END,
-      }
+      { limit: MAX_RESULTS }
     );
-    return rows.map(row => ({
-      ...summaryOf(row),
-      excerpt: row.getResultByName("excerpt"),
+    return readableSummaries(rows);
+  },
+
+  async search(connection, expression) {
+    lazy.clearTimeout(this.wordsTimer);
+    const rows = await connection.executeTransaction(async () => {
+      if (!PageWords.isBuilt) {
+        await this.buildWords(connection);
+      }
+      return PageWords.find(connection, expression, MAX_RESULTS);
+    });
+    const excerpts = new Map(
+      rows.map(row => [
+        row.getResultByName("id"),
+        row.getResultByName("excerpt"),
+      ])
+    );
+    const summaries = await readableSummaries(rows);
+    return summaries.map(summary => ({
+      ...summary,
+      excerpt: excerpts.get(summary.id),
     }));
+  },
+
+  async buildWords(connection) {
+    await PageWords.create(connection);
+    const ids = await connection.executeCached(
+      "SELECT id FROM pages WHERE is_removed = 0"
+    );
+    for (const row of ids) {
+      const page = await this.get(row.getResultByName("id")).catch(() => null);
+      if (page) {
+        await PageWords.insert(connection, page);
+      }
+    }
+    PageWords.isBuilt = true;
+  },
+
+  releaseWords() {
+    lazy.clearTimeout(this.wordsTimer);
+    this.wordsTimer = lazy.setTimeout(
+      () => this.dropWords().catch(console.error),
+      WORDS_KEPT_MS
+    );
+  },
+
+  async dropWords() {
+    const connection = await this.connection();
+    await connection.executeTransaction(() => PageWords.drop(connection));
   },
 
   async count() {
@@ -236,49 +251,63 @@ export const PageStore = {
   },
 
   async get(id) {
-    const connection = await this.connection();
+    const connection = await this.unlocked();
     const [row] = await connection.executeCached(
       "SELECT * FROM pages WHERE id = :id",
       { id }
     );
-    return row ? pageOf(row) : null;
+    if (!row) {
+      return null;
+    }
+    const pictureNames = JSON.parse(row.getResultByName("picture_names"));
+    if (row.getResultByName("is_removed")) {
+      return { id, pictureNames, isRemoved: true };
+    }
+    const [summary, content] = await Promise.all([
+      summaryOf(row),
+      contentOf(row),
+    ]);
+    return { ...summary, ...content, pictureNames, isRemoved: false };
   },
 
-  async latestCopy(key) {
-    const connection = await this.connection();
-    const [row] = await connection.executeCached(
-      `SELECT ${SUMMARY_COLUMNS}
-       FROM page_addresses AS known
-       JOIN pages AS page ON page.id = known.page_id
-       WHERE known.address_key = :key
-       ORDER BY page.saved_at DESC
-       LIMIT 1`,
-      { key }
-    );
-    return row ? summaryOf(row) : null;
-  },
-
-  async addressKeys(id) {
+  async has(id) {
     const connection = await this.connection();
     const rows = await connection.executeCached(
-      "SELECT address_key FROM page_addresses WHERE page_id = :id",
+      "SELECT id FROM pages WHERE id = :id",
       { id }
     );
-    return rows.map(row => row.getResultByName("address_key"));
+    return rows.length > 0;
+  },
+
+  async latestCopy(addressKey) {
+    if (PageCipher.isLocked()) {
+      return null;
+    }
+    const connection = await this.unlocked();
+    const rows = await connection.executeCached(
+      `SELECT page.id, page.sealed_summary, page.saved_at
+       FROM page_addresses AS known
+       JOIN pages AS page ON page.id = known.page_id
+       WHERE known.hidden_address = :hidden_address
+       ORDER BY page.saved_at DESC
+       LIMIT 1`,
+      { hidden_address: await PageCipher.hiddenAddress(addressKey) }
+    );
+    const [copy] = await readableSummaries(rows);
+    return copy ?? null;
   },
 
   async picture(id, name) {
-    const connection = await this.connection();
+    const connection = await this.unlocked();
     const [row] = await connection.executeCached(
-      "SELECT bytes FROM pictures WHERE page_id = :id AND name = :name",
+      "SELECT sealed_bytes FROM pictures WHERE page_id = :id AND name = :name",
       { id, name }
     );
-    return row ? Uint8Array.from(row.getResultByName("bytes")) : null;
+    return row ? pictureOf(row, id, name) : null;
   },
 
   async keepPicture(id, picture) {
-    const connection = await this.connection();
-    await this.insertPicture(connection, id, picture);
+    await insertPicture(await this.unlocked(), id, picture);
   },
 
   remove(id) {
@@ -286,8 +315,8 @@ export const PageStore = {
       await this.deleteContents(connection, id);
       await connection.executeCached(
         `UPDATE pages
-         SET is_removed = 1, is_unsynced = 1, title = '', byline = '',
-             article = '', body = '', address = '', site = ''
+         SET is_removed = 1, is_unsynced = 1,
+             sealed_summary = NULL, sealed_content = NULL
          WHERE id = :id`,
         { id }
       );
@@ -295,13 +324,14 @@ export const PageStore = {
   },
 
   async removeSite(site) {
-    const connection = await this.connection();
+    const connection = await this.unlocked();
     const rows = await connection.executeCached(
-      "SELECT id FROM pages WHERE site = :site AND is_removed = 0",
-      { site }
+      "SELECT id, sealed_summary, saved_at FROM pages WHERE is_removed = 0"
     );
-    for (const row of rows) {
-      await this.remove(row.getResultByName("id"));
+    for (const page of await readableSummaries(rows)) {
+      if (page.site === site) {
+        await this.remove(page.id);
+      }
     }
   },
 
@@ -309,17 +339,15 @@ export const PageStore = {
     if (!PAGE_ID.test(id)) {
       return;
     }
-    const current = await this.get(id);
+    const isKnown = await this.has(id);
     if (fields.deleted) {
-      if (current) {
+      if (isKnown) {
         await this.erase(id);
       }
       return;
     }
-    if (!current && isValidPage(fields)) {
-      await this.write(connection =>
-        this.insertPage(connection, { ...fields, id }, false)
-      );
+    if (!isKnown && isValidPage(fields)) {
+      await this.insert({ ...fields, id }, [], false);
     }
   },
 
