@@ -1,0 +1,52 @@
+--- a/browser/installer/windows/nsis/installer.nsi
++++ b/browser/installer/windows/nsis/installer.nsi
+@@ -859,7 +859,6 @@
+   ; When we're using the GUI, .onGUIEnd sends the ping, but of course that isn't
+   ; invoked when we're running silently.
+   ${If} ${Silent}
+-    Call SendPingIfApplicable
+   ${EndIf}
+ SectionEnd
+ 
+@@ -1813,5 +1812,4 @@
+ 
+ Function .onGUIEnd
+   ${OnEndCommon}
+-  Call SendPingIfApplicable
+ FunctionEnd
+--- a/browser/installer/windows/nsis/uninstaller.nsi
++++ b/browser/installer/windows/nsis/uninstaller.nsi
+@@ -199,10 +199,6 @@
+ !insertmacro MUI_UNPAGE_INSTFILES
+ 
+ ; Finish Page
+-!define MUI_FINISHPAGE_SHOWREADME
+-!define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
+-!define MUI_FINISHPAGE_SHOWREADME_TEXT $(UN_SURVEY_CHECKBOX_LABEL)
+-!define MUI_FINISHPAGE_SHOWREADME_FUNCTION un.Survey
+ !define MUI_PAGE_CUSTOMFUNCTION_PRE un.preFinish
+ !define MUI_PAGE_CUSTOMFUNCTION_SHOW un.showFinish
+ !insertmacro MUI_UNPAGE_FINISH
+@@ -994,13 +990,6 @@
+ FunctionEnd
+ 
+ Function un.onUninstSuccess
+-  ; Send a ping at un.onGUIEnd, to avoid freezing the GUI.
+-  StrCpy $ShouldSendPing "1"
+-
+-  ${If} ${Silent}
+-    ; If this is a silent uninstall then un.onGUIEnd doesn't run, so do it now.
+-    Call un.SendUninstallPing
+-  ${EndIf}
+ FunctionEnd
+ 
+ Function un.preFinish
+@@ -1143,8 +1132,4 @@
+     ExecInExplorer::Exec "microsoft-edge:$R1"
+   ${EndIf}
+ 
+-  ; Finally send the ping, there's no GUI to freeze in case it is slow.
+-  ${If} $ShouldSendPing == "1"
+-    Call un.SendUninstallPing
+-  ${EndIf}
+ FunctionEnd

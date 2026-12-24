@@ -1,0 +1,33 @@
+--- a/browser/installer/windows/nsis/defines.nsi.in
++++ b/browser/installer/windows/nsis/defines.nsi.in
+@@ -29,7 +29,7 @@
+ !define MainWindowClass       "MozillaWindowClass"
+ !define DialogWindowClass     "MozillaDialogClass"
+ !define DDEApplication        "Firefox"
+-!define AppRegName            "Firefox"
++!define AppRegName            "Meliodas"
+ !define ToastAumidPrefix      "@MOZ_TOAST_APP_NAME@Toast-"
+ 
+ !define BrandProductName      "Firefox"
+--- a/browser/installer/windows/nsis/shared.nsh
++++ b/browser/installer/windows/nsis/shared.nsh
+@@ -701,7 +701,7 @@
+     ${WriteRegStr2} $RegHive "$0" "DisplayName" "${BrandFullNameInternal}$3 (${ARCH} ${AB_CD})" 0
+     ${WriteRegStr2} $RegHive "$0" "HelpLink" "${HelpLink}" 0
+     ${WriteRegStr2} $RegHive "$0" "InstallLocation" "$8" 0
+-    ${WriteRegStr2} $RegHive "$0" "Publisher" "Mozilla" 0
++    ${WriteRegStr2} $RegHive "$0" "Publisher" "${CompanyName}" 0
+     ${WriteRegStr2} $RegHive "$0" "UninstallString" "$\"$8\uninstall\helper.exe$\"" 0
+     DeleteRegValue SHCTX "$0" "URLInfoAbout"
+ ; Don't add URLUpdateInfo which is the release notes url except for the release
+--- a/browser/components/shell/WindowsDefaultBrowser.cpp
++++ b/browser/components/shell/WindowsDefaultBrowser.cpp
+@@ -25,7 +25,7 @@
+ #include <wchar.h>
+ #include <windows.h>
+ 
+-#define APP_REG_NAME_BASE L"Firefox-"
++#define APP_REG_NAME_BASE L"Meliodas-"
+ 
+ static bool IsWindowsLogonConnected() {
+   WCHAR userName[UNLEN + 1];
