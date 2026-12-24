@@ -1,3 +1,5 @@
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+import { showNotice } from "moz-src:///browser/components/meliodaslook/Notices.sys.mjs";
 import {
   feedFileUrl,
   fetchSignedNotice,
@@ -23,6 +25,12 @@ const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const BUILD_ID_PATTERN = /^\d{14}$/;
 const VERSION_PATTERN = /^\d+(\.\d+){1,3}$/;
 const SHA256_PATTERN = /^[0-9a-f]{64}$/;
+
+function updatesItself() {
+  return (
+    AppConstants.MOZ_UPDATER && !Services.sysinfo.getProperty("isPackagedApp")
+  );
+}
 
 function manifestUrl() {
   return platformName() ? feedFileUrl(`${platformName()}.json`) : "";
@@ -60,20 +68,19 @@ async function showNotification(manifest, downloadUrl) {
   if (!win || win.gNotificationBox.getNotificationWithValue(NOTIFICATION_ID)) {
     return;
   }
-  await win.gNotificationBox.appendNotification(
-    NOTIFICATION_ID,
-    {
-      label: `Meliodas ${manifest.version} is available.`,
-      priority: win.gNotificationBox.PRIORITY_INFO_HIGH,
-      eventCallback: event => {
-        if (event === "dismissed") {
-          Services.prefs.setStringPref(DISMISSED_PREF, manifest.buildId);
-        }
-      },
+  await showNotice(win.gNotificationBox, {
+    id: NOTIFICATION_ID,
+    text: { title: `Meliodas ${manifest.version} is available` },
+    priority: win.gNotificationBox.PRIORITY_INFO_HIGH,
+    eventCallback: event => {
+      if (event === "dismissed") {
+        Services.prefs.setStringPref(DISMISSED_PREF, manifest.buildId);
+      }
     },
-    [
+    buttons: [
       {
         label: "Download",
+        primary: true,
         callback: () => {
           lazy.UpdateDownload.expect(downloadUrl, manifest.sha256).catch(
             console.error
@@ -81,8 +88,8 @@ async function showNotification(manifest, downloadUrl) {
           win.openTrustedLinkIn(downloadUrl, "tab");
         },
       },
-    ]
-  );
+    ],
+  });
 }
 
 export const UpdateChecker = {
@@ -90,7 +97,7 @@ export const UpdateChecker = {
   firstTimer: null,
 
   init() {
-    if (!manifestUrl()) {
+    if (updatesItself() || !manifestUrl()) {
       return;
     }
     if (Services.prefs.prefHasUserValue(AWAITED_DOWNLOADS_PREF)) {

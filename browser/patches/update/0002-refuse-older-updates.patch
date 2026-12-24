@@ -1,0 +1,11 @@
+--- a/toolkit/mozapps/update/UpdateService.sys.mjs
++++ b/toolkit/mozapps/update/UpdateService.sys.mjs
+@@ -1959,7 +1959,7 @@
+   let versionComparison = Services.vc.compare(update.appVersion, version);
+   return (
+     versionComparison < 0 ||
+-    (versionComparison == 0 && update.buildID == buildID)
++    (versionComparison == 0 && update.buildID <= buildID)
+   );
+ }
+ 

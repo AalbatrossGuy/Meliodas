@@ -1,3 +1,8 @@
+import {
+  noticeText,
+  showNotice,
+} from "moz-src:///browser/components/meliodaslook/Notices.sys.mjs";
+
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
@@ -36,20 +41,18 @@ async function warn(download) {
   if (!win) {
     return;
   }
-  const [message, deleteLabel, keepLabel] = await win.document.l10n.formatValues([
-    { id: "audit-update-mismatch" },
-    { id: "audit-update-delete" },
-    { id: "audit-update-keep" },
-  ]);
-  await win.gNotificationBox.appendNotification(
-    WARNING_ID,
-    {
-      label: message,
-      priority: win.gNotificationBox.PRIORITY_CRITICAL_HIGH,
-    },
-    [
+  const [warning, deleteFile, keepFile] = [
+    "audit-update-mismatch",
+    "audit-update-delete",
+    "audit-update-keep",
+  ].map(id => noticeText("browser/meliodasAudit.ftl", id));
+  await showNotice(win.gNotificationBox, {
+    id: WARNING_ID,
+    text: warning,
+    priority: win.gNotificationBox.PRIORITY_CRITICAL_HIGH,
+    buttons: [
       {
-        label: deleteLabel,
+        label: deleteFile.title,
         primary: true,
         callback: () => {
           IOUtils.remove(download.target.path, { ignoreAbsent: true }).catch(
@@ -57,9 +60,9 @@ async function warn(download) {
           );
         },
       },
-      { label: keepLabel, callback: () => false },
-    ]
-  );
+      { label: keepFile.title, callback: () => false },
+    ],
+  });
 }
 
 export const UpdateDownload = {

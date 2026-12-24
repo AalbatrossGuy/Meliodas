@@ -1,19 +1,33 @@
 import argparse
 import configparser
-import hashlib
 import json
 import shlex
 import subprocess
+import tarfile
 import tempfile
 import time
+from dataclasses import dataclass
 from pathlib import Path
+from xml.etree import ElementTree
 
-from build import BuildTarget
-from firefox_release import APP_RESOURCES, read_meliodas_version
+from firefox_release import DIST_DIR, read_meliodas_version
+from make_update import (
+    TARGETS,
+    UPDATES_DIR,
+    UPDATES_URL,
+    build_details,
+    file_digest,
+)
 
-RELEASE_TARGET = BuildTarget(platform="macos", profile="release")
-CHUNK_SIZE = 1024 * 1024
+LINUX_PROGRAM = DIST_DIR / "meliodas-linux-x86_64-release.tar.xz"
 NOTICE_VALID_SECONDS = 90 * 24 * 60 * 60
+PACKAGES = {
+    "linux-deb": "linux-x86_64.deb",
+    "linux-rpm": "linux-x86_64.rpm",
+    "linux-arch": "linux-x86_64.pkg.tar.zst",
+    "linux-appimage": "linux-x86_64.AppImage",
+    "linux-flatpak": "linux-x86_64.flatpak",
+}
 SIGN_STDIN_COMMAND = (
     "set -e; unsigned=$(mktemp); trap 'rm -f \"$unsigned\"' EXIT; "
     "cat > \"$unsigned\"; "
@@ -22,18 +36,25 @@ SIGN_STDIN_COMMAND = (
 )
 
 
-def build_id(application_ini: Path) -> str:
-    parser = configparser.ConfigParser()
-    parser.read(application_ini)
-    return parser["App"]["BuildID"]
+@dataclass(frozen=True)
+class Notice:
+    platform: str
+    build_id: str
+    download: Path
+    code_hash: str = ""
 
-
-def file_sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as installer:
-        while chunk := installer.read(CHUNK_SIZE):
-            digest.update(chunk)
-    return digest.hexdigest()
+    def content(self) -> bytes:
+        details: dict[str, str | int] = {
+            "version": read_meliodas_version(),
+            "buildId": self.build_id,
+            "url": self.download.name,
+            "sha256": file_digest(self.download, "sha256"),
+            "platform": self.platform,
+            "expires": int(time.time()) + NOTICE_VALID_SECONDS,
+        }
+        if self.code_hash:
+            details["codeHash"] = self.code_hash
+        return (json.dumps(details, indent=2) + "\n").encode()
 
 
 def code_hash(app: Path) -> str:
@@ -50,44 +71,77 @@ def code_hash(app: Path) -> str:
     raise SystemExit(f"{app} has no code hash")
 
 
-def write_manifest(
-    installer: Path, manifest_path: Path
-) -> dict[str, str | int]:
-    application_ini = RELEASE_TARGET.staging_dir / APP_RESOURCES / (
-        "application.ini"
-    )
-    manifest: dict[str, str | int] = {
-        "version": read_meliodas_version(),
-        "buildId": build_id(application_ini),
-        "url": installer.name,
-        "sha256": file_sha256(installer),
-        "codeHash": code_hash(RELEASE_TARGET.staging_dir / "Meliodas.app"),
-        "platform": RELEASE_TARGET.platform,
-        "expires": int(time.time()) + NOTICE_VALID_SECONDS,
-    }
-    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
-    return manifest
+def mac_notice(app: Path) -> Notice:
+    _, build_id = build_details(app / TARGETS["macos"].settings_dir)
+    version = read_meliodas_version()
+    installer = DIST_DIR / f"Meliodas-{version}-macos-release.dmg"
+    return Notice("macos", build_id, installer, code_hash(app))
 
 
-def copy_for_build(notice_path: Path, build: str) -> Path:
-    build_path = notice_path.with_name(
-        notice_path.name.replace("macos", f"macos-{build}", 1)
-    )
-    build_path.write_bytes(notice_path.read_bytes())
-    return build_path
+def linux_build_id() -> str:
+    with tarfile.open(LINUX_PROGRAM) as program:
+        settings = program.extractfile("meliodas/application.ini")
+        if settings is None:
+            raise SystemExit(f"{LINUX_PROGRAM} has no application.ini")
+        parser = configparser.ConfigParser()
+        parser.read_string(settings.read().decode())
+    return parser["App"]["BuildID"]
 
 
-def write_signature(manifest_path: Path, signing_host: str) -> Path:
+def package_notices() -> list[Notice]:
+    version = read_meliodas_version()
+    build_id = linux_build_id()
+    return [
+        Notice(platform, build_id, DIST_DIR / f"Meliodas-{version}-{ending}")
+        for platform, ending in PACKAGES.items()
+    ]
+
+
+def checked_updates() -> tuple[list[Path], list[Path]]:
+    answers = sorted(UPDATES_DIR.glob("*.xml"))
+    update_files = set()
+    for answer in answers:
+        patch = ElementTree.parse(answer).getroot().find("update/patch")
+        if patch is None:
+            raise SystemExit(f"{answer} offers nothing")
+        folder, _, name = patch.get("URL", "").rpartition("/")
+        update_file = UPDATES_DIR / name
+        is_right = folder == UPDATES_URL and patch.get(
+            "hashValue"
+        ) == file_digest(update_file, "sha512")
+        if not is_right:
+            raise SystemExit(f"{answer} does not match {update_file}")
+        update_files.add(update_file)
+    return sorted(update_files), answers
+
+
+def sign(content: bytes, signing_host: str) -> bytes:
     remote_command = f"bash -o pipefail -c {shlex.quote(SIGN_STDIN_COMMAND)}"
-    signed = subprocess.run(
+    return subprocess.run(
         ["ssh", signing_host, remote_command],
-        input=manifest_path.read_bytes(),
+        input=content,
         stdout=subprocess.PIPE,
         check=True,
-    )
-    signature_path = manifest_path.with_name(f"{manifest_path.name}.sig")
-    signature_path.write_bytes(signed.stdout)
-    return signature_path
+    ).stdout
+
+
+def write_notice(
+    notice: Notice, folder: Path, signing_host: str
+) -> list[Path]:
+    content = notice.content()
+    signature = sign(content, signing_host)
+    names = [f"{notice.platform}.json"]
+    if notice.code_hash:
+        names.append(f"{notice.platform}-{notice.build_id}.json")
+    written = []
+    for name in names:
+        for path, data in (
+            (folder / f"{name}.sig", signature),
+            (folder / name, content),
+        ):
+            path.write_bytes(data)
+            written.append(path)
+    return written
 
 
 def upload(files: list[Path], destination: str) -> None:
@@ -99,30 +153,30 @@ def upload(files: list[Path], destination: str) -> None:
 
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Publish the macOS release build to the update feed."
+        description="Publish updates made by make_update.py, the installers "
+        "and the signed notices."
     )
     parser.add_argument("--destination", required=True,
                         help="rsync target such as host:updates/")
+    parser.add_argument("--mac-app", type=Path, required=True)
     return parser.parse_args()
 
 
 def main() -> None:
     arguments = parse_arguments()
-    installer = RELEASE_TARGET.dmg_path(read_meliodas_version())
-    if not installer.exists():
-        raise SystemExit(f"{installer} missing; run build.py first.")
     signing_host = arguments.destination.partition(":")[0]
-    with tempfile.TemporaryDirectory() as staging_dir:
-        manifest_path = Path(staging_dir) / "macos.json"
-        manifest = write_manifest(installer, manifest_path)
-        signature_path = write_signature(manifest_path, signing_host)
-        build_notices = [
-            copy_for_build(path, str(manifest["buildId"]))
-            for path in (signature_path, manifest_path)
+    update_files, answers = checked_updates()
+    notices = [mac_notice(arguments.mac_app), *package_notices()]
+    with tempfile.TemporaryDirectory() as folder:
+        notice_files = [
+            path
+            for notice in notices
+            for path in write_notice(notice, Path(folder), signing_host)
         ]
-        upload([installer, *build_notices], arguments.destination)
-        upload([signature_path, manifest_path], arguments.destination)
-    print(f"Published {installer.name}")
+        downloads = [notice.download for notice in notices]
+        upload([*update_files, *downloads], arguments.destination)
+        upload([*answers, *notice_files], arguments.destination)
+    print(f"Published Meliodas {read_meliodas_version()}")
 
 
 if __name__ == "__main__":
