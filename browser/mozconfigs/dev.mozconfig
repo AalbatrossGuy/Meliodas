@@ -1,3 +1,2 @@
-mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-meliodas-dev
 ac_add_options --disable-release
 ac_add_options --disable-debug-symbols

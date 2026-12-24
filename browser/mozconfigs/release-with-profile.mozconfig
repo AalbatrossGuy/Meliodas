@@ -1,0 +1,6 @@
+ac_add_options --enable-release
+ac_add_options --enable-rust-simd
+ac_add_options --enable-lto=cross,thin
+ac_add_options --enable-profile-use=cross
+ac_add_options --with-pgo-profile-path="$MELIODAS_SPEED_PROFILE/merged.profdata"
+ac_add_options --with-pgo-jarlog="$MELIODAS_SPEED_PROFILE/en-US.log"

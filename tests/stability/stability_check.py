@@ -112,7 +112,7 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument("--idle-seconds", type=int, default=90)
     parser.add_argument(
         "--with-extensions", action="store_true",
-        help="Let the add-on store through, so Hawk and Boar are installed.",
+        help="Let the add-on store through, so MelGuard and MelPass are installed.",
     )
     return parser.parse_args()
 

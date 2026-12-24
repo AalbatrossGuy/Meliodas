@@ -1,1 +1,6 @@
+ac_add_options --target=x86_64
+ac_add_options --enable-bootstrap
 mk_add_options MOZ_PARALLEL_BUILD=${MELIODAS_BUILD_JOBS:-10}
+export LDFLAGS="-Wl,--thinlto-jobs=4"
+export MAR_CHANNEL_ID=meliodas-release-linux
+export ACCEPTED_MAR_CHANNEL_IDS=meliodas-release-linux

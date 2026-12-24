@@ -5,12 +5,17 @@ APP_RESOURCES = Path("Meliodas.app") / "Contents" / "Resources"
 VERSION_FILE = BROWSER_DIR / "firefox-version.txt"
 MELIODAS_VERSION_FILE = BROWSER_DIR / "meliodas-version.txt"
 SOURCE_DIR = BROWSER_DIR / "source"
+DIST_DIR = BROWSER_DIR / "dist"
+
+
+def read_pinned_setting(name: str) -> str:
+    lines = VERSION_FILE.read_text().splitlines()
+    settings = dict(line.split("=", 1) for line in lines if "=" in line)
+    return settings[name]
 
 
 def read_pinned_release() -> tuple[str, str]:
-    lines = VERSION_FILE.read_text().splitlines()
-    settings = dict(line.split("=", 1) for line in lines if "=" in line)
-    return settings["version"], settings["sha256"]
+    return read_pinned_setting("version"), read_pinned_setting("sha256")
 
 
 def read_meliodas_version() -> str:

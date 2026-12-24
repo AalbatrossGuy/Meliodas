@@ -1,0 +1,12 @@
+ac_add_options --target=x86_64-pc-windows-msvc
+ac_add_options --enable-bootstrap
+ac_add_options --with-redist
+ac_add_options --disable-maintenance-service
+ac_add_options --disable-update-agent
+ac_add_options --disable-default-browser-agent
+ac_add_options --with-distribution-id=com.browser
+export WINEDEBUG=-all
+mk_add_options MOZ_PARALLEL_BUILD=${MELIODAS_BUILD_JOBS:-10}
+export LDFLAGS="-opt:lldltojobs=4"
+export MAR_CHANNEL_ID=meliodas-release-windows
+export ACCEPTED_MAR_CHANNEL_IDS=meliodas-release-windows

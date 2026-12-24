@@ -3,19 +3,13 @@ import urllib.request
 from pathlib import Path
 
 from fetch_source import CHUNK_SIZE, DOWNLOAD_DIR, verify_checksum
-from firefox_release import VERSION_FILE, read_pinned_release
+from firefox_release import read_pinned_release, read_pinned_setting
 
 BUILD_URL = (
     "https://archive.mozilla.org/pub/firefox/releases/{version}/"
     "linux-x86_64/en-US/firefox-{version}.tar.xz"
 )
 CHECKSUM_KEY = "linux_build_sha256"
-
-
-def pinned_build_checksum() -> str:
-    lines = VERSION_FILE.read_text().splitlines()
-    settings = dict(line.split("=", 1) for line in lines if "=" in line)
-    return settings[CHECKSUM_KEY]
 
 
 def download_build(download_dir: Path) -> Path:
@@ -34,7 +28,7 @@ def download_build(download_dir: Path) -> Path:
 
 def fetch_official_build(download_dir: Path = DOWNLOAD_DIR) -> Path:
     build_file = download_build(download_dir)
-    verify_checksum(build_file, pinned_build_checksum())
+    verify_checksum(build_file, read_pinned_setting(CHECKSUM_KEY))
     return build_file
 
 

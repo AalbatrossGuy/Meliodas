@@ -10,10 +10,13 @@ from marionette_driver.marionette import Marionette
 
 REPO_DIR = Path(__file__).resolve().parents[2]
 MAC_DEV_BUILD = (
-    REPO_DIR / "browser/dist/dmg-root-dev/Meliodas.app/Contents/MacOS/meliodas"
+    REPO_DIR
+    / "browser/dist/dmg-root-dev.noindex"
+    / "Meliodas.app/Contents/MacOS/meliodas"
 )
 QUIET_PREFERENCES: dict[str, bool | int | str] = {
     "remote.system-access-check.enabled": False,
+    "app.update.checkInstallTime": True,
     "network.trr.mode": 5,
     "network.dns.localDomains": "",
     "dom.security.https_first": False,
@@ -42,6 +45,8 @@ NEEDS_COMPILED_PARTS = (
     "test_connection_log.py::"
     "test_browsers_own_unexplained_request_is_listed_and_flagged",
     "test_saved_pages.py::test_saved_page_is_found_by_its_words",
+    "test_saved_pages_privacy.py::"
+    "test_locked_pages_stay_quiet_until_someone_asks",
     "test_sync.py::test_sync_page_names_unreadable_records",
     "test_safety_leak_guard.py::"
     "test_oversized_socket_message_is_refused_while_values_are_guarded",

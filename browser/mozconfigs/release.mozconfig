@@ -1,4 +1,3 @@
-mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-meliodas-release
 ac_add_options --enable-release
 ac_add_options --enable-lto=cross
 ac_add_options MOZ_PGO=1

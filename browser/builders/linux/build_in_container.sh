@@ -2,6 +2,7 @@
 set -eu
 
 profile="$1"
+platform="$2"
 
 count_oom_kills() {
     awk '$1 == "oom_kill" { print $2 }' /sys/fs/cgroup/memory.events
@@ -14,7 +15,7 @@ for jobs in 10 6 3; do
     kills_before="$(count_oom_kills)"
     echo "Building with $jobs jobs."
     if MELIODAS_BUILD_JOBS="$jobs" python3 browser/scripts/build.py \
-        --platform linux --profile "$profile" --allow-system-bootstrap; then
+        --platform "$platform" --profile "$profile" --allow-system-bootstrap; then
         exit 0
     fi
     if [ "$(count_oom_kills)" -le "$kills_before" ]; then

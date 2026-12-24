@@ -1,3 +1,6 @@
 ac_add_options --with-distribution-id=com.browser
+ac_add_options --disable-update-agent
 export RUSTC="$HOME/.rustup/toolchains/1.95.0-aarch64-apple-darwin/bin/rustc"
 export CARGO="$HOME/.rustup/toolchains/1.95.0-aarch64-apple-darwin/bin/cargo"
+export MAR_CHANNEL_ID=meliodas-release-macos
+export ACCEPTED_MAR_CHANNEL_IDS=meliodas-release-macos
