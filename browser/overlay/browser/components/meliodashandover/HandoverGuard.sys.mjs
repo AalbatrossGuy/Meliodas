@@ -20,6 +20,7 @@ const WINDOW_READY_TOPIC = "browser-delayed-startup-finished";
 const FORGET_SITE_TOPIC = "meliodas-forget-site";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CHECK_INTERVAL_MS = 30 * DAY_MS;
+const EARLY_CHECK_MS = 14 * DAY_MS;
 const LONGEST_WAIT_MS = 2000;
 const LONGEST_START_WAIT_MS = 1000;
 const { TYPE_DOCUMENT } = Ci.nsIContentPolicy;
@@ -50,6 +51,7 @@ function reopen({ loadInfo, URI }) {
 
 export const HandoverGuard = {
   pendingChecks: new Map(),
+  slowSites: new Set(),
 
   init() {
     Services.prefs.getDefaultBranch("").setBoolPref(ENABLED_PREF, true);
@@ -128,7 +130,7 @@ export const HandoverGuard = {
     if (site && this.isEnabled && !SiteTrust.isReady) {
       channel.suspend();
       this.releaseWhenLoaded(channel, site).catch(console.error);
-    } else if (this.isDue(site)) {
+    } else if (this.isDue(site) && !this.slowSites.has(site)) {
       channel.suspend();
       this.releaseWhenChecked(channel, site).catch(console.error);
     }
@@ -137,7 +139,7 @@ export const HandoverGuard = {
   async releaseWhenLoaded(channel, site) {
     const loading = this.ready().catch(() => null);
     await Promise.race([loading, timeLimit(LONGEST_START_WAIT_MS)]);
-    if (this.isDue(site)) {
+    if (this.isDue(site) && !this.slowSites.has(site)) {
       await this.releaseWhenChecked(channel, site);
     } else {
       channel.resume();
@@ -149,6 +151,9 @@ export const HandoverGuard = {
     let shouldReopen = false;
     try {
       await Promise.race([this.check(site), timeLimit()]);
+      if (this.pendingChecks.has(site)) {
+        this.slowSites.add(site);
+      }
       const isStillWanted = !channel.canceled;
       const isNewlyPaused = !wasPaused && SiteTrust.get(site).isPaused;
       shouldReopen = isStillWanted && isNewlyPaused;
@@ -170,7 +175,10 @@ export const HandoverGuard = {
     }
     const checking = this.lookUp(site)
       .catch(console.error)
-      .finally(() => this.pendingChecks.delete(site));
+      .finally(() => {
+        this.pendingChecks.delete(site);
+        this.slowSites.delete(site);
+      });
     this.pendingChecks.set(site, checking);
     return checking;
   },
@@ -188,7 +196,10 @@ export const HandoverGuard = {
     const now = Date.now();
     const registration = await this.registrationOf(site);
     if (!registration) {
-      SiteTrust.update(site, { checkedAt: now, nextCheckAt: now + DAY_MS });
+      SiteTrust.update(site, {
+        checkedAt: now,
+        nextCheckAt: now + DAY_MS,
+      });
       return;
     }
     const { registeredAt, isEnding } = registration;
@@ -224,7 +235,7 @@ export const HandoverGuard = {
     await this.ready();
     const wasPaused = SiteTrust.get(site).isPaused;
     const isPrivate = lazy.PrivateBrowsingUtils.isBrowserPrivate(browser);
-    const maxAgeMs = hasFailed ? DAY_MS : CHECK_INTERVAL_MS;
+    const maxAgeMs = hasFailed ? DAY_MS : EARLY_CHECK_MS;
     const isWaiting = this.pendingChecks.has(site);
     if (!isPrivate && (isWaiting || this.isDue(site, maxAgeMs))) {
       await this.check(site);

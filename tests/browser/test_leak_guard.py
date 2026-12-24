@@ -9,7 +9,11 @@ from local_sites import LocalSite
 
 EMAIL = "mira.tester@mailbox.example"
 BAR = "meliodas-leak-guard"
+LONG_RECORD = f'{{"seen":"{"~?>" * 700}","mail":"{EMAIL}"}}'
 DISGUISES = {
+    "packed-form": "a=1&data="
+    + quote(base64.b64encode(LONG_RECORD.encode()).decode(), safe=""),
+    "escaped": "x " * 900 + EMAIL.replace("@", "\\u0040") + " y" * 900,
     "url": quote(EMAIL),
     "base64": base64.b64encode(EMAIL.encode()).decode(),
     "hex": EMAIL.encode().hex(),

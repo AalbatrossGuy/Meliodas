@@ -17,9 +17,14 @@ const COMPRESSED_SLICE_BYTES = 16 * 1024;
 const MAX_LAYERS = 3;
 const MAX_BASE64_TOKENS = 200;
 const BASE64_TOKEN = /(?<![\w+/-])[\w+/-]{40,}={0,2}/g;
-const PERCENT_ENCODED = /%[0-9a-f]{2}/i;
 const PERCENT_SEQUENCE = /(?:%[0-9a-f]{2})+/gi;
 const UNICODE_ESCAPE = /\\u([0-9a-f]{4})/gi;
+const TEXT_KEPT_AROUND = 512;
+const TOKEN_CHARACTERS = new Set(
+  Array.from({ length: 128 }, (_, code) => code).filter(code =>
+    /[\w+/%=\\-]/.test(String.fromCharCode(code))
+  )
+);
 
 function bytesToText(bytes) {
   return new TextDecoder().decode(bytes);
@@ -89,7 +94,38 @@ function spend(budget, text) {
 }
 
 function binaryToBytes(binary) {
-  return Uint8Array.from(binary, character => character.charCodeAt(0));
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return bytes;
+}
+
+function tokenEdge(text, from, step) {
+  let index = from;
+  while (TOKEN_CHARACTERS.has(text.charCodeAt(index))) {
+    index += step;
+  }
+  return index;
+}
+
+function partsAround(text, sequence) {
+  const parts = [];
+  for (const { index, 0: found } of text.matchAll(sequence)) {
+    const last = parts.at(-1);
+    if (last && index < last.tokenEnd) {
+      continue;
+    }
+    const tokenEnd = tokenEdge(text, index + found.length, 1);
+    const end = tokenEnd + TEXT_KEPT_AROUND;
+    const start = tokenEdge(text, index, -1) - TEXT_KEPT_AROUND;
+    if (last && start <= last.end) {
+      Object.assign(last, { end, tokenEnd });
+    } else {
+      parts.push({ start: Math.max(0, start), end, tokenEnd });
+    }
+  }
+  return parts.map(({ start, end }) => text.slice(start, end));
 }
 
 function decodePercent(text) {
@@ -111,7 +147,7 @@ function decodeBase64(token, budget) {
       .replace(/=+$/, "")
       .replaceAll("-", "+")
       .replaceAll("_", "/");
-    const bytes = binaryToBytes(atob(standard));
+    const bytes = Uint8Array.fromBase64(standard);
     return spend(budget, textOfBytes(bytes, budget.left));
   } catch {
     return "";
@@ -128,13 +164,10 @@ function nextLayer(text, budget) {
   if (budget.left <= 0) {
     return [];
   }
-  const layers = [];
-  if (PERCENT_ENCODED.test(text)) {
-    layers.push(spend(budget, decodePercent(text)));
-  }
-  if (text.includes("\\u")) {
-    layers.push(spend(budget, decodeUnicodeEscapes(text)));
-  }
+  const layers = [
+    ...partsAround(text, PERCENT_SEQUENCE).map(decodePercent),
+    ...partsAround(text, UNICODE_ESCAPE).map(decodeUnicodeEscapes),
+  ].map(part => spend(budget, part));
   const tokens = text.match(BASE64_TOKEN) ?? [];
   if (tokens.length <= MAX_BASE64_TOKENS) {
     layers.push(...tokens.map(token => decodeBase64(token, budget)));
