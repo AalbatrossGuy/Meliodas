@@ -1,0 +1,5 @@
+[Application]
+name=com.vargoseus.Meliodas
+runtime=org.freedesktop.Platform/x86_64/25.08
+sdk=org.freedesktop.Sdk/x86_64/25.08
+base=app/org.mozilla.firefox.BaseApp/x86_64/25.08

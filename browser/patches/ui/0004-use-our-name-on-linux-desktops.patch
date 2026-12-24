@@ -1,0 +1,27 @@
+--- a/widget/gtk/WidgetUtilsGtk.cpp
++++ b/widget/gtk/WidgetUtilsGtk.cpp
+@@ -214,7 +214,7 @@
+ 
+   GVariantBuilder builder;
+   g_variant_builder_init(&builder, G_VARIANT_TYPE("(sa{sv})"));
+-  g_variant_builder_add(&builder, "s", "org.mozilla.firefox");
++  g_variant_builder_add(&builder, "s", "com.vargoseus.Meliodas");
+   GVariantBuilder dict_builder;
+   g_variant_builder_init(&dict_builder, G_VARIANT_TYPE("a{sv}"));
+   g_variant_builder_add_value(&builder, g_variant_builder_end(&dict_builder));
+--- a/widget/gtk/MPRISServiceHandler.h
++++ b/widget/gtk/MPRISServiceHandler.h
+@@ -13,11 +13,11 @@
+ #include "nsMimeTypes.h"
+ #include "nsString.h"
+ 
+-#define DBUS_MPRIS_SERVICE_NAME "org.mpris.MediaPlayer2.firefox"
++#define DBUS_MPRIS_SERVICE_NAME "org.mpris.MediaPlayer2.meliodas"
+ #define DBUS_MPRIS_OBJECT_PATH "/org/mpris/MediaPlayer2"
+ #define DBUS_MPRIS_INTERFACE "org.mpris.MediaPlayer2"
+ #define DBUS_MPRIS_PLAYER_INTERFACE "org.mpris.MediaPlayer2.Player"
+-#define DBUS_MPRIS_TRACK_PATH "/org/mpris/MediaPlayer2/firefox"
++#define DBUS_MPRIS_TRACK_PATH "/org/mpris/MediaPlayer2/meliodas"
+ 
+ namespace mozilla {
+ namespace widget {

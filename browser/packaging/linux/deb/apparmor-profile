@@ -1,0 +1,8 @@
+abi <abi/4.0>,
+include <tunables/global>
+
+profile meliodas /usr/lib/meliodas/meliodas{,-bin} flags=(unconfined) {
+  userns,
+
+  include if exists <local/meliodas>
+}

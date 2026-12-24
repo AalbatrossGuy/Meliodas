@@ -1,0 +1,126 @@
+name: meliodas
+arch: amd64
+platform: linux
+version: ${MELIODAS_VERSION}
+release: 1
+section: web
+priority: optional
+maintainer: AG
+vendor: AG
+homepage: https://vargoseus.com
+license: MPL-2.0
+description: Fast and private browser
+contents:
+  - src: root/
+    dst: /
+    type: tree
+  - src: /usr/lib/meliodas/meliodas
+    dst: /usr/bin/meliodas
+    type: symlink
+  - src: packaging/deb/apparmor-profile
+    dst: /usr/lib/meliodas/apparmor-profile
+    packager: deb
+overrides:
+  deb:
+    provides:
+      - gnome-www-browser
+      - www-browser
+    depends:
+      - libasound2 (>= 1.0.16)
+      - libatk1.0-0 (>= 1.12.4)
+      - libc6 (>= 2.18)
+      - libcairo-gobject2 (>= 1.10.0)
+      - libcairo2 (>= 1.10.0)
+      - libdbus-1-3 (>= 1.5.12)
+      - libfontconfig1 (>= 2.11)
+      - libfreetype6 (>= 2.3.9)
+      - libgcc-s1 | libgcc1 (>= 1:4.1.1)
+      - libgdk-pixbuf-2.0-0 (>= 2.22.0) | libgdk-pixbuf2.0-0 (>= 2.22.0)
+      - libglib2.0-0 (>= 2.39.90)
+      - libgtk-3-0 (>= 3.13.7)
+      - libpango-1.0-0 (>= 1.14.0)
+      - libpangocairo-1.0-0 (>= 1.14.0)
+      - libstdc++6 (>= 4.8.1)
+      - libx11-6
+      - libx11-xcb1
+      - libxcb-shm0
+      - libxcb1
+      - libxcomposite1 (>= 1:0.3-1)
+      - libxcursor1 (>> 1.1.2)
+      - libxdamage1 (>= 1:1.1)
+      - libxext6
+      - libxfixes3 (>= 1:5.0)
+      - libxi6
+      - libxrandr2 (>= 2:1.4.0)
+      - libxrender1
+    scripts:
+      postinstall: packaging/deb/postinst
+      preremove: packaging/deb/prerm
+      postremove: packaging/deb/postrm
+  rpm:
+    depends:
+      - libasound.so.2()(64bit)
+      - libatk-1.0.so.0()(64bit)
+      - libc.so.6(GLIBC_2.18)(64bit)
+      - libcairo-gobject.so.2()(64bit)
+      - libcairo.so.2()(64bit)
+      - libdbus-1.so.3()(64bit)
+      - libfontconfig.so.1()(64bit)
+      - libfreetype.so.6()(64bit)
+      - libgcc_s.so.1()(64bit)
+      - libgdk-3.so.0()(64bit)
+      - libgdk_pixbuf-2.0.so.0()(64bit)
+      - libgio-2.0.so.0()(64bit)
+      - libglib-2.0.so.0()(64bit)
+      - libgobject-2.0.so.0()(64bit)
+      - libgtk-3.so.0()(64bit)
+      - libpango-1.0.so.0()(64bit)
+      - libpangocairo-1.0.so.0()(64bit)
+      - libstdc++.so.6()(64bit)
+      - libX11-xcb.so.1()(64bit)
+      - libX11.so.6()(64bit)
+      - libxcb-shm.so.0()(64bit)
+      - libxcb.so.1()(64bit)
+      - libXcomposite.so.1()(64bit)
+      - libXcursor.so.1()(64bit)
+      - libXdamage.so.1()(64bit)
+      - libXext.so.6()(64bit)
+      - libXfixes.so.3()(64bit)
+      - libXi.so.6()(64bit)
+      - libXrandr.so.2()(64bit)
+      - libXrender.so.1()(64bit)
+  archlinux:
+    depends:
+      - alsa-lib
+      - at-spi2-core
+      - cairo
+      - dbus
+      - fontconfig
+      - freetype2
+      - gdk-pixbuf2
+      - glib2
+      - glibc
+      - gtk3
+      - hicolor-icon-theme
+      - libgcc
+      - libstdc++
+      - libx11
+      - libxcb
+      - libxcomposite
+      - libxcursor
+      - libxdamage
+      - libxext
+      - libxfixes
+      - libxi
+      - libxrandr
+      - libxrender
+      - pango
+deb:
+  compression: xz
+rpm:
+  group: Applications/Internet
+  summary: Fast and private browser
+  buildhost: localhost
+  compression: zstd:19
+archlinux:
+  packager: AG

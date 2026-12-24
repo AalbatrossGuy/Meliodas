@@ -1,0 +1,27 @@
+#!/bin/sh
+
+profile_source=/usr/lib/meliodas/apparmor-profile
+profile=/etc/apparmor.d/meliodas
+
+register_browser() {
+    for name in x-www-browser gnome-www-browser; do
+        update-alternatives --install "/usr/bin/$name" "$name" \
+            /usr/bin/meliodas 40
+    done
+}
+
+allow_sandbox() {
+    command -v apparmor_parser >/dev/null 2>&1 || return
+    apparmor_parser --skip-kernel-load --skip-cache "$profile_source" \
+        >/dev/null 2>&1 || return
+    cp "$profile_source" "$profile" || return
+    apparmor_parser --replace --skip-read-cache "$profile" >/dev/null 2>&1
+}
+
+case "$1" in
+    configure | abort-upgrade | abort-remove | abort-deconfigure)
+        register_browser
+        allow_sandbox
+        ;;
+esac
+exit 0

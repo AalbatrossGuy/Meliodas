@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.vargoseus.Meliodas</id>
+  <launchable type="desktop-id">$app_id.desktop</launchable>
+  <name>Meliodas</name>
+  <developer id="com.vargoseus">
+    <name>AG</name>
+  </developer>
+  <summary>Fast and private browser</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MPL-2.0</project_license>
+  <description>
+    <p>Meliodas is a web browser that blocks ads and trackers from the first start. Passwords can stay in Bitwarden or in the browser itself, and sync is optional.</p>
+  </description>
+  <url type="homepage">https://vargoseus.com</url>
+  <categories>
+    <category>Network</category>
+    <category>WebBrowser</category>
+  </categories>
+  <provides>
+    <binary>meliodas</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="$version" date="$release_date"/>
+  </releases>
+</component>

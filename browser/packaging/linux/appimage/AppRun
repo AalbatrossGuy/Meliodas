@@ -1,0 +1,6 @@
+#!/bin/sh
+export MOZ_LEGACY_PROFILES=1
+if [ -n "$APPIMAGE" ]; then
+    export MOZ_APP_LAUNCHER="$APPIMAGE"
+fi
+exec "$(dirname "$(readlink -f "$0")")/usr/lib/meliodas/meliodas" "$@"
