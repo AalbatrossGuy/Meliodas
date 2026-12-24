@@ -1,0 +1,20 @@
+--- a/gfx/wr/webrender/src/resource_cache.rs
++++ b/gfx/wr/webrender/src/resource_cache.rs
+@@ -1881,7 +1881,7 @@
+         tracy_rs::profile_scope!("end_frame");
+         self.state = State::Idle;
+ 
+-        // GC the render target pool, if it's currently > 64 MB in size.
++        // GC the render target pool, if it's currently > 16 MB in size.
+         //
+         // We use a simple scheme whereby we drop any texture that hasn't been used
+         // in the last 60 frames, until we are below the size threshold. This should
+@@ -1894,7 +1894,7 @@
+         //
+         // [1] https://bugzilla.mozilla.org/show_bug.cgi?id=1494099
+         self.gc_render_targets(
+-            64 * 1024 * 1024,
++            16 * 1024 * 1024,
+             32 * 1024 * 1024 * 10,
+             60,
+         );
