@@ -1,0 +1,23 @@
+@import url("chrome://browser/content/meliodaslook/tokens.css");
+
+@media not (prefers-contrast) {
+  #aboutDialogContainer {
+    background-color: var(--meliodas-page);
+    color: var(--meliodas-text);
+  }
+
+  #bottomBox {
+    background-color: var(--meliodas-sunken);
+  }
+}
+
+#rightBox {
+  min-width: 240px;
+  background-size: auto 44px;
+  margin-inline: 30px;
+  padding-top: 64px;
+}
+
+#bottomBox {
+  padding: 15px 10px;
+}
