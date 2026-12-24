@@ -23,6 +23,10 @@ This copies `/Applications/Firefox.app` into `browser/stock-test/`, adds `polici
 
 On first run, open Bitwarden, choose "Self-hosted" and enter your Vaultwarden URL. Then, in Bitwarden settings, set autofill to fill on click and turn the inline menu off.
 
+Bitwarden is optional. In Meliodas, Settings, Passwords switches to the browser's own password manager, which needs no account or server. Sync is optional too: it stays asleep until someone signs in, and everything else works without it.
+
+What the browser sends and to whom is described in the [privacy policy](PRIVACY.md).
+
 ## Build Meliodas (macOS)
 
 ```sh
@@ -41,11 +45,23 @@ python3 browser/scripts/build.py --profile dev
 
 A first build needs about 40 GB of disk. Put a Google Safe Browsing API key in `browser/keys/safebrowsing.key` (gitignored, mode 600) before building; configure stops if it is missing.
 
-Linux builds run in a capped container on the server (10 CPUs, 14 GB memory, 10 compile jobs, fewer if memory runs out, dev profile only). The key file must exist on the build server too:
+Linux and Windows builds run in a capped container on the server (10 CPUs, 14 GB memory, 10 compile jobs, fewer if memory runs out). The key file must exist on the build server too:
 
 ```sh
 sh browser/builders/linux/build.sh dev
+sh browser/builders/linux/build.sh release linux
+sh browser/builders/linux/build.sh release windows
 ```
+
+Their release builds use the speed profile Mozilla publishes for the same Firefox revision, checked against `browser/firefox-version.txt`. The Windows build downloads Microsoft's compiler and SDK files, so it accepts Microsoft's licence for them.
+
+## Try every feature by hand
+
+```sh
+python3 tests/playground/serve.py
+```
+
+This starts a test site and prints its public ngrok address. Every feature has steps, what should happen, and Works and Bug buttons. "Copy bug report" collects your answers. The site only serves `tests/playground/web/` and a few made-up files, and it keeps nothing you type. Stop it with Control C. Use `--local` to skip ngrok, or `--address` for a fixed ngrok address, so your answers are still there next time.
 
 ## Remote browser
 
@@ -76,16 +92,46 @@ The sync server serves a small page at `/app/` with your synced tabs, bookmarks 
 
 Whoever controls the server can change this page, so only enter the recovery key if you trust the server.
 
-## Signed updates
+## Sync without a server
 
-Create the signing key on the server once, back it up, and put its public half in `UpdateChecker.sys.mjs` as `SIGNING_PUBLIC_KEY`:
+People can also sync through a folder (iCloud Drive or Syncthing), WebDAV, Google Drive or a private GitHub repository. The browser encrypts everything first and writes sealed files that never change. The code is in `browser/overlay/browser/components/meliodassync/storage/`.
+
+Google Drive only appears in builds that contain a registration. Put the JSON file of a Google "Desktop app" client in `browser/gdrive/` (gitignored) before building. It ends up inside the app, as Google expects for desktop programs.
+
+## Sync server
+
+Only accounts with the role `meliodas-sync` can use it. Create that role on the sync client in Keycloak (Clients, your sync client, Roles) and assign it under Users, Role mapping. A change counts at the next sign-in renewal, with no restart. `SYNC_ROLE` in `deploy/.env` changes the name. Each account can store 2 GiB; set `SYNC_ACCOUNT_BYTES` in `deploy/.env` to change that.
+
+Everything you sync is encrypted on your device, including device names. The server can still see:
+
+- your account ID, and from your sign-in your email
+- a random ID for each device, and when it last connected
+- the kind of each record (bookmarks, history and so on), its ID, its size rounded up, and whether it was deleted
+- which device sent a record, and when
+
+It cannot read or forge a record, or give a device an older copy than the one it already had. A device that joins later has nothing to compare with, so it trusts the first copy it is given.
+
+## Updates
+
+Meliodas on a Mac, on Windows and from the Linux tar.xz updates itself with Mozilla's updater. It asks `AppUpdateURL` in `policies.json` once a day and only installs files signed with our key. Copies installed from a deb, rpm, Arch package, AppImage or Flatpak can't replace themselves, so they show a notice with a download instead.
+
+`make_update.py` needs the finished `dev` build for its tools and `xz`. `publish_update.py` expects the Linux and Windows files from the server in `browser/dist/` and the packages made by `package_linux.py`.
+
+The signing keys are in `~/.config/meliodas/update-signing/` on the Mac that makes the updates. Their public halves are `dep1.der` and `dep2.der` in `browser/overlay/toolkit/mozapps/update/updater/`. Back the keys up offline: without them no installed copy can be updated again.
+
+```sh
+python3 browser/scripts/make_update.py --platform macos --program browser/dist/dmg-root-release.noindex/Meliodas.app
+python3 browser/scripts/make_update.py --platform linux --program <unpacked tar.xz>/meliodas
+python3 browser/scripts/make_update.py --platform windows --program <unpacked zip>/meliodas
+python3 browser/scripts/publish_update.py --destination server:updates/ --mac-app browser/dist/dmg-root-release.noindex/Meliodas.app
+```
+
+The notices use a second key that stays on the server. Create it once and put its public half in `SignedNotice.sys.mjs` as `SIGNING_PUBLIC_KEY`:
 
 ```sh
 ssh server 'umask 077; mkdir -p ~/.config/meliodas; openssl genpkey -algorithm ed25519 -out ~/.config/meliodas/update-signing.pem'
 ssh server 'openssl pkey -in ~/.config/meliodas/update-signing.pem -pubout -outform DER | tail -c 32 | base64'
 ```
-
-`publish_update.py` signs the manifest with that key, and Meliodas ignores a manifest without a valid signature.
 
 ## Speed gate
 

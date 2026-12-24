@@ -1,0 +1,10 @@
+--- a/browser/components/preferences/jar.mn
++++ b/browser/components/preferences/jar.mn
+@@ -24,6 +24,7 @@
+    content/browser/preferences/FocusHistory.mjs
+    content/browser/preferences/DefaultBrowserHelper.mjs
+    content/browser/preferences/config/about-firefox.mjs                 (config/about-firefox.mjs)
++   content/browser/preferences/config/about-meliodas.mjs                (config/about-meliodas.mjs)
+    content/browser/preferences/config/built-in-tools.mjs                (config/built-in-tools.mjs)
+    content/browser/preferences/config/accounts.mjs                      (config/accounts.mjs)
+    content/browser/preferences/config/handover.mjs                      (config/handover.mjs)

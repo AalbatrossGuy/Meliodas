@@ -1,0 +1,165 @@
+setting-group:is([groupid="aboutHero"], [groupid="aboutMaker"]) moz-card {
+  --card-background-color: transparent;
+  --card-box-shadow: none;
+}
+
+about-hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+  padding: 0 4px 6px;
+}
+
+.about-logo {
+  width: 104px;
+  height: 104px;
+}
+
+.about-name {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 650;
+  line-height: 36px;
+  letter-spacing: -0.02em;
+}
+
+.about-title p {
+  margin: 0;
+}
+
+.about-version {
+  color: var(--meliodas-muted);
+}
+
+.about-title .about-summary {
+  margin-block: 10px 4px;
+}
+
+:is(about-hero, about-maker) a {
+  color: var(--meliodas-accent);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+about-details {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+
+.about-details-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 20px;
+  width: 100%;
+  margin: 0;
+
+  & dt {
+    color: var(--meliodas-muted);
+    font-size: 12px;
+  }
+
+  & dd {
+    margin: 2px 0 0;
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+}
+
+:is(about-links, about-parts) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.about-link,
+.about-part {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--meliodas-sunken);
+}
+
+.about-link {
+  display: grid;
+  gap: 2px;
+  color: var(--meliodas-text);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--meliodas-active-tab);
+  }
+}
+
+:is(.about-link, .about-part) {
+  & strong {
+    display: block;
+    font-weight: 600;
+  }
+
+  & span {
+    color: var(--meliodas-muted);
+    font-size: 12px;
+  }
+}
+
+.about-part {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+
+  & img {
+    width: 22px;
+    height: 22px;
+    color: var(--meliodas-text);
+    fill: currentColor;
+    -moz-context-properties: fill;
+  }
+}
+
+about-maker {
+  display: grid;
+  gap: 6px;
+  padding-block: 6px 10px;
+  text-align: center;
+
+  & p {
+    margin: 0;
+  }
+}
+
+.about-made {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.about-maker-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 18px;
+}
+
+:is(.about-link, about-hero a, about-maker a):focus-visible {
+  outline: 2px solid var(--meliodas-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (max-width: 600px) {
+  .about-details-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  :is(about-links, about-parts) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+setting-control:has(> update-information) {
+  display: none;
+}
