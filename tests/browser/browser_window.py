@@ -49,12 +49,14 @@ const bar = gBrowser.getNotificationBox().getNotificationWithValue(value);
 if (!bar) {
   return null;
 }
-const buttons = [...bar.buttonContainer.children];
+const buttons = [
+  ...bar.buttonContainer.querySelectorAll("moz-button[label], menuitem"),
+];
 if (label) {
   buttons.find(button => button.label === label).click();
 }
 return {
-  text: String(bar.message?.textContent ?? bar.message),
+  text: [bar.heading, bar.message].filter(Boolean).join(" "),
   buttons: buttons.map(button => button.label),
 };
 """

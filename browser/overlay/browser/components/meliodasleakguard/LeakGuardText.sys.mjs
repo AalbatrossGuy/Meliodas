@@ -1,9 +1,9 @@
-const RESOURCE = "browser/meliodasLeakGuard.ftl";
+export const LEAK_GUARD_TEXTS = "browser/meliodasLeakGuard.ftl";
 
 let localization = null;
 
 export function leakGuardText(id, details = {}) {
-  localization ??= new Localization([RESOURCE], true);
+  localization ??= new Localization([LEAK_GUARD_TEXTS], true);
   return localization.formatValueSync(id, details);
 }
 

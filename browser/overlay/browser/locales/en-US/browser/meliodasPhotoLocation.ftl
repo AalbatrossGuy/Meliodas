@@ -1,12 +1,12 @@
 photo-location-removed =
     { $count ->
-        [one] Location removed from 1 photo.
-       *[other] Location removed from { $count } photos.
+        [one] Location removed from 1 photo
+       *[other] Location removed from { $count } photos
     }
 photo-location-kept =
     { $count ->
-        [one] Location could not be removed from 1 photo.
-       *[other] Location could not be removed from { $count } photos.
+        [one] Location could not be removed from 1 photo
+       *[other] Location could not be removed from { $count } photos
     }
 photo-location-unchecked =
     { $count ->
@@ -14,7 +14,7 @@ photo-location-unchecked =
        *[other] { $count } photos or videos were sent as they are and may include a location.
     }
 photo-location-send-originals = Send originals next time on this site
-photo-location-remembered = Originals will be sent to { $site } next time.
+photo-location-remembered = Originals will be sent to { $site } next time
 photo-location-undo = Undo
 photo-location-group =
     .label = Photo location

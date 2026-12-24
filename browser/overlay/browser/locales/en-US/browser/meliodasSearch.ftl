@@ -1,13 +1,19 @@
 search-suggestion =
     { $reason ->
-        [exit] You often leave { $site } quickly. Lower it in your search results?
-        [skip] You usually skip { $site }. Lower it in your search results?
-        [reach] You often scroll down to { $site }. Raise it in your search results?
-       *[recheck] You lowered { $site } six months ago. Keep it lowered?
+        [exit] Lower { $site } in your search results?
+        [skip] Lower { $site } in your search results?
+        [reach] Raise { $site } in your search results?
+       *[recheck] Keep { $site } lowered in your search results?
     }
+    .detail =
+        { $reason ->
+            [exit] You often leave it quickly.
+            [skip] You usually skip it.
+            [reach] You often scroll down to it.
+           *[recheck] You lowered it six months ago.
+        }
 search-lower = Lower
 search-raise = Raise
-search-no = No
 search-never = Never suggest this site
 search-keep-lowered = Keep it lowered
 search-stop-lowering = Stop lowering

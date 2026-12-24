@@ -1,3 +1,8 @@
+import {
+  noticeText,
+  showNotice,
+} from "moz-src:///browser/components/meliodaslook/Notices.sys.mjs";
+
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
@@ -33,11 +38,12 @@ export async function showNote(browsingContext, feature, note) {
   const priority = note.isWarning
     ? box.PRIORITY_WARNING_MEDIUM
     : box.PRIORITY_INFO_MEDIUM;
-  const notification = await box.appendNotification(
-    `meliodas-forms-${feature}`,
-    { label: note.label, priority },
-    note.buttons ?? []
-  );
+  const notification = await showNotice(box, {
+    id: `meliodas-forms-${feature}`,
+    text: noticeText(RESOURCE, note.textId, note.details),
+    priority,
+    buttons: note.buttons,
+  });
   notification.persistence = note.persistence ?? 0;
   if (note.lifetimeMs) {
     lazy.setTimeout(() => notification.close(), note.lifetimeMs);

@@ -189,10 +189,8 @@ export class MeliodasFormsParent extends JSWindowActorParent {
       return;
     }
     await showNote(this.browsingContext, "draft", {
-      label: formsText("forms-draft-question", {
-        count: draft.text.length,
-        ...whenTyped(draft.savedAt),
-      }),
+      textId: "forms-draft-question",
+      details: { count: draft.text.length, ...whenTyped(draft.savedAt) },
       buttons: [
         {
           label: formsText("forms-put-back"),
@@ -218,7 +216,8 @@ export class MeliodasFormsParent extends JSWindowActorParent {
     }
     const id = isPassword === true ? "forms-cut-password" : "forms-cut";
     showNote(this.browsingContext, "cut-off", {
-      label: formsText(id, { kept, total }),
+      textId: id,
+      details: { kept, total },
       isWarning: true,
       persistence: isPassword === true ? 1 : 0,
     }).catch(console.error);
@@ -233,7 +232,8 @@ export class MeliodasFormsParent extends JSWindowActorParent {
     const unnamed = plainName ? "forms-hidden-field" : "forms-hidden-unnamed";
     const id = isCaptcha === true ? "forms-robot-check" : unnamed;
     showNote(this.browsingContext, "hidden-field", {
-      label: formsText(id, { name: plainName }),
+      textId: id,
+      details: { name: plainName },
       isWarning: true,
       buttons: [
         {
@@ -251,7 +251,7 @@ export class MeliodasFormsParent extends JSWindowActorParent {
       return;
     }
     showNote(this.browsingContext, "paste", {
-      label: formsText("forms-paste-blocked"),
+      textId: "forms-paste-blocked",
       lifetimeMs: PASTE_OFFER_MS,
       buttons: [
         {

@@ -16,6 +16,7 @@ import {
 import { SiteFixerBar } from "moz-src:///browser/components/meliodasfixer/SiteFixerBar.sys.mjs";
 import {
   describeFix,
+  siteFixerNotice,
   siteFixerText,
 } from "moz-src:///browser/components/meliodasfixer/SiteFixerText.sys.mjs";
 
@@ -33,7 +34,6 @@ const VERDICTS = [
   { id: "works", primary: true },
   { id: "broken" },
   { id: "unsure" },
-  STOP,
 ];
 
 class SessionStopped extends Error {}
@@ -75,8 +75,8 @@ class FixingSession {
   }
 
   async say(messageId, details, choices) {
-    const message = siteFixerText(messageId, details);
-    const choice = await this.untilStopped(this.bar.show(message, choices));
+    const text = siteFixerNotice(messageId, details);
+    const choice = await this.untilStopped(this.bar.show(text, choices));
     if (choice === STOP.id) {
       throw new SessionStopped();
     }

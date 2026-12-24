@@ -1,3 +1,8 @@
+import {
+  setNoticeButtons,
+  setNoticeText,
+  showNotice,
+} from "moz-src:///browser/components/meliodaslook/Notices.sys.mjs";
 import { siteFixerText } from "moz-src:///browser/components/meliodasfixer/SiteFixerText.sys.mjs";
 
 const NOTIFICATION_VALUE = "meliodas-site-fixer";
@@ -22,42 +27,39 @@ export class SiteFixerBar {
     }));
   }
 
-  async show(message, choices) {
+  async show(text, choices) {
     const { promise, resolve } = Promise.withResolvers();
     const buttons = this.buttons(choices, resolve);
     if (this.notification) {
-      this.update(message, buttons);
+      this.update(text, buttons);
     } else {
-      await this.create(message, buttons);
+      await this.create(text, buttons);
     }
     return promise;
   }
 
-  async create(message, buttons) {
-    this.notification = await this.box.appendNotification(
-      NOTIFICATION_VALUE,
-      {
-        label: message,
-        priority: this.box.PRIORITY_INFO_HIGH,
-        eventCallback: event => {
-          if (CLOSING_EVENTS.includes(event) && !this.closing) {
-            this.closing = true;
-            this.onClosed();
-          }
-        },
-      },
+  async create(text, buttons) {
+    this.notification = await showNotice(this.box, {
+      id: NOTIFICATION_VALUE,
+      text,
+      priority: this.box.PRIORITY_INFO_HIGH,
       buttons,
-      true
-    );
+      isInstant: true,
+      eventCallback: event => {
+        if (CLOSING_EVENTS.includes(event) && !this.closing) {
+          this.closing = true;
+          this.onClosed();
+        }
+      },
+    });
     this.notification.persistence = -1;
   }
 
-  update(message, buttons) {
+  update(text, buttons) {
     const { buttonContainer } = this.notification;
     const hadFocus = buttonContainer.matches(":focus-within");
-    this.notification.label = message;
-    buttonContainer.replaceChildren();
-    this.notification.setButtons(buttons);
+    setNoticeText(this.notification, text);
+    setNoticeButtons(this.notification, buttons);
     if (hadFocus) {
       buttonContainer.firstElementChild?.focus();
     }

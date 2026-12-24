@@ -1,30 +1,31 @@
+:host(.infobar[message-bar-type="infobar"]) {
+  --meliodas-pill-row: 40px;
+}
+
 :host(.infobar[message-bar-type="infobar"]) .container {
   position: relative;
   display: flex;
-  gap: 6px;
-  align-items: center;
+  gap: 10px;
+  align-items: flex-start;
   min-height: 0;
-  padding: 6px;
+  padding: 5px 7px 5px 14px;
 }
 
 :host(.infobar[message-bar-type="infobar"]) .icon-container {
   display: grid;
   flex: none;
   place-items: center;
-  align-self: center;
-  width: 32px;
-  height: 32px;
+  height: var(--meliodas-pill-row);
   margin: 0;
   padding: 0;
   border: none;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--meliodas-glass-text) 8%, transparent);
+  background: none;
 }
 
 :host(.infobar[message-bar-type="infobar"]) .icon {
   content: url("chrome://browser/content/meliodaslook/icons/notice-info.svg");
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 17px;
   color: var(--meliodas-accent);
   -moz-context-properties: fill;
   fill: currentColor;
@@ -54,7 +55,7 @@
 }
 
 :host(.infobar[value^="meliodas-paperwork"]) .icon {
-  content: url("chrome://browser/content/meliodaslook/icons/page.svg");
+  content: url("chrome://browser/content/meliodaslook/logos/paperless.svg");
 }
 
 :host(.infobar[value^="meliodas-page-"]) .icon {
@@ -64,8 +65,8 @@
 :host(.infobar[message-bar-type="infobar"]) .content {
   display: flex;
   flex: 1;
-  flex-wrap: nowrap;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 0 14px;
   align-items: center;
   min-width: 0;
   height: auto;
@@ -74,27 +75,50 @@
 }
 
 :host(.infobar[message-bar-type="infobar"]) .text-container {
-  flex: 1 0 auto;
+  display: flex;
+  flex: 0 1 auto;
   align-items: center;
+  min-width: 0;
+  min-height: var(--meliodas-pill-row);
   margin: 0;
-  padding: 0 6px 0 4px;
-  white-space: nowrap;
+  padding: 0;
 }
 
 :host(.infobar[message-bar-type="infobar"]) .text-content {
+  display: block;
+  min-width: 0;
   margin: 0;
   padding: 0;
-  line-height: 1.45;
+  line-height: 19px;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+:host(.infobar[message-bar-type="infobar"]) .heading {
+  display: block;
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+  line-height: inherit;
+}
+
+:host(.infobar[message-bar-type="infobar"]) .heading + div {
+  color: color-mix(in srgb, var(--meliodas-glass-text) 78%, transparent);
 }
 
 :host(.infobar[message-bar-type="infobar"]) .actions {
   flex: none;
+  max-width: 100%;
   margin: 0;
-  padding: 0;
+  padding: 4px 0;
 }
 
 :host(.infobar[message-bar-type="infobar"]) .close {
-  align-self: center;
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: flex-start;
+  height: var(--meliodas-pill-row);
   margin: 0;
 }
 
@@ -104,37 +128,4 @@
   min-width: 32px;
   min-height: 32px;
   border-radius: 16px;
-}
-
-:host(.infobar[stacked]) .container {
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) 32px;
-}
-
-:host(.infobar[stacked]) .content {
-  display: contents;
-}
-
-:host(.infobar[stacked]) .icon-container {
-  grid-area: 1 / 1;
-  align-self: start;
-}
-
-:host(.infobar[stacked]) .text-container {
-  grid-area: 1 / 2;
-  min-width: 0;
-  min-height: 32px;
-  white-space: normal;
-  text-wrap: pretty;
-}
-
-:host(.infobar[stacked]) .close {
-  grid-area: 1 / 3;
-  align-self: start;
-}
-
-:host(.infobar[stacked]) .actions {
-  grid-area: 2 / 2 / auto / 4;
-  justify-self: end;
-  min-width: 0;
 }

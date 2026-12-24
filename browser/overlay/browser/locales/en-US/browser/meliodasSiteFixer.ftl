@@ -1,15 +1,23 @@
 site-fixer-menu-item = Site looks broken?
 
 site-fixer-preparing = Checking what is being blocked on this page…
-site-fixer-reloading = Check { $check }: reloading with some protections off…
-site-fixer-question = Check { $check }: does the page work now?
-site-fixer-not-the-cause = The page is still broken with these protections off, so they aren’t the cause. Everything is back on.
-site-fixer-fingerprinting-untested = The page is still broken. Fingerprinting protection can’t be turned off for local addresses, so it could still be the cause. Everything is back on.
-site-fixer-hawk-untested = The page is still broken, but this version of { $hawk } couldn’t be tested. You can turn { $hawk } off for this site.
-site-fixer-logger-open = Close the { $hawk } logger window, then try again.
-site-fixer-form-result = This page came from a form, so reloading could send the form again. Open the page from a link and try again.
-site-fixer-found = Found the cause on { $site }: { $causes }. Keep the fix for this site?
-site-fixer-found-private = Found the cause on { $site }: { $causes }. Keep the fix until you close all private windows?
+site-fixer-reloading = Reloading with some protections off…
+    .detail = Check { $check }
+site-fixer-question = Does the page work now?
+    .detail = Check { $check }
+site-fixer-not-the-cause = These protections aren’t the cause
+    .detail = The page is still broken with them off. Everything is back on.
+site-fixer-fingerprinting-untested = The page is still broken
+    .detail = Fingerprinting protection can’t be turned off for local addresses, so it could still be the cause. Everything is back on.
+site-fixer-hawk-untested = The page is still broken
+    .detail = This version of { $hawk } couldn’t be tested. You can turn { $hawk } off for this site.
+site-fixer-logger-open = Close the { $hawk } logger window, then try again
+site-fixer-form-result = Open the page from a link and try again
+    .detail = This page came from a form, so reloading could send the form again.
+site-fixer-found = Keep the fix for { $site }?
+    .detail = Found the cause: { $causes }.
+site-fixer-found-private = Keep the fix for { $site } until you close all private windows?
+    .detail = Found the cause: { $causes }.
 
 site-fixer-button-works = Works
 site-fixer-button-broken = Still broken

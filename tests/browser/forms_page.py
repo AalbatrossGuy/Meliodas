@@ -12,8 +12,9 @@ STORE = """const { DraftStore } = ChromeUtils.importESModule(
 NOTE_TEXT = """
 const note = gBrowser.getNotificationBox()
   .getNotificationWithValue(`meliodas-forms-${arguments[0]}`);
-return note ? (note.messageText?.textContent || String(note.label ?? "")
-  || note.textContent) : null;
+return note
+  ? [note.heading, note.message].filter(Boolean).join(" ")
+  : null;
 """
 
 PRESS_NOTE_BUTTON = """

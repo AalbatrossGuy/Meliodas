@@ -1,3 +1,4 @@
+import { showNotice } from "moz-src:///browser/components/meliodaslook/Notices.sys.mjs";
 import { OriginalPhotoSites } from "moz-src:///browser/components/meliodasshelf/OriginalPhotoSites.sys.mjs";
 
 const NOTE_ID = "meliodas-photo-location";
@@ -5,7 +6,7 @@ const PAGE_LOADS_KEPT = 1;
 
 const texts = new Localization(["browser/meliodasPhotoLocation.ftl"]);
 
-async function replaceNote(browser, message, buttons, isWarning = false) {
+async function replaceNote(browser, text, buttons, isWarning = false) {
   const box = browser.documentGlobal.gBrowser.getNotificationBox(browser);
   const shown = box.getNotificationWithValue(NOTE_ID);
   if (shown) {
@@ -14,17 +15,19 @@ async function replaceNote(browser, message, buttons, isWarning = false) {
   const priority = isWarning
     ? box.PRIORITY_WARNING_MEDIUM
     : box.PRIORITY_INFO_HIGH;
-  const note = await box.appendNotification(
-    NOTE_ID,
-    { label: message, priority },
-    buttons
-  );
+  const note = await showNotice(box, {
+    id: NOTE_ID,
+    text,
+    priority,
+    buttons,
+  });
   note.persistence = PAGE_LOADS_KEPT;
 }
 
-function button(label, onPress) {
+function button(label, onPress, isRare = false) {
   return {
     label,
+    isRare,
     callback: () => {
       onPress().catch(console.error);
       return true;
@@ -43,7 +46,8 @@ function uncheckedCountFor(page, count) {
 }
 
 async function textsFor(ids) {
-  return (await texts.formatValues(ids)).join(" ");
+  const [title, detail] = await texts.formatValues(ids);
+  return { title, detail };
 }
 
 function uncheckedMessage(count) {
@@ -55,7 +59,7 @@ async function offerOriginals(browser, principal, { cleaned, unchecked }) {
   if (unchecked) {
     ids.push(uncheckedMessage(unchecked));
   }
-  const message = await textsFor(ids);
+  const text = await textsFor(ids);
   const sendOriginals = await texts.formatValue(
     "photo-location-send-originals"
   );
@@ -68,13 +72,13 @@ async function offerOriginals(browser, principal, { cleaned, unchecked }) {
   };
   await replaceNote(
     browser,
-    message,
-    canRemember ? [button(sendOriginals, remember)] : []
+    text,
+    canRemember ? [button(sendOriginals, remember, true)] : []
   );
 }
 
 async function confirmOriginals(browser, principal, counts) {
-  const [message, undo] = await texts.formatValues([
+  const [title, undo] = await texts.formatValues([
     { id: "photo-location-remembered", args: { site: principal.host } },
     "photo-location-undo",
   ]);
@@ -82,15 +86,15 @@ async function confirmOriginals(browser, principal, counts) {
     OriginalPhotoSites.remove(principal);
     return offerOriginals(browser, principal, counts);
   };
-  await replaceNote(browser, message, [button(undo, forget)]);
+  await replaceNote(browser, { title }, [button(undo, forget)]);
 }
 
 async function show(browser, page, { kept, cleaned, unchecked }) {
   if (kept) {
-    const message = await textsFor([
+    const text = await textsFor([
       { id: "photo-location-kept", args: { count: kept } },
     ]);
-    await replaceNote(browser, message, [], true);
+    await replaceNote(browser, text, [], true);
     return;
   }
   const told = uncheckedCountFor(page, unchecked);

@@ -32,7 +32,7 @@ def test_says_how_much_was_kept(forms: FormsPage) -> None:
     forms.open("<input id=box maxlength=16>")
     forms.paste_into("box", PASTED)
     note = forms.wait_for_note("cut-off")
-    assert "Only 16 of 24 characters fit in this box." in note
+    assert "Only 16 of 24 characters fit in this box" in note
     assert "password" not in note
     assert forms.browser.own_errors() == []
 
@@ -77,7 +77,7 @@ def test_offers_paste_where_blocked(forms: FormsPage) -> None:
     forms.open("<input id=box type=password>" + BLOCK)
     forms.paste_into("box", PASTED)
     note = forms.wait_for_note("paste")
-    assert "This site blocks pasting here. Paste anyway?" in note
+    assert "Paste anyway? This site blocks pasting here." in note
     assert forms.value_of("box") == ""
     forms.browser.run(COPY, "read on click")
     forms.press_note_button("paste", "Paste anyway")

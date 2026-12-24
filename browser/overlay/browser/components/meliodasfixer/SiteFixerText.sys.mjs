@@ -1,4 +1,5 @@
 import { BuiltInTools } from "moz-src:///browser/components/meliodastools/BuiltInTools.sys.mjs";
+import { noticeText } from "moz-src:///browser/components/meliodaslook/Notices.sys.mjs";
 import { EVERYTHING } from "moz-src:///browser/components/meliodasfixer/SiteFix.sys.mjs";
 
 const RESOURCES = [
@@ -9,12 +10,20 @@ const HAWK_ID = "uBlock0@raymondhill.net";
 
 let localization = null;
 
+function hawkName() {
+  return BuiltInTools.get(HAWK_ID).name;
+}
+
 export function siteFixerText(id, details = {}) {
   localization ??= new Localization(RESOURCES, true);
   return localization.formatValueSync(id, {
-    hawk: BuiltInTools.get(HAWK_ID).name,
+    hawk: hawkName(),
     ...details,
   });
+}
+
+export function siteFixerNotice(id, details) {
+  return noticeText(RESOURCES[0], id, { hawk: hawkName(), ...details });
 }
 
 function requestName(value) {

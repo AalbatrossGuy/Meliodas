@@ -1,3 +1,9 @@
+import {
+  noticeText,
+  showNotice,
+} from "moz-src:///browser/components/meliodaslook/Notices.sys.mjs";
+
+const PAGE_TEXTS = "browser/meliodasPages.ftl";
 const SAVED_BAR = "meliodas-page-saved";
 const GONE_BAR = "meliodas-page-gone";
 const BAR_IDS = [SAVED_BAR, GONE_BAR];
@@ -7,7 +13,7 @@ const ARCHIVE_ADDRESS = "https://web.archive.org/web/";
 let localization = null;
 
 export function pageText(id, details = {}) {
-  localization ??= new Localization(["browser/meliodasPages.ftl"], true);
+  localization ??= new Localization([PAGE_TEXTS], true);
   return localization.formatValueSync(id, details);
 }
 
@@ -41,14 +47,15 @@ function openCopyButton(browser, id) {
   };
 }
 
-async function show(browser, barId, label, buttons) {
+async function show(browser, barId, text, buttons = []) {
   closeBars(browser);
   const box = barsOf(browser);
-  await box.appendNotification(
-    barId,
-    { label, priority: box.PRIORITY_INFO_HIGH },
-    buttons
-  );
+  await showNotice(box, {
+    id: barId,
+    text,
+    priority: box.PRIORITY_INFO_HIGH,
+    buttons,
+  });
 }
 
 export function openSavedPages(win, id = "") {
@@ -59,22 +66,24 @@ export const PageBars = {
   close: closeBars,
 
   showSaved(browser, id) {
-    return show(browser, SAVED_BAR, pageText("pages-saved"), [
+    return show(browser, SAVED_BAR, noticeText(PAGE_TEXTS, "pages-saved"), [
       openCopyButton(browser, id),
     ]);
   },
 
   showProblem(browser, textId) {
-    return show(browser, SAVED_BAR, pageText(textId), []);
+    return show(browser, SAVED_BAR, noticeText(PAGE_TEXTS, textId));
   },
 
   showGoneWithCopy(browser, { id, savedAt }) {
-    const label = pageText("pages-gone-copy", { date: longDate(savedAt) });
-    return show(browser, GONE_BAR, label, [openCopyButton(browser, id)]);
+    const text = noticeText(PAGE_TEXTS, "pages-gone-copy", {
+      date: longDate(savedAt),
+    });
+    return show(browser, GONE_BAR, text, [openCopyButton(browser, id)]);
   },
 
   showGone(browser, address) {
-    return show(browser, GONE_BAR, pageText("pages-gone"), [
+    return show(browser, GONE_BAR, noticeText(PAGE_TEXTS, "pages-gone"), [
       {
         label: pageText("pages-check-archive"),
         callback: () => {

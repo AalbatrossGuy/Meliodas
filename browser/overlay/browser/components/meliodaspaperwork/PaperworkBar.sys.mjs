@@ -1,4 +1,11 @@
-import { paperworkText } from "moz-src:///browser/components/meliodaspaperwork/PaperworkText.sys.mjs";
+import {
+  noticeText,
+  showNotice,
+} from "moz-src:///browser/components/meliodaslook/Notices.sys.mjs";
+import {
+  PAPERWORK_TEXTS,
+  paperworkText,
+} from "moz-src:///browser/components/meliodaspaperwork/PaperworkText.sys.mjs";
 
 const OFFER_ID = "meliodas-paperwork";
 const RESULT_ID = "meliodas-paperwork-result";
@@ -10,52 +17,55 @@ export function closeOffer(box) {
   }
 }
 
-export async function showOffer(box, { kind, onSave, onDecline, onNever }) {
-  closeOffer(box);
-  const buttons = [
-    {
-      label: paperworkText("paperwork-save"),
-      primary: true,
-      callback: () => {
-        onSave();
-        return false;
-      },
-    },
-    {
-      label: paperworkText("paperwork-not-now"),
-      callback: () => {
-        onDecline?.();
-        return false;
-      },
-    },
-  ];
-  if (onNever) {
-    buttons.push({
-      label: paperworkText("paperwork-never"),
-      callback: () => {
-        onNever();
-        return false;
-      },
-    });
+function shownTotal({ amount, currency }) {
+  if (!amount || !currency) {
+    return amount;
   }
-  await box.appendNotification(
-    OFFER_ID,
-    {
-      label: paperworkText("paperwork-offer", { kind }),
-      priority: box.PRIORITY_INFO_MEDIUM,
-      eventCallback: event => {
-        if (event === "dismissed") {
-          onDecline?.();
-        }
-      },
+  return new Services.intl.NumberFormat(undefined, {
+    style: "currency",
+    currency,
+  }).format(Number(amount));
+}
+
+function button(id, onPress, isRare = false) {
+  return {
+    label: paperworkText(id),
+    primary: !isRare,
+    isRare,
+    callback: () => {
+      onPress();
+      return false;
     },
-    buttons
-  );
+  };
+}
+
+export async function showOffer(box, { fields, onSave, onDecline, onNever }) {
+  closeOffer(box);
+  const { title } = noticeText(PAPERWORK_TEXTS, "paperwork-offer", {
+    kind: fields.kind,
+  });
+  const detail = [fields.shop, shownTotal(fields)].filter(Boolean).join(" · ");
+  const buttons = [button("paperwork-save", onSave)];
+  if (onNever) {
+    buttons.push(button("paperwork-never", onNever, true));
+  }
+  await showNotice(box, {
+    id: OFFER_ID,
+    text: { title, detail },
+    priority: box.PRIORITY_INFO_MEDIUM,
+    buttons,
+    eventCallback: event => {
+      if (event === "dismissed") {
+        onDecline?.();
+      }
+    },
+  });
 }
 
 export async function showResult(box, messageId) {
-  await box.appendNotification(RESULT_ID, {
-    label: paperworkText(messageId),
+  await showNotice(box, {
+    id: RESULT_ID,
+    text: noticeText(PAPERWORK_TEXTS, messageId),
     priority: box.PRIORITY_INFO_MEDIUM,
   });
 }

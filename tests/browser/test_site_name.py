@@ -40,7 +40,7 @@ def visit(browser: BrowserWindow, address: str) -> None:
 def test_plain_site(browser: BrowserWindow, site: LocalSite) -> None:
     visit(browser, f"http://www.shop.test:{site.port}/")
     browser.wait_until(NAME_IS, f"shop.test:{site.port}")
-    assert browser.is_shown("#trust-label")
+    browser.wait_until(lambda: browser.is_shown("#trust-label"))
 
 
 def test_long_names_keep_their_end(

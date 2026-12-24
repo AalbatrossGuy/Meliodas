@@ -36,11 +36,11 @@
 :root .notificationbox-stack > notification-message[message-bar-type="infobar"] {
   box-sizing: border-box;
   align-self: center;
-  width: calc(100% - 24px);
-  max-width: 760px;
+  width: fit-content;
+  max-width: min(520px, 100% - 24px);
   margin: 0 auto 8px;
   border: none;
-  border-radius: 22px;
+  border-radius: 24px;
   color: var(--meliodas-glass-text);
   background: var(--meliodas-glass);
   backdrop-filter: var(--meliodas-glass-blur);
@@ -54,8 +54,7 @@
 notification-message .notification-button-container {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 6px;
+  gap: 4px;
 }
 
 notification-message .notification-button {
@@ -65,11 +64,15 @@ notification-message .notification-button {
   margin: 0;
 }
 
-notification-message .notification-button[type="primary"],
-notification-message .notification-button-container:not(:has([type="primary"])) > .notification-button:first-child {
-  --meliodas-button-rest: color-mix(in srgb, var(--meliodas-glass-text) 18%, transparent);
-  --meliodas-button-hover: color-mix(in srgb, var(--meliodas-glass-text) 23%, transparent);
-  --meliodas-button-pressed: color-mix(in srgb, var(--meliodas-glass-text) 28%, transparent);
+notification-message .notification-button[type="primary"] {
+  --meliodas-button-rest: var(--meliodas-accent);
+  --meliodas-button-hover: var(--meliodas-accent-hover);
+  --meliodas-button-pressed: var(--meliodas-accent-pressed);
+  --meliodas-button-text: var(--meliodas-on-accent);
+}
+
+notification-message .notice-more {
+  --meliodas-button-rest: transparent;
 }
 
 notification-message .notification-button::part(button) {
@@ -80,11 +83,17 @@ notification-message .notification-button::part(button) {
   padding: 0 14px;
   border: none;
   border-radius: 16px;
-  color: var(--meliodas-glass-text);
+  color: var(--meliodas-button-text, var(--meliodas-glass-text));
   background: var(--meliodas-button-rest);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
+}
+
+notification-message .notice-more::part(button) {
+  width: 32px;
+  min-width: 32px;
+  padding: 0;
 }
 
 notification-message .notification-button:not([disabled]):hover::part(button) {

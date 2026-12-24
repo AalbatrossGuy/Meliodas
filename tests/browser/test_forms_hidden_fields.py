@@ -65,7 +65,7 @@ def test_robot_check_has_its_own_words(forms: FormsPage) -> None:
     )
     forms.click("send")
     note = forms.wait_for_note("hidden-field")
-    assert "Finish the “I’m not a robot” check first." in note
+    assert "Finish the “I’m not a robot” check first" in note
 
 
 @pytest.mark.parametrize(

@@ -1,7 +1,12 @@
 import {
   describeValue,
+  LEAK_GUARD_TEXTS,
   leakGuardText,
 } from "moz-src:///browser/components/meliodasleakguard/LeakGuardText.sys.mjs";
+import {
+  noticeText,
+  showNotice,
+} from "moz-src:///browser/components/meliodaslook/Notices.sys.mjs";
 
 const NOTIFICATION_VALUE = "meliodas-leak-guard";
 const answeredByPage = new WeakMap();
@@ -23,22 +28,20 @@ export async function askAboutLeak(browser, { company, kind }, allow) {
   if (isOpen || isAnswered(browser, company)) {
     return;
   }
-  await box.appendNotification(
-    NOTIFICATION_VALUE,
-    {
-      label: leakGuardText("leak-guard-question", {
-        value: describeValue({ kind, scrambled: false }),
-        company,
-      }),
-      priority: box.PRIORITY_WARNING_MEDIUM,
-    },
-    [
+  await showNotice(box, {
+    id: NOTIFICATION_VALUE,
+    text: noticeText(LEAK_GUARD_TEXTS, "leak-guard-question", {
+      value: describeValue({ kind, scrambled: false }),
+      company,
+    }),
+    priority: box.PRIORITY_WARNING_MEDIUM,
+    buttons: [
       {
         label: leakGuardText("leak-guard-keep-blocking"),
         primary: true,
         callback: () => false,
       },
       { label: leakGuardText("leak-guard-allow"), callback: allow },
-    ]
-  );
+    ],
+  });
 }

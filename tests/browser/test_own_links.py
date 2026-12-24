@@ -4,7 +4,8 @@ from browser_window import BrowserWindow
 PANES = (
     "paneGeneral", "paneSync", "paneHome", "paneSearch", "panePrivacy",
     "panePasswordsAutofill", "paneAppearance", "paneDownloads",
-    "paneTabsBrowsing", "paneAccessibility", "paneLanguages", "paneAbout",
+    "paneTabsBrowsing", "paneTabLayout", "panePermissionsData",
+    "paneSystem", "paneAi",
 )
 SHOWN_OUTSIDE_LINKS = """
 const links = [];
@@ -72,8 +73,9 @@ def test_about_shows_the_meliodas_version(browser: BrowserWindow) -> None:
     )
     browser.run("openPreferences('paneAbout')")
     browser.wait_until(
-        """const bar = gBrowser.contentDocument
-          .querySelector("moz-message-bar");
-        return bar?.heading === `Version ${arguments[0]}`;""",
+        """const bars = gBrowser.contentDocument
+          .querySelectorAll("moz-message-bar");
+        return [...bars].some(
+          ({ heading }) => heading === `Version ${arguments[0]}`);""",
         version,
     )

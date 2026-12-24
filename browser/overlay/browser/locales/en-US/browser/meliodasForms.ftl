@@ -1,22 +1,27 @@
 forms-put-back-menu-item = Put typed text back
-forms-draft-question =
-    You typed { $count } characters here { $when ->
-        [today] earlier today
-        [yesterday] yesterday
-       *[day] on { $day }
-    }. Put them back?
+forms-draft-question = Put back what you typed?
+    .detail =
+        { $when ->
+            [today] { $count } characters from earlier today
+            [yesterday] { $count } characters from yesterday
+           *[day] { $count } characters from { $day }
+        }
 forms-put-back = Put back
 forms-forget = Forget
 
-forms-hidden-field = This page won’t send. A required field is hidden: “{ $name }”.
-forms-hidden-unnamed = This page won’t send. A required field is hidden.
-forms-robot-check = Finish the “I’m not a robot” check first.
+forms-hidden-field = This page won’t send
+    .detail = A required field is hidden: “{ $name }”.
+forms-hidden-unnamed = This page won’t send
+    .detail = A required field is hidden.
+forms-robot-check = Finish the “I’m not a robot” check first
 forms-show-where = Show where
 
-forms-cut = Only { $kept } of { $total } characters fit in this box.
-forms-cut-password = Only { $kept } of { $total } characters fit in this box. A longer password would be saved wrong.
+forms-cut = Only { $kept } of { $total } characters fit in this box
+forms-cut-password = Only { $kept } of { $total } characters fit in this box
+    .detail = A longer password would be saved wrong.
 
-forms-paste-blocked = This site blocks pasting here. Paste anyway?
+forms-paste-blocked = Paste anyway?
+    .detail = This site blocks pasting here.
 forms-paste-anyway = Paste anyway
 
 forms-group =

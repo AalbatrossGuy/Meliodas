@@ -17,7 +17,8 @@ leak-guard-value =
                *[other] details
             }
     }
-leak-guard-question = { -leak-guard-name } stopped this page from sending your { $value } to { $company }. If the page stops working, allow it and try again.
+leak-guard-question = { -leak-guard-name } kept your { $value } from { $company }
+    .detail = If the page stops working, allow it and try again.
 leak-guard-keep-blocking = Keep blocking
 leak-guard-allow = Allow here
 

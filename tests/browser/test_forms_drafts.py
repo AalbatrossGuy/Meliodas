@@ -45,7 +45,7 @@ def test_offers_and_puts_back(forms: FormsPage) -> None:
     forms.open(BOX)
     leave_and_return(forms, BOX)
     note = forms.wait_for_note("draft")
-    assert f"You typed {len(TEXT)} characters here earlier today" in note
+    assert f"{len(TEXT)} characters from earlier today" in note
     forms.press_note_button("draft", "Put back")
     forms.browser.wait_until(lambda: forms.value_of("box") == TEXT)
     forms.browser.press("z", "Meta")

@@ -168,7 +168,7 @@ export const Paperwork = {
       return;
     }
     await lazy.showOffer(boxOf(browser), {
-      kind: paper.fields.kind,
+      fields: paper.fields,
       onSave: () => this.openForm(browser, paper),
       onDecline: () => this.declined.add(key),
       onNever: () => PaperworkStore.silence(site),
@@ -201,7 +201,7 @@ export const Paperwork = {
       return;
     }
     await lazy.showOffer(win.gNotificationBox, {
-      kind: fields.kind,
+      fields: paper.fields,
       onSave: () => this.openForm(win.gBrowser.selectedBrowser, paper),
     });
   },

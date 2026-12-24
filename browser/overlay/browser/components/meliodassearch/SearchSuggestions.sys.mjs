@@ -1,6 +1,13 @@
+import {
+  noticeText,
+  showNotice,
+} from "moz-src:///browser/components/meliodaslook/Notices.sys.mjs";
 import { proposals } from "moz-src:///browser/components/meliodassearch/SearchLearner.sys.mjs";
 import { SearchCounts } from "moz-src:///browser/components/meliodassearch/SearchCounts.sys.mjs";
-import { searchText } from "moz-src:///browser/components/meliodassearch/SearchText.sys.mjs";
+import {
+  SEARCH_TEXTS,
+  searchText,
+} from "moz-src:///browser/components/meliodassearch/SearchText.sys.mjs";
 import { SiteRules } from "moz-src:///browser/components/meliodassearch/SiteRules.sys.mjs";
 import { visitSignals } from "moz-src:///browser/components/meliodassearch/VisitSignals.sys.mjs";
 
@@ -36,10 +43,10 @@ async function nextSuggestion(searchHost) {
   );
 }
 
-function button(id, site, callback, primary = false) {
+function button(id, site, callback, look = {}) {
   return {
     label: searchText(id),
-    primary,
+    ...look,
     callback: () => {
       SearchCounts.setAnswered(site);
       callback();
@@ -56,7 +63,7 @@ function buttonsFor({ site, level, reason }) {
         "search-keep-lowered",
         site,
         () => SiteRules.set(site, "lowered"),
-        true
+        { primary: true }
       ),
       button("search-stop-lowering", site, accept),
     ];
@@ -66,10 +73,11 @@ function buttonsFor({ site, level, reason }) {
       level === "raised" ? "search-raise" : "search-lower",
       site,
       accept,
-      true
+      { primary: true }
     ),
-    button("search-no", site, () => SearchCounts.decline(site, DECLINED_DAYS)),
-    button("search-never", site, () => SearchCounts.mute(site)),
+    button("search-never", site, () => SearchCounts.mute(site), {
+      isRare: true,
+    }),
   ];
 }
 
@@ -83,22 +91,20 @@ export async function suggest(browser, searchHost) {
   }
   SearchCounts.setAsked(suggestion.site);
   const box = browser.documentGlobal.gBrowser.getNotificationBox(browser);
-  const notification = await box.appendNotification(
-    NOTIFICATION_ID,
-    {
-      label: searchText("search-suggestion", {
-        site: suggestion.site,
-        reason: suggestion.reason,
-      }),
-      priority: box.PRIORITY_INFO_MEDIUM,
-      eventCallback: event => {
-        if (event === "dismissed") {
-          SearchCounts.setAnswered(suggestion.site);
-          SearchCounts.decline(suggestion.site, DECLINED_DAYS);
-        }
-      },
+  const notification = await showNotice(box, {
+    id: NOTIFICATION_ID,
+    text: noticeText(SEARCH_TEXTS, "search-suggestion", {
+      site: suggestion.site,
+      reason: suggestion.reason,
+    }),
+    priority: box.PRIORITY_INFO_MEDIUM,
+    buttons: buttonsFor(suggestion),
+    eventCallback: event => {
+      if (event === "dismissed") {
+        SearchCounts.setAnswered(suggestion.site);
+        SearchCounts.decline(suggestion.site, DECLINED_DAYS);
+      }
     },
-    buttonsFor(suggestion)
-  );
+  });
   notification.persistence = PAGES_KEPT_OPEN;
 }

@@ -1,13 +1,20 @@
 import { BuiltInTools } from "moz-src:///browser/components/meliodastools/BuiltInTools.sys.mjs";
+import { PasswordChoice } from "moz-src:///browser/components/meliodastools/PasswordChoice.sys.mjs";
+import {
+  noticeText,
+  showNotice,
+} from "moz-src:///browser/components/meliodaslook/Notices.sys.mjs";
 
-const PASSWORD_MANAGER_ID = "{446900e4-71c2-419f-a6a7-df9c091e268b}";
 const NOTIFICATION_ID = "meliodas-handover";
 
-let localization = null;
+function handoverText(id, details) {
+  return noticeText("browser/meliodasHandover.ftl", id, details);
+}
 
-function handoverText(id, details = {}) {
-  localization ??= new Localization(["browser/meliodasHandover.ftl"], true);
-  return localization.formatValueSync(id, details);
+function passwordManagerName() {
+  return PasswordChoice.isBuiltIn
+    ? handoverText("handover-built-in-manager").title
+    : BuiltInTools.passwordTool.name;
 }
 
 function longDate(time) {
@@ -16,10 +23,11 @@ function longDate(time) {
   }).format(new Date(time));
 }
 
-function button({ id, isPrimary = false, onClick }) {
+function button({ id, isPrimary = false, isRare = false, onClick }) {
   return {
-    label: handoverText(id),
+    label: handoverText(id).title,
     primary: isPrimary,
+    isRare,
     callback: () => {
       onClick();
       return false;
@@ -27,16 +35,17 @@ function button({ id, isPrimary = false, onClick }) {
   };
 }
 
-async function showBar(browser, label, buttons) {
+async function showBar(browser, text, buttons) {
   const box = browser.documentGlobal.gBrowser.getNotificationBox(browser);
   if (box.getNotificationWithValue(NOTIFICATION_ID)) {
     return;
   }
-  await box.appendNotification(
-    NOTIFICATION_ID,
-    { label, priority: box.PRIORITY_WARNING_HIGH },
-    buttons.map(button)
-  );
+  await showNotice(box, {
+    id: NOTIFICATION_ID,
+    text,
+    priority: box.PRIORITY_WARNING_HIGH,
+    buttons: buttons.map(button),
+  });
 }
 
 export const HandoverBar = {
@@ -49,15 +58,15 @@ export const HandoverBar = {
   },
 
   showPaused(browser, { site, registeredAt }, { keep, trust, clear }) {
-    const label = handoverText("handover-changed", {
+    const text = handoverText("handover-changed", {
       site,
       date: longDate(registeredAt),
-      passwordManager: BuiltInTools.get(PASSWORD_MANAGER_ID).name,
+      passwordManager: passwordManagerName(),
     });
-    return showBar(browser, label, [
+    return showBar(browser, text, [
       { id: "handover-keep-paused", isPrimary: true, onClick: keep },
       { id: "handover-trust", onClick: trust },
-      { id: "handover-clear-data", onClick: clear },
+      { id: "handover-clear-data", isRare: true, onClick: clear },
     ]);
   },
 

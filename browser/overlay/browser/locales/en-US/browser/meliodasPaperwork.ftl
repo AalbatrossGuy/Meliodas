@@ -3,14 +3,14 @@ paperwork-menu-item =
 
 paperwork-offer =
     { $kind ->
-        [invoice] This looks like an invoice. Save it to Paperless?
-       *[receipt] This looks like a receipt. Save it to Paperless?
+        [invoice] Save this invoice to Paperless?
+       *[receipt] Save this receipt to Paperless?
     }
 paperwork-save = Save
-paperwork-not-now = Not now
 paperwork-never = Never on this site
-paperwork-filed = Saved to Paperless.
-paperwork-sent = Sent to Paperless. It’s still being processed there.
+paperwork-filed = Saved to Paperless
+paperwork-sent = Sent to Paperless
+    .detail = It’s still being processed there.
 paperwork-not-a-page = This page can’t be saved to Paperless.
 
 paperwork-form-title = Save to Paperless
