@@ -20,6 +20,7 @@ audit-attention =
 audit-log-failed = Some connections couldn’t be recorded, so this list is incomplete.
 audit-device-only = This log stays on this device.
 audit-heading = What Meliodas does on its own
+audit-about = Meliodas and its built-in tools sometimes go online by themselves, for example to check for updates or download new filter lists. This page shows which hosts they contacted, how often and how much they sent. Anything Meliodas doesn’t recognise is marked so you can check it.
 audit-clear = Clear log
 audit-empty = Nothing recorded yet.
 audit-owner-browser = Meliodas
@@ -47,6 +48,7 @@ audit-purpose =
         [filter-lists] Filter lists
         [vault] Password vault
         [sync] Your sync and update server
+        [sync-storage] Where your synced data lives
         [sync-sign-in] Signing in to sync
         [secure-dns] Secure DNS
         [search] Your search engine
@@ -99,7 +101,7 @@ audit-server-loading = Reading the server…
 audit-server-signed-out = Sign in to sync first.
 audit-server-failed = Couldn’t read the server. Try again later.
 audit-server-readable = Your server can read this
-audit-server-also-readable = It can also read your account ID, the ID and size of each record, and when each one changed.
+audit-server-also-readable = It can also read your account ID, the ID and rounded size of each record, which device sent it, whether it was deleted, and when it changed. Device names are encrypted.
 audit-server-encrypted = Your server can’t read this
 audit-records =
     { $count ->
@@ -111,9 +113,9 @@ audit-collection =
         [bookmarks] Bookmarks
         [history] History
         [tabs] Open tabs
-        [prefs] Settings, site fixes, accounts, search and site trust choices
+        [prefs] Settings, site fixes, Login Journal, search and site trust choices
         [pages] Saved pages, not counting their pictures
-        [parked-tabs] Parked tabs, not counting their contents
+        [parked-tabs] Tab House, not counting the contents of the tabs
         [editor-drafts] Editor drafts
         [editor-library] Editor snippets and code kept for sites
         [meta] Sync markers
@@ -122,6 +124,7 @@ audit-collection =
 
 audit-footer = The log shows what the browser’s own network code sent. Separate programs, such as the crash reporter, and direct video-call connections don’t appear. Private windows are never recorded.
 
-audit-update-mismatch = The Meliodas update you downloaded doesn’t match its signed notice. Don’t open it.
+audit-update-mismatch = Don’t open the update you downloaded
+    .detail = It doesn’t match the signed notice for this Meliodas version.
 audit-update-delete = Delete file
 audit-update-keep = Keep file

@@ -1,0 +1,20 @@
+--- a/browser/base/content/browser-sets.inc.xhtml
++++ b/browser/base/content/browser-sets.inc.xhtml
+@@ -350,7 +350,7 @@
+ 
+     <key id="key_switchTextDirection" data-l10n-id="bidi-switch-direction-shortcut" command="cmd_switchTextDirection" modifiers="accel,shift" />
+ 
+-    <key id="key_privatebrowsing" command="Tools:PrivateBrowsing" data-l10n-id="private-browsing-shortcut"
++    <key id="key_privatebrowsing" command="Tools:PrivateBrowsing" data-l10n-id="window-new-shortcut"
+          modifiers="accel,shift" reserved="true"/>
+     <key id="key_screenshot" data-l10n-id="screenshot-shortcut" command="Browser:Screenshot" modifiers="accel,shift"/>
+     <key id="key_searchTabs" data-l10n-id="search-tabs-shortcut" command="Browser:SearchTabs" modifiers="accel,shift"/>
+@@ -375,7 +375,7 @@
+          reserved="true"/>
+ 
+     <key id="key_restoreLastClosedTabOrWindowOrSession" command="History:RestoreLastClosedTabOrWindowOrSession" data-l10n-id="tab-new-shortcut" modifiers="accel,shift"/>
+-    <key id="key_undoCloseWindow" command="History:UndoCloseWindow" data-l10n-id="window-new-shortcut" modifiers="accel,shift"/>
++    <key id="key_undoCloseWindow" command="History:UndoCloseWindow"/>
+     <key id="key_undoCloseTab" command="History:UndoCloseTab"/>
+ 
+     <key id="key_addTabSplitView" command="Browser:AddTabSplitView"/>

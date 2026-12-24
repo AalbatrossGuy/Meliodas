@@ -1,3 +1,5 @@
+import { PasswordChoice } from "moz-src:///browser/components/meliodastools/PasswordChoice.sys.mjs";
+
 export const PRIMARY_GROUPS = [
   ["appMenu-new-window-button2", "appMenu-new-private-window-button2"],
   [
@@ -18,7 +20,6 @@ export const LEADING_MORE_ROWS = [
   "appMenu-meliodas-reload-button",
   "appMenu-meliodas-bookmark-button",
   "appMenu-meliodas-sync-button",
-  "appMenu-meliodas-sidebar-button",
 ];
 
 export const SHORTCUT_KEYS = {
@@ -30,7 +31,7 @@ export const ADDED_ROWS = [
   {
     id: "appMenu-meliodas-boar-button",
     l10nId: "menu-passwords",
-    run: (window, boar) => boar.triggerAction(window),
+    run: window => PasswordChoice.open(window),
   },
   {
     id: "appMenu-meliodas-dashboard-button",
@@ -54,10 +55,5 @@ export const ADDED_ROWS = [
     id: "appMenu-meliodas-sync-button",
     l10nId: "menu-sync",
     run: window => window.openTrustedLinkIn("about:meliodas-sync", "tab"),
-  },
-  {
-    id: "appMenu-meliodas-sidebar-button",
-    l10nId: "menu-sidebar",
-    run: window => window.SidebarController.handleToolbarButtonClick(),
   },
 ];

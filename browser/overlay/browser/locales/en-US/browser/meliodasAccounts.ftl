@@ -1,4 +1,4 @@
--account-ledger-name = Accounts
+-account-ledger-name = Login Journal
 
 accounts-page-title = { -account-ledger-name }
 accounts-menu-item =
@@ -19,6 +19,7 @@ accounts-encrypted = Encrypted on this device.
 accounts-private-windows = Private windows are never recorded.
 
 accounts-heading = { -account-ledger-name }
+accounts-about = { -account-ledger-name } lists the sites you sign in to so you can find old accounts and close the ones you no longer need. New sign-ins are added as you browse and your passwords are never stored. Open an entry to sign out on this device, change the password or find out how to delete the account.
 accounts-search =
     .placeholder = Search sites and names
     .aria-label = Search sites and names
@@ -65,7 +66,7 @@ accounts-find-suggestions = Look in my history
 accounts-add-suggestions = Add selected
 accounts-no-suggestions = No other sign-in pages found in your history.
 
-accounts-footer = Dates show what this browser saw. Sign-ins in apps and other browsers don’t appear. Deletion links come from JustDeleteMe.
+accounts-footer = Dates show what this browser saw. Sign-ins in apps and other browsers don’t appear. Deletion links come from <a data-l10n-name="deletion-guides">JustDeleteMe</a>.
 
 accounts-group =
     .label = { -account-ledger-name }
@@ -81,8 +82,8 @@ accounts-unused-option =
            *[other] { $months } months
         }
 accounts-open-button =
-    .label = Open your accounts
+    .label = Open { -account-ledger-name }
 accounts-clear-button =
     .label = Clear all
-accounts-clear-title = Clear all accounts?
+accounts-clear-title = Clear { -account-ledger-name }?
 accounts-clear-text = This empties the list on all your synced devices. It doesn’t sign you out or delete any account.

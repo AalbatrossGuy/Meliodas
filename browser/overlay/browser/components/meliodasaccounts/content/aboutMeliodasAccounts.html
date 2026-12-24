@@ -29,6 +29,7 @@
           </p>
         </div>
       </header>
+      <p class="about" data-l10n-id="accounts-about"></p>
 
       <div class="tools">
         <label class="search-field">
@@ -42,8 +43,10 @@
       </div>
 
       <p id="recording-off" class="notice" data-l10n-id="accounts-recording-off" hidden></p>
-      <p id="empty" class="notice" hidden></p>
-      <ul id="account-list" class="rows" hidden></ul>
+      <div id="results">
+        <p id="empty" class="notice" hidden></p>
+        <ul id="account-list" class="rows" hidden></ul>
+      </div>
 
       <section id="suggestions">
         <div class="suggestion-offer">
@@ -60,7 +63,9 @@
         <p id="no-suggestions" class="notice" data-l10n-id="accounts-no-suggestions" hidden></p>
       </section>
 
-      <footer data-l10n-id="accounts-footer"></footer>
+      <footer data-l10n-id="accounts-footer">
+        <a data-l10n-name="deletion-guides" id="deletion-guides" href="https://justdeleteme.xyz/"></a>
+      </footer>
     </main>
 
     <template id="account-template">

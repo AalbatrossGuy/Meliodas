@@ -9,6 +9,10 @@
   flex: 1 1 240px;
 }
 
+#results {
+  display: flow-root;
+}
+
 summary.row {
   flex-wrap: nowrap;
   cursor: pointer;

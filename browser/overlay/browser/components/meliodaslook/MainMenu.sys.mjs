@@ -8,24 +8,20 @@ import {
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  ExtensionParent: "resource://gre/modules/ExtensionParent.sys.mjs",
   MainMenuSearch:
     "moz-src:///browser/components/meliodaslook/MainMenuSearch.sys.mjs",
+  MenuPageMotion:
+    "moz-src:///browser/components/meliodaslook/MenuPageMotion.sys.mjs",
+  PasswordChoice:
+    "moz-src:///browser/components/meliodastools/PasswordChoice.sys.mjs",
 });
 
-const BOAR_ID = "{446900e4-71c2-419f-a6a7-df9c091e268b}";
 const REPLACED_ROWS = ["appMenu-passwords-button"];
 const BANNER_ROWS = [
   "appMenu-addon-banners",
   "appMenu-update-banner",
   "appMenu-menu-message",
 ];
-
-function boarAction() {
-  const extension = WebExtensionPolicy.getByID(BOAR_ID)?.extension;
-  const { apiManager } = lazy.ExtensionParent;
-  return extension && apiManager.global.browserActionFor?.(extension);
-}
 
 class MainMenu {
   #window;
@@ -34,6 +30,7 @@ class MainMenu {
   #search;
   #more;
   #back;
+  #motion;
 
   constructor(window) {
     this.#window = window;
@@ -49,6 +46,7 @@ class MainMenu {
     this.#more = this.#navigationRow("appMenu-meliodas-more", "menu-more");
     this.#back = this.#navigationRow("appMenu-meliodas-back", "menu-back");
     this.#search = new lazy.MainMenuSearch(this.#window, this.#view);
+    this.#motion = new lazy.MenuPageMotion(this.#view);
     this.#order();
     this.#more.addEventListener("command", () => this.#showPage("more"));
     this.#back.addEventListener("command", () => this.#showPage("main"));
@@ -79,7 +77,7 @@ class MainMenu {
       if (key) {
         button.setAttribute("key", key);
       }
-      button.addEventListener("command", () => run(this.#window, boarAction()));
+      button.addEventListener("command", () => run(this.#window));
       this.#body.append(button);
     }
     for (const [id, key] of Object.entries(SHORTCUT_KEYS)) {
@@ -129,8 +127,11 @@ class MainMenu {
   }
 
   #showPage(page) {
-    this.#view.setAttribute("meliodas-page", page);
-    const target = page === "more" ? this.#back : this.#more;
+    const isForward = page === "more";
+    this.#motion
+      .change(isForward, () => this.#view.setAttribute("meliodas-page", page))
+      .catch(console.error);
+    const target = isForward ? this.#back : this.#more;
     target.setAttribute("tabindex", "-1");
     target.focus();
   }
@@ -139,9 +140,10 @@ class MainMenu {
     if (event.target !== this.#view) {
       return;
     }
+    this.#motion.stop();
     this.#view.setAttribute("meliodas-page", "main");
     this.#search.clear();
-    this.#find("appMenu-meliodas-boar-button").hidden = !boarAction();
+    this.#find("appMenu-meliodas-boar-button").hidden = !lazy.PasswordChoice.canOpen();
   }
 }
 

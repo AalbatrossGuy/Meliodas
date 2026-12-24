@@ -1,5 +1,5 @@
 :root {
-  --meliodas-scrim: rgba(5, 20, 15, 0.3);
+  --meliodas-scrim: rgba(10, 13, 16, 0.3);
 }
 
 :root .dialogOverlay[topmost="true"]:not([hideContent="true"]),

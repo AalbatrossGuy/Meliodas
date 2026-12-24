@@ -53,6 +53,14 @@
     }
   }
 
+  &[meliodas-moving] > .panel-subview-body {
+    overflow: hidden;
+
+    & > * {
+      flex-shrink: 0;
+    }
+  }
+
   & #appMenu-meliodas-back {
     font-weight: 600;
   }
@@ -173,10 +181,6 @@
 
 #appMenu-meliodas-sync-button {
   list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-sync.svg");
-}
-
-#appMenu-meliodas-sidebar-button {
-  list-style-image: url("chrome://browser/content/meliodaslook/icons/menu-sidebar.svg");
 }
 
 #appMenu-tab-groups-button {

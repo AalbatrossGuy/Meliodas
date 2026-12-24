@@ -3,6 +3,10 @@ import {
   createAccountRow,
   lastSeen,
 } from "chrome://browser/content/meliodasaccounts/accountRow.mjs";
+import {
+  glideChoice,
+  glideHeight,
+} from "chrome://browser/content/meliodaslook/glide.mjs";
 
 const MODULE_ROOT = "moz-src:///browser/components/meliodasaccounts/";
 const { AccountLedger } = ChromeUtils.importESModule(
@@ -113,10 +117,15 @@ function render() {
 }
 
 function setFilter(onlyUnused) {
+  if (onlyUnused === showsOnlyUnused) {
+    return;
+  }
   showsOnlyUnused = onlyUnused;
-  element("show-all").ariaPressed = String(!onlyUnused);
-  element("show-unused").ariaPressed = String(onlyUnused);
-  render();
+  glideChoice(element("show-all").parentElement, () => {
+    element("show-all").ariaPressed = String(!onlyUnused);
+    element("show-unused").ariaPressed = String(onlyUnused);
+  });
+  glideHeight(element("results"), render);
 }
 
 function suggestionItem({ site, lastVisit }) {
@@ -175,6 +184,13 @@ element("show-all").addEventListener("click", () => setFilter(false));
 element("show-unused").addEventListener("click", () => setFilter(true));
 element("find-suggestions").addEventListener("click", findSuggestions);
 element("suggestion-form").addEventListener("submit", addSuggestions);
+element("deletion-guides").parentElement.addEventListener("click", event => {
+  const link = event.target.closest("a");
+  if (link) {
+    event.preventDefault();
+    openPage(link.href);
+  }
+});
 Services.obs.addObserver(render, ACCOUNTS_CHANGED);
 window.addEventListener("unload", () =>
   Services.obs.removeObserver(render, ACCOUNTS_CHANGED)

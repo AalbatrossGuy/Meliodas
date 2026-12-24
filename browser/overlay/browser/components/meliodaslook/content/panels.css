@@ -10,6 +10,12 @@ panel[type="arrow"]:not(.autoscroller) {
   --panel-border-radius: 28px;
 }
 
+#customizationui-widget-panel:has([id*="446900e4-71c2-419f-a6a7-df9c091e268b"]) {
+  --meliodas-panel-tint: color-mix(in srgb, var(--meliodas-page) 94%, transparent);
+  --panel-background-color: var(--meliodas-page);
+  --panel-border-radius: 28px;
+}
+
 @media (-moz-platform: macos) and (not (prefers-reduced-transparency)) and (not (prefers-contrast)) and (not (forced-colors)) {
   panel[type="arrow"]:not(.autoscroller) {
     appearance: auto;
@@ -23,6 +29,11 @@ panel[type="arrow"]:not(.autoscroller) {
   }
 
   #customizationui-widget-panel:has([id*="ublock0_raymondhill_net"]) {
+    --panel-border-radius: 12px;
+  }
+
+  #customizationui-widget-panel:has([id*="446900e4-71c2-419f-a6a7-df9c091e268b"]) {
+    --panel-background-color: var(--meliodas-panel-tint);
     --panel-border-radius: 12px;
   }
 }
