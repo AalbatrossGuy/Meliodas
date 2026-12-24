@@ -1,4 +1,5 @@
 import argparse
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -8,6 +9,7 @@ from firefox_release import BROWSER_DIR, read_meliodas_version
 POLICIES_FILE = BROWSER_DIR / "distribution" / "policies.json"
 AUTOCONFIG_FILE = BROWSER_DIR / "prefs" / "autoconfig.js"
 MELIODAS_CFG_FILE = BROWSER_DIR / "prefs" / "meliodas.cfg"
+GOOGLE_REGISTRATION_DIR = BROWSER_DIR / "gdrive"
 DEFAULT_SOURCE_APP = Path("/Applications/Firefox.app")
 DEFAULT_TEST_DIR = BROWSER_DIR / "stock-test"
 
@@ -25,6 +27,20 @@ def install_defaults(app_bundle: Path) -> None:
     copy_defaults(app_bundle / "Contents" / "Resources")
 
 
+def google_preferences() -> str:
+    registrations = sorted(
+        GOOGLE_REGISTRATION_DIR.glob("client_secret_*.json")
+    )
+    if not registrations:
+        return ""
+    client = json.loads(registrations[-1].read_text())["installed"]
+    names = {"clientId": "client_id", "clientSecret": "client_secret"}
+    return "".join(
+        f'defaultPref("meliodas.google.{name}", {json.dumps(client[key])});\n'
+        for name, key in names.items()
+    )
+
+
 def copy_defaults(resources_dir: Path) -> None:
     distribution_dir = resources_dir / "distribution"
     pref_dir = resources_dir / "defaults" / "pref"
@@ -36,7 +52,9 @@ def copy_defaults(resources_dir: Path) -> None:
         f'lockPref("meliodas.version", "{read_meliodas_version()}");\n'
     )
     (resources_dir / "meliodas.cfg").write_text(
-        MELIODAS_CFG_FILE.read_text() + version_preference
+        MELIODAS_CFG_FILE.read_text()
+        + google_preferences()
+        + version_preference
     )
 
 
