@@ -1,132 +1,149 @@
-const KILOBYTE = 1024;
-const MEGABYTE = KILOBYTE * KILOBYTE;
+import {
+  factsOf,
+  showPlainPicture,
+} from "chrome://browser/content/meliodasshelf/shelfPicture.mjs";
 
-export function sizeText(bytes) {
-  const [amount, unit] = [
-    [bytes / MEGABYTE, "megabyte"],
-    [bytes / KILOBYTE, "kilobyte"],
-    [bytes, "byte"],
-  ].find(([size]) => size >= 1) ?? [bytes, "byte"];
-  return new Intl.NumberFormat(undefined, {
-    style: "unit",
-    unit,
-    unitDisplay: unit === "byte" ? "long" : "short",
-    maximumFractionDigits: 1,
-  }).format(amount);
-}
-
-function dateText(date) {
-  return date
-    ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date)
-    : "";
-}
+const STEPS = {
+  ArrowRight: () => 1,
+  ArrowLeft: () => -1,
+  ArrowDown: columns => columns,
+  ArrowUp: columns => -columns,
+};
 
 export class ShelfGrid {
-  constructor({ list, template, rules, acceptsMany, onOpen, onSelect }) {
+  constructor({ list, template, rules, tray, pictures, onFolder, onFile }) {
     Object.assign(this, {
       list,
       template,
       rules,
-      acceptsMany,
-      onOpen,
-      onSelect,
+      tray,
+      pictures,
+      onFolder,
+      onFile,
     });
-    this.selected = new Map();
-    this.pictureAddresses = new Set();
+    this.shown = new Map();
     this.watcher = new IntersectionObserver(
-      entries => entries.forEach(entry => this.showPicture(entry)),
+      entries => entries.forEach(entry => this.reached(entry)),
       { root: list, rootMargin: "200px" }
     );
-    this.pictureLoaders = new WeakMap();
+    list.addEventListener("keydown", event => this.moveFocus(event));
+    list.addEventListener("focusin", ({ target }) => this.focused(target));
   }
 
   clear() {
-    this.selected.clear();
     this.watcher.disconnect();
-    this.pictureAddresses.forEach(address => URL.revokeObjectURL(address));
-    this.pictureAddresses.clear();
+    this.shown.clear();
     this.list.replaceChildren();
-    this.onSelect();
   }
 
-  append(items, loadPicture) {
-    this.list.append(...items.map(item => this.row(item, loadPicture)));
+  append(entries) {
+    this.list.append(...entries.map(entry => this.row(entry)));
+    if (!this.list.querySelector('.item[tabindex="0"]')) {
+      this.keepStop(this.list.querySelector(".item:enabled"));
+    }
   }
 
-  row(item, loadPicture) {
+  row(entry) {
+    const { item } = entry;
     const row = this.template.content.firstElementChild.cloneNode(true);
     const button = row.querySelector(".item");
-    const isAllowed = this.rules.allows(item);
     row.querySelector(".name").textContent = item.label || item.name;
-    row.querySelector(".details").textContent = [
-      dateText(item.date),
-      item.size ? sizeText(item.size) : "",
-    ]
-      .filter(Boolean)
-      .join(" · ");
+    row.querySelector(".facts").textContent = factsOf(item);
+    showPlainPicture(row.querySelector(".picture"), item);
     button.title = item.name;
-    button.classList.toggle("folder", Boolean(item.isFolder));
-    button.disabled = !isAllowed;
+    button.tabIndex = -1;
+    button.disabled = !this.rules.allows(item);
+    button.addEventListener("click", () => this.clicked(entry));
+    button.addEventListener("dblclick", () => this.doubleClicked(entry));
+    this.shown.set(button, entry);
     if (!item.isFolder) {
-      button.setAttribute("aria-pressed", "false");
+      button.setAttribute("aria-pressed", this.tray.has(entry));
     }
-    button.addEventListener("click", () => this.clicked(item, button));
-    button.addEventListener("dblclick", () => this.doubleClicked(item, button));
     if (item.hasPreview) {
-      this.pictureLoaders.set(button, () => loadPicture(item));
       this.watcher.observe(button);
     }
     return row;
   }
 
-  doubleClicked(item, button) {
-    if (!item.isFolder && !this.acceptsMany) {
-      this.selected.set(item.id, { item, button });
-      button.setAttribute("aria-pressed", "true");
-      this.onSelect();
-      this.onOpen(item);
-    }
-  }
-
-  clicked(item, button) {
-    if (item.isFolder) {
-      this.onOpen(item);
+  clicked(entry) {
+    if (entry.item.isFolder) {
+      this.onFolder(entry.item);
       return;
     }
-    const wasSelected = this.selected.has(item.id);
-    if (!this.acceptsMany) {
-      this.selected.forEach(({ button: other }) =>
-        other.setAttribute("aria-pressed", "false")
-      );
-      this.selected.clear();
-    }
-    if (wasSelected) {
-      this.selected.delete(item.id);
-    } else {
-      this.selected.set(item.id, { item, button });
-    }
-    button.setAttribute("aria-pressed", String(!wasSelected));
-    this.onSelect();
+    this.tray.toggle(entry);
+    this.onFile(entry);
   }
 
-  get items() {
-    return [...this.selected.values()].map(({ item }) => item);
+  doubleClicked(entry) {
+    if (!entry.item.isFolder && !this.tray.acceptsMany) {
+      this.tray.add(entry);
+      this.tray.finish();
+    }
   }
 
-  async showPicture({ isIntersecting, target }) {
+  showPicked() {
+    for (const [button, entry] of this.shown) {
+      if (!entry.item.isFolder) {
+        button.setAttribute("aria-pressed", this.tray.has(entry));
+      }
+    }
+  }
+
+  focused(target) {
+    this.keepStop(target);
+    const entry = this.shown.get(target.closest(".item"));
+    if (entry && !entry.item.isFolder) {
+      this.onFile(entry);
+    }
+  }
+
+  get firstFile() {
+    return [...this.shown.values()].find(({ item }) => !item.isFolder);
+  }
+
+  keepStop(button) {
+    const item = button?.closest(".item");
+    if (item) {
+      this.list
+        .querySelectorAll('.item[tabindex="0"]')
+        .forEach(other => (other.tabIndex = -1));
+      item.tabIndex = 0;
+    }
+  }
+
+  moveFocus(event) {
+    const step = STEPS[event.key];
+    const current = event.target.closest(".item");
+    if (!step || !current) {
+      return;
+    }
+    event.preventDefault();
+    const columns = getComputedStyle(this.list).gridTemplateColumns.split(
+      " "
+    ).length;
+    const buttons = [...this.list.querySelectorAll(".item")];
+    const isSideways = ["ArrowRight", "ArrowLeft"].includes(event.key);
+    const isReversed = isSideways && this.list.matches(":dir(rtl)");
+    const distance = step(columns) * (isReversed ? -1 : 1);
+    let index = buttons.indexOf(current) + distance;
+    while (buttons[index]?.disabled) {
+      index += Math.sign(distance);
+    }
+    const next = buttons[index];
+    if (next) {
+      next.focus();
+      this.focused(next);
+    }
+  }
+
+  async reached({ isIntersecting, target }) {
     if (!isIntersecting) {
       return;
     }
     this.watcher.unobserve(target);
-    const picture = await this.pictureLoaders.get(target)().catch(() => null);
-    if (!picture || !target.isConnected) {
-      return;
+    const picture = await this.shown.get(target)?.picture();
+    if (picture && target.isConnected) {
+      this.pictures.show(target.querySelector(".picture"), picture);
     }
-    const address = URL.createObjectURL(picture);
-    this.pictureAddresses.add(address);
-    const image = document.createElement("img");
-    image.alt = "";
-    image.src = address;
-    target.querySelector(".picture").replaceChildren(image);
   }
 }

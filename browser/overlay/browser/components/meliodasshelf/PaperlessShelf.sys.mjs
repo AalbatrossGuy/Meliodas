@@ -1,3 +1,4 @@
+import { Previews } from "moz-src:///browser/components/meliodasshelf/Previews.sys.mjs";
 import {
   requestJson,
   requestService,
@@ -7,6 +8,18 @@ const PAGE_SIZE = 50;
 const API_VERSIONS = [10, 9];
 const UNSUPPORTED_VERSION = 406;
 const PDF = "application/pdf";
+
+export const standInPictures = new Set([
+  "150127ec09265a82800d62755363715bd728ae80eeacead35cefc82801cb4f36",
+]);
+
+async function isStandIn(picture) {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    await picture.arrayBuffer()
+  );
+  return standInPictures.has(new Uint8Array(digest).toHex());
+}
 
 function itemFrom(document) {
   const { id, title, archived_file_name, original_file_name } = document;
@@ -64,18 +77,31 @@ export class PaperlessShelf {
     }
   }
 
-  async preview({ id }, signal) {
-    const response = await requestService(`${this.root}/${id}/thumb/`, {
+  request(address, signal) {
+    return requestService(`${this.root}/${address}/`, {
       headers: { Authorization: this.headers.Authorization },
       signal,
     });
-    return response.blob();
+  }
+
+  async preview(item, signal) {
+    const response = await this.request(`${item.id}/thumb`, signal);
+    const picture = await response.blob();
+    if (item.type !== PDF || !(await isStandIn(picture))) {
+      return picture;
+    }
+    const key = `paperless:${item.id}:${item.date}`;
+    const file = { name: "document.pdf" };
+    const firstPage = await Previews.of(
+      key,
+      file,
+      () => this.request(`${item.id}/preview`, signal),
+      signal
+    ).catch(() => null);
+    return firstPage ?? picture;
   }
 
   download({ id }, signal) {
-    return requestService(`${this.root}/${id}/download/`, {
-      headers: { Authorization: this.headers.Authorization },
-      signal,
-    });
+    return this.request(`${id}/download`, signal);
   }
 }

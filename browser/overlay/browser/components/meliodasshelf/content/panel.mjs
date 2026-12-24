@@ -1,69 +1,121 @@
+import { ShelfDetails } from "chrome://browser/content/meliodasshelf/shelfDetails.mjs";
+import { ShelfGrid } from "chrome://browser/content/meliodasshelf/shelfGrid.mjs";
 import {
-  ShelfGrid,
+  PictureAddresses,
   sizeText,
-} from "chrome://browser/content/meliodasshelf/shelfGrid.mjs";
+} from "chrome://browser/content/meliodasshelf/shelfPicture.mjs";
+import { ShelfTray } from "chrome://browser/content/meliodasshelf/shelfTray.mjs";
+import {
+  chosenView,
+  shelfSources,
+  switchView,
+} from "chrome://browser/content/meliodasshelf/shelfSources.mjs";
 
 const ROOT = "moz-src:///browser/components/meliodasshelf/";
-const { ImmichShelf } = ChromeUtils.importESModule(
-  `${ROOT}ImmichShelf.sys.mjs`
+const { isPicture } = ChromeUtils.importESModule(
+  `${ROOT}PreviewKinds.sys.mjs`
 );
-const { PaperlessShelf } = ChromeUtils.importESModule(
-  `${ROOT}PaperlessShelf.sys.mjs`
-);
-const { SeafileShelf } = ChromeUtils.importESModule(
-  `${ROOT}SeafileShelf.sys.mjs`
-);
+const { localItem } = ChromeUtils.importESModule(`${ROOT}LocalShelf.sys.mjs`);
 const { prepareItem } = ChromeUtils.importESModule(
   `${ROOT}ShelfPreparation.sys.mjs`
 );
 const { ShelfFiles } = ChromeUtils.importESModule(`${ROOT}ShelfFiles.sys.mjs`);
-const { ShelfStore } = ChromeUtils.importESModule(`${ROOT}ShelfStore.sys.mjs`);
 
 const { answer, acceptsMany, rules } = window.arguments[0];
 const SEARCH_DELAY_MS = 350;
+const TALLEST_PX = 600;
+const SPACE_AROUND_PX = 32;
 const MEGABYTE = 1024 * 1024;
 const SIZE_CHOICES = [10, 5, 2, 1, 0.5].map(size => size * MEGABYTE);
-const SHELVES = [
-  { id: "paperless", Shelf: PaperlessShelf, of: () => ShelfStore.paperless },
-  {
-    id: "immich",
-    Shelf: ImmichShelf,
-    of: () => ShelfStore.connections.immich,
-  },
-  {
-    id: "seafile",
-    Shelf: SeafileShelf,
-    of: () => ShelfStore.connections.seafile,
-  },
-];
 
 const element = id => document.getElementById(id);
 const closing = new AbortController();
-let shelf = null;
+const pictures = new PictureAddresses();
+const details = new ShelfDetails(pictures);
+const sources = shelfSources();
+let source = sources[0];
 let loading = null;
 let folders = [];
 let nextPage = null;
 let searchTimer = 0;
 let isAttaching = false;
 
+const tray = new ShelfTray({
+  list: element("tray"),
+  acceptsMany,
+  pictures,
+  onChange: updateFooter,
+  finish: attach,
+});
 const grid = new ShelfGrid({
   list: element("items"),
   template: element("item-template"),
   rules,
-  acceptsMany,
-  onOpen: openItem,
-  onSelect: updateAttach,
+  tray,
+  pictures,
+  onFolder: openFolder,
+  onFile: showDetails,
 });
 
-function say(id, details = {}) {
-  document.l10n.setAttributes(element("message"), id, details);
-  element("message").hidden = false;
+function say(id, options = {}, place = "message") {
+  document.l10n.setAttributes(element(place), id, options);
+  element(place).hidden = false;
 }
 
-function updateAttach() {
-  const count = grid.items.length;
+function showDetails(entry) {
+  details.show(entry).catch(console.error);
+}
+
+function onlyOnce(load) {
+  let loaded = null;
+  return () => (loaded ??= load().catch(() => null));
+}
+
+function entryFor(item, { id, shelf } = source) {
+  const { signal } = closing;
+  const picture = onlyOnce(async () =>
+    item.hasPreview ? shelf.preview(item, signal) : null
+  );
+  const largePicture = onlyOnce(async () =>
+    shelf.largePreview ? shelf.largePreview(item, signal) : null
+  );
+  return { key: `${id}:${item.id}`, item, shelf, picture, largePicture };
+}
+
+function updateFooter() {
+  const { entries } = tray;
+  const count = entries.length;
   document.l10n.setAttributes(element("attach"), "shelf-attach", { count });
   element("attach").disabled = !count || isAttaching;
+  element("max-size").hidden = !count;
+  element("nothing-picked").hidden = Boolean(count);
+  element("tray").hidden = !count;
+  element("keep-location").hidden = !entries.some(({ item }) =>
+    isPicture(item)
+  );
+  element("progress").hidden = true;
+  grid.showPicked();
+}
+
+function showPlace() {
+  const isComputer = source.id === "computer";
+  const isSearching = Boolean(element("search").value.trim());
+  const folder = folders.at(-1);
+  element("drop-area").hidden = !isComputer || isSearching;
+  element("up").hidden = !folder;
+  element("folder-name").textContent = folder?.name ?? "";
+}
+
+function showOutcome() {
+  const count = element("items").childElementCount;
+  const isComputer = source.id === "computer";
+  const isSearching = Boolean(element("search").value.trim());
+  element("items").hidden = !count;
+  element("message").hidden = true;
+  element("recent-heading").hidden = !isComputer || isSearching || !count;
+  if (!count && (!isComputer || isSearching)) {
+    say("shelf-nothing");
+  }
 }
 
 async function load({ isMore = false } = {}) {
@@ -72,27 +124,27 @@ async function load({ isMore = false } = {}) {
   loading = current;
   if (!isMore) {
     grid.clear();
+    details.clear();
     nextPage = null;
     element("items").hidden = true;
+    element("recent-heading").hidden = true;
+    showPlace();
     say("shelf-loading");
   }
   try {
-    const { items, next } = await shelf.list({
+    const { items, next } = await source.shelf.list({
       query: element("search").value.trim(),
-      folder: folders.at(-1),
+      folder: folders.at(-1)?.folder,
       next: nextPage,
       signal: current.signal,
     });
-    if (loading !== current) {
-      return;
-    }
-    nextPage = next;
-    grid.append(items, item => shelf.preview(item, closing.signal));
-    const isEmpty = !element("items").childElementCount;
-    element("items").hidden = isEmpty;
-    element("message").hidden = !isEmpty;
-    if (isEmpty) {
-      say("shelf-nothing");
+    if (loading === current) {
+      nextPage = next;
+      grid.append(items.map(item => entryFor(item)));
+      showOutcome();
+      if (!isMore && grid.firstFile) {
+        showDetails(grid.firstFile);
+      }
     }
   } catch (error) {
     if (loading === current && error.reason !== "cancelled") {
@@ -106,52 +158,59 @@ async function load({ isMore = false } = {}) {
   }
 }
 
-function openShelf({ id, Shelf, of }, button) {
-  shelf = new Shelf(of());
+function showView() {
+  const view = chosenView(source.id);
+  element("items").dataset.view = view;
+  document.l10n.setAttributes(
+    element("view"),
+    view === "grid" ? "shelf-show-list" : "shelf-show-grid"
+  );
+}
+
+function openSource(chosen, button) {
+  source = chosen;
   folders = [];
   document
     .querySelectorAll(".source")
-    .forEach(source => source.removeAttribute("aria-current"));
+    .forEach(other => other.removeAttribute("aria-current"));
   button.setAttribute("aria-current", "true");
-  element("tools").hidden = false;
-  element("up").hidden = true;
   element("search").value = "";
-  document.l10n.setAttributes(element("search"), `shelf-search-${id}`);
+  document.l10n.setAttributes(element("search"), `shelf-search-${chosen.id}`);
+  showView();
   load();
 }
 
-function openItem(item) {
-  if (item.isFolder) {
-    folders.push(item.folder);
-    element("up").hidden = false;
-    element("search").value = "";
-    load();
-  } else {
-    attach();
-  }
+function openFolder(item) {
+  folders.push(item);
+  element("search").value = "";
+  load();
 }
 
 function showProgress(item, number, count, share) {
-  say("shelf-fetching", {
-    name: item.name,
-    number,
-    count,
-    percent: Math.round(share * 100),
-  });
+  const percent = Math.round(share * 100);
+  say(
+    "shelf-fetching",
+    { name: item.name, number, count, percent },
+    "progress"
+  );
 }
 
 async function discardCopies(copies) {
-  await Promise.all(copies.map(({ path }) => ShelfFiles.discard(path)));
+  await Promise.all(
+    copies
+      .filter(({ isOriginal }) => !isOriginal)
+      .map(({ path }) => ShelfFiles.discard(path))
+  );
 }
 
-async function copyItems(items) {
+async function copyPicked(entries) {
   const copies = [];
   const maxBytes = Number(element("max-size").value);
   const keepsLocation = element("keep-location").checked;
   try {
-    for (const [index, item] of items.entries()) {
+    for (const [index, { item, shelf }] of entries.entries()) {
       const onProgress = share =>
-        showProgress(item, index + 1, items.length, share);
+        showProgress(item, index + 1, entries.length, share);
       onProgress(0);
       const { signal } = closing;
       const options = { maxBytes, keepsLocation, onProgress, signal };
@@ -192,54 +251,87 @@ async function acceptsTooBig(copies) {
 function setBusy(isBusy) {
   isAttaching = isBusy;
   document.body.toggleAttribute("busy", isBusy);
-  element("items").inert = isBusy;
-  updateAttach();
+  document.querySelector("main").inert = isBusy;
+  element("tray").inert = isBusy;
+  element("attach").disabled = isBusy || !tray.entries.length;
 }
 
 async function attach() {
-  if (isAttaching || !grid.items.length) {
+  if (isAttaching || !tray.entries.length) {
     return;
   }
   setBusy(true);
   try {
-    const copies = await copyItems(grid.items);
+    const copies = await copyPicked(tray.entries);
     if (await acceptsTooBig(copies)) {
-      answer.paths = copies.map(({ path }) => path);
+      answer.copies = copies;
+      answer.keepsLocation = element("keep-location").checked;
       window.close();
       return;
     }
     await discardCopies(copies);
-    element("message").hidden = true;
+    element("progress").hidden = true;
   } catch (error) {
     if (error.reason !== "cancelled") {
       console.error("Home shelf copy failed", error.reason ?? error);
-      say("shelf-problem", { reason: error.reason ?? "unknown" });
+      say("shelf-problem", { reason: error.reason ?? "unknown" }, "progress");
     }
   } finally {
     setBusy(false);
   }
 }
 
-function addSources() {
-  for (const source of SHELVES.filter(({ of }) => of())) {
-    const button = document.createElement("button");
-    button.className = "source";
-    button.id = `source-${source.id}`;
-    const icon = document.createElement("span");
-    icon.className = `source-icon ${source.id}-icon`;
-    const name = document.createElement("span");
-    document.l10n.setAttributes(name, `shelf-${source.id}`);
-    button.append(icon, name);
-    button.addEventListener("click", () => openShelf(source, button));
-    document.querySelector("nav").append(button);
+async function addDropped(files) {
+  const paths = files.map(({ mozFullPath }) => mozFullPath).filter(Boolean);
+  const found = await Promise.allSettled(paths.map(localItem));
+  const allowed = found
+    .map(({ value }) => value)
+    .filter(item => item && rules.allows(item));
+  for (const item of allowed) {
+    const entry = entryFor(item, sources[0]);
+    tray.add(entry);
+    showDetails(entry);
   }
+  if (allowed.length < files.length) {
+    say("shelf-drop-refused", {}, "progress");
+  }
+}
+
+function acceptDrops() {
+  window.addEventListener("dragover", event => {
+    event.preventDefault();
+    document.body.toggleAttribute("dropping", true);
+  });
+  window.addEventListener("dragleave", ({ relatedTarget }) => {
+    document.body.toggleAttribute("dropping", Boolean(relatedTarget));
+  });
+  window.addEventListener("drop", event => {
+    event.preventDefault();
+    document.body.toggleAttribute("dropping", false);
+    addDropped([...event.dataTransfer.files]).catch(console.error);
+  });
+}
+
+function sourceButton(each) {
+  const button = document.createElement("button");
+  button.className = "source";
+  button.id = each.id === "computer" ? "computer" : `source-${each.id}`;
+  const icon = document.createElement("span");
+  icon.className = `source-icon ${each.id}-icon`;
+  const name = document.createElement("span");
+  document.l10n.setAttributes(name, `shelf-${each.id}`);
+  button.append(icon, name);
+  button.addEventListener("click", () => openSource(each, button));
+  return button;
 }
 
 function addSizes() {
   for (const size of SIZE_CHOICES) {
     const option = document.createElement("option");
     option.value = size;
-    option.textContent = sizeText(size);
+    document.l10n.setAttributes(option, "shelf-up-to", {
+      size: sizeText(size),
+    });
     element("max-size").append(option);
   }
 }
@@ -252,19 +344,32 @@ function loadMoreWhenNeeded() {
   }
 }
 
-addSources();
+function fitInTab() {
+  const { selectedBrowser } = window.browsingContext.topChromeWindow.gBrowser;
+  const height = Math.min(
+    TALLEST_PX,
+    selectedBrowser.clientHeight - SPACE_AROUND_PX
+  );
+  document.documentElement.style.height = `${height}px`;
+}
+
+fitInTab();
+document.querySelector("nav").append(...sources.map(sourceButton));
 addSizes();
-element("computer").focus();
-element("computer").addEventListener("click", () => {
+acceptDrops();
+element("browse").addEventListener("click", () => {
   answer.usesComputer = true;
   window.close();
+});
+element("view").addEventListener("click", () => {
+  switchView(source.id);
+  showView();
 });
 element("cancel").addEventListener("click", () => window.close());
 element("attach").addEventListener("click", attach);
 element("items").addEventListener("scroll", loadMoreWhenNeeded);
 element("up").addEventListener("click", () => {
   folders.pop();
-  element("up").hidden = !folders.length;
   load();
 });
 element("search").addEventListener("input", () => {
@@ -274,4 +379,8 @@ element("search").addEventListener("input", () => {
 window.addEventListener("unload", () => {
   closing.abort();
   loading?.abort();
+  pictures.release();
 });
+openSource(sources[0], element("computer"));
+document.subDialogSetDefaultFocus = (_isInitialFocus, options) =>
+  element("browse").focus(options);

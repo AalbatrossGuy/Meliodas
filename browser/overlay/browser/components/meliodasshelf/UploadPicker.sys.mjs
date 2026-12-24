@@ -104,7 +104,7 @@ export class UploadPicker {
       this.openNative(callback);
       return;
     }
-    const answer = { paths: [], usesComputer: false };
+    const answer = { copies: [], keepsLocation: false, usesComputer: false };
     const { closedPromise } = tabBox.open(
       PANEL_URL,
       { features: PANEL_FEATURES },
@@ -119,8 +119,20 @@ export class UploadPicker {
       this.openNative(callback);
       return;
     }
-    this.chosenFiles = answer.paths.map(path => new lazy.FileUtils.File(path));
+    this.chosenFiles = await this.filesFrom(answer);
     callback.done(this.chosenFiles.length ? returnOK : returnCancel);
+  }
+
+  async filesFrom({ copies, keepsLocation }) {
+    const files = copies.map(({ path }) => new lazy.FileUtils.File(path));
+    const originals = files.filter((_file, index) => copies[index].isOriginal);
+    if (!originals.length || keepsLocation) {
+      return files;
+    }
+    const cleaned = await lazy.PhotoLocation.clean(this.context, originals);
+    return files.map(file =>
+      originals.includes(file) ? cleaned[originals.indexOf(file)] : file
+    );
   }
 
   openNative(callback) {

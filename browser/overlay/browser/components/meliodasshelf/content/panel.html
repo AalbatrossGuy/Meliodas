@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html style="min-width: min(780px, 96vw); height: 484px">
+<html style="min-width: min(940px, 96vw); height: 600px">
   <head>
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src chrome: resource:; img-src chrome: blob:; style-src chrome: resource: 'unsafe-inline'; object-src 'none'" />
@@ -10,34 +10,50 @@
     <link rel="stylesheet" href="chrome://global/skin/design-system/text-and-typography.css" />
     <link rel="stylesheet" href="chrome://browser/content/meliodaslook/dialog.css" />
     <link rel="stylesheet" href="chrome://browser/content/meliodasshelf/panel.css" />
+    <link rel="stylesheet" href="chrome://browser/content/meliodasshelf/shelfItems.css" />
     <script type="module" src="chrome://global/content/elements/moz-button.mjs"></script>
     <script type="module" src="chrome://global/content/elements/moz-checkbox.mjs"></script>
     <script type="module" src="chrome://browser/content/meliodasshelf/panel.mjs"></script>
   </head>
   <body>
-    <nav data-l10n-id="shelf-sources">
-      <button id="computer" class="source" aria-current="true">
-        <span class="source-icon computer-icon"></span>
-        <span data-l10n-id="shelf-computer"></span>
-      </button>
-    </nav>
+    <nav data-l10n-id="shelf-sources"></nav>
     <main>
-      <div id="tools" hidden>
-        <button id="up" data-l10n-id="shelf-up" hidden></button>
+      <div id="tools">
+        <button id="up" hidden>
+          <span id="up-icon"></span>
+          <span id="folder-name"></span>
+        </button>
         <input id="search" type="search" />
+        <button id="view"></button>
       </div>
-      <p id="message" data-l10n-id="shelf-hint" role="status"></p>
+      <section id="drop-area" hidden>
+        <span class="source-icon computer-icon"></span>
+        <div>
+          <strong data-l10n-id="shelf-drop"></strong>
+          <span data-l10n-id="shelf-drop-hint"></span>
+        </div>
+        <moz-button id="browse" type="primary" data-l10n-id="shelf-browse"></moz-button>
+      </section>
+      <h2 id="recent-heading" data-l10n-id="shelf-recent" hidden></h2>
+      <p id="message" role="status" hidden></p>
       <ul id="items" hidden></ul>
     </main>
+    <aside id="details" aria-live="polite">
+      <p id="details-hint" data-l10n-id="shelf-details-hint"></p>
+      <div id="details-file" hidden>
+        <span class="picture"></span>
+        <h2 id="details-name"></h2>
+        <p id="details-facts"></p>
+      </div>
+    </aside>
     <footer>
-      <label id="size-choice">
-        <span data-l10n-id="shelf-smaller"></span>
-        <select id="max-size">
-          <option value="0" data-l10n-id="shelf-any-size"></option>
-        </select>
-      </label>
-      <moz-checkbox id="keep-location" data-l10n-id="shelf-keep-location"></moz-checkbox>
-      <span class="space"></span>
+      <p id="nothing-picked" data-l10n-id="shelf-nothing-picked"></p>
+      <ul id="tray" data-l10n-id="shelf-tray"></ul>
+      <p id="progress" role="status" hidden></p>
+      <select id="max-size" data-l10n-id="shelf-smaller" hidden>
+        <option value="0" data-l10n-id="shelf-any-size"></option>
+      </select>
+      <moz-checkbox id="keep-location" data-l10n-id="shelf-keep-location" hidden></moz-checkbox>
       <moz-button id="cancel" data-l10n-id="shelf-cancel"></moz-button>
       <moz-button id="attach" type="primary" disabled data-l10n-id="shelf-attach" data-l10n-args='{"count": 0}'></moz-button>
     </footer>
@@ -46,7 +62,7 @@
         <button class="item">
           <span class="picture"></span>
           <span class="name"></span>
-          <span class="details"></span>
+          <span class="facts"></span>
         </button>
       </li>
     </template>

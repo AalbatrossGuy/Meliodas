@@ -53,6 +53,9 @@ async function shrinkPdf(path, options) {
 }
 
 export async function prepareItem(shelf, item, options) {
+  if (item.isLocal && !options.maxBytes) {
+    return { path: item.path, size: item.size, isOriginal: true };
+  }
   let path = await fetchCopy(shelf, item, options);
   try {
     path = PDF.test(path)

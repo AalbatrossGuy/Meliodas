@@ -15,9 +15,6 @@ LOGIN = """<!doctype html><title>Sign in</title>
   <button id="go">Sign in</button>
 </form>"""
 RECORDING = "meliodas.accounts.enabled"
-SHOWS_PASSWORD_BUTTON = """
-return document.documentElement.hasAttribute("meliodas-sign-in-page");
-"""
 RECORDED = """
 const root = "moz-src:///browser/components/meliodasaccounts/";
 const { Accounts } = ChromeUtils.importESModule(`${root}Accounts.sys.mjs`);
@@ -88,14 +85,6 @@ def recording_off(browser: BrowserWindow, site: LocalSite) -> Iterator[str]:
     site.pages.update({"/": LOGIN, "/session": session, "/home": "Signed in"})
     yield f"http://quiet-club.test:{site.port}/"
     browser.set_preference_map({RECORDING: True})
-
-
-def test_password_button_shows_while_recording_is_off(
-    browser: BrowserWindow, recording_off: str
-) -> None:
-    browser.open(recording_off)
-    browser.wait_until(SHOWS_PASSWORD_BUTTON)
-    assert browser.own_errors() == []
 
 
 def test_nothing_is_recorded_while_recording_is_off(

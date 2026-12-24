@@ -56,12 +56,20 @@ export class ImmichShelf {
       : this.search("smart", { ...page, query }, signal);
   }
 
-  async preview({ id }, signal) {
+  async picture({ id }, size, signal) {
     const response = await requestService(
-      `${this.root}/assets/${id}/thumbnail?size=thumbnail`,
+      `${this.root}/assets/${id}/thumbnail?size=${size}`,
       { headers: this.headers, signal }
     );
     return response.blob();
+  }
+
+  preview(item, signal) {
+    return this.picture(item, "thumbnail", signal);
+  }
+
+  largePreview(item, signal) {
+    return this.picture(item, "preview", signal);
   }
 
   download({ id }, signal) {

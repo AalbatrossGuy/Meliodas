@@ -1,0 +1,279 @@
+#items {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 6px;
+  align-content: start;
+  overflow-y: auto;
+  margin: 0;
+  padding: 2px 8px 12px;
+  list-style: none;
+}
+
+#items li {
+  min-width: 0;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+button.item:enabled:hover {
+  background: var(--meliodas-hover);
+}
+
+button.item[aria-pressed="true"] {
+  background: var(--meliodas-accent-soft);
+  color: inherit;
+}
+
+button.item:disabled {
+  opacity: 0.4;
+}
+
+.picture {
+  position: relative;
+  display: block;
+  overflow: clip;
+  aspect-ratio: 4 / 3;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 8px;
+  background: var(--meliodas-glass-row)
+    url("chrome://browser/content/meliodaslook/icons/page.svg") center calc(50% - 7px) / 26px no-repeat;
+  -moz-context-properties: fill, stroke;
+  fill: var(--meliodas-glass-muted);
+  stroke: var(--meliodas-glass-muted);
+}
+
+.picture.folder {
+  background-image: url("chrome://browser/content/meliodaslook/icons/folder.svg");
+  background-position-y: center;
+  fill: var(--meliodas-accent);
+  stroke: var(--meliodas-accent);
+}
+
+.picture::before {
+  content: attr(data-extension);
+  position: absolute;
+  inset: calc(50% + 12px) 0 auto;
+  color: var(--meliodas-glass-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.picture:has(img)::before {
+  content: none;
+}
+
+.picture img,
+.text-picture {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+}
+
+.picture img {
+  object-fit: cover;
+  object-position: top;
+  background: var(--meliodas-surface);
+}
+
+.text-picture {
+  overflow: hidden;
+  padding: 8px;
+  background: var(--meliodas-surface);
+  color: var(--meliodas-text);
+  font: 7px/1.4 ui-monospace, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.item[aria-pressed="true"] .picture {
+  outline: 2px solid var(--meliodas-accent);
+  outline-offset: 1px;
+}
+
+.item[aria-pressed="true"] .picture::after {
+  position: absolute;
+  z-index: 1;
+  top: 6px;
+  inset-inline-end: 6px;
+}
+
+.item[aria-pressed="true"] .picture::after,
+#items[data-view="list"] .item[aria-pressed="true"]::after {
+  content: "";
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--meliodas-accent) url("chrome://browser/content/meliodaslook/icons/tick.svg") center / 14px no-repeat;
+  -moz-context-properties: fill, stroke;
+  fill: var(--meliodas-on-accent);
+  stroke: var(--meliodas-on-accent);
+}
+
+.name,
+.facts {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  margin-top: 3px;
+  font-weight: 500;
+}
+
+.facts {
+  color: var(--meliodas-glass-muted);
+  font-size: 11.5px;
+}
+
+#items[data-view="list"] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+
+  & .item {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    column-gap: 11px;
+    align-items: center;
+    padding: 5px 8px;
+    border-radius: 9px;
+  }
+
+  & .picture {
+    grid-row: 1 / 3;
+    aspect-ratio: 1;
+    border-radius: 6px;
+    background-position-y: center;
+    background-size: 18px;
+
+    &::before {
+      content: none;
+    }
+  }
+
+  & .name {
+    grid-area: 1 / 2;
+    align-self: end;
+    margin: 0;
+  }
+
+  & .facts {
+    grid-area: 2 / 2;
+    align-self: start;
+  }
+
+  & .item[aria-pressed="true"] {
+    background: var(--meliodas-glass-row);
+  }
+
+  & .item[aria-pressed="true"] .picture {
+    outline: none;
+
+    &::after {
+      content: none;
+    }
+  }
+
+  & .item[aria-pressed="true"]::after {
+    grid-area: 1 / 3 / 3;
+  }
+
+  & .text-picture {
+    padding: 3px;
+    font-size: 3px;
+  }
+}
+
+#details .picture {
+  aspect-ratio: 3 / 4;
+  box-shadow: 0 0 0 1px var(--meliodas-glass-line);
+
+  &:has(img) {
+    aspect-ratio: auto;
+    background: none;
+  }
+
+  & img {
+    position: static;
+    display: block;
+    height: auto;
+    max-height: 400px;
+  }
+
+  & .text-picture {
+    font-size: 9px;
+  }
+}
+
+#tray {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  align-items: center;
+  overflow-x: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 3px;
+  list-style: none;
+}
+
+#tray .chip {
+  display: block;
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  min-height: 38px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background-color: var(--meliodas-glass-row);
+  background-position: center;
+  background-size: 16px;
+
+  &::before {
+    content: none;
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--meliodas-glass-solid) url("chrome://browser/content/meliodaslook/icons/stop.svg") center / 16px no-repeat;
+    -moz-context-properties: fill, stroke;
+    fill: var(--meliodas-glass-text);
+    stroke: var(--meliodas-glass-text);
+    opacity: 0;
+    transition: opacity 120ms ease-out;
+  }
+
+  &:is(:hover, :focus-visible)::after {
+    opacity: 1;
+  }
+
+  & .text-picture {
+    padding: 3px;
+    font-size: 3px;
+  }
+}
+
+[busy] main {
+  opacity: 0.5;
+}

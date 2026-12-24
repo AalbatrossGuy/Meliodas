@@ -1,3 +1,5 @@
+import { previewKind } from "moz-src:///browser/components/meliodasshelf/PreviewKinds.sys.mjs";
+import { Previews } from "moz-src:///browser/components/meliodasshelf/Previews.sys.mjs";
 import {
   requestJson,
   requestService,
@@ -49,6 +51,7 @@ export class SeafileShelf {
       size,
       date: Date.parse(mtime) || 0,
       isFolder,
+      hasPreview: !isFolder && Boolean(previewKind({ name, size })),
       path,
       libraryId: library.id,
       ...(isFolder ? { folder: { libraryId: library.id, path } } : {}),
@@ -108,6 +111,11 @@ export class SeafileShelf {
     };
     const items = await this.entries(this.library(libraryId), { path }, signal);
     return { items, next: null };
+  }
+
+  preview(item, signal) {
+    const key = `seafile:${item.id}:${item.date}`;
+    return Previews.of(key, item, () => this.download(item, signal), signal);
   }
 
   async download({ libraryId, path }, signal) {
