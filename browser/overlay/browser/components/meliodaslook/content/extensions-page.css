@@ -1,0 +1,240 @@
+@import url("settings.css");
+
+:root {
+  --sidebar-width: 212px;
+  --main-margin-start: auto;
+  --main-margin-end: auto;
+  --addon-icon-size: 34px;
+}
+
+#sidebar {
+  overflow: hidden auto;
+}
+
+#sidebar > #categories {
+  flex: 1;
+}
+
+#sidebar > categories-box,
+.main-search,
+.list-section-heading,
+#empty-addons-message,
+#empty-addons-promo,
+.more-options-button:not([attention], .page-options-menu > *),
+#page-options panel-item:is([action="view-recent-updates"], [action="debug-addons"], [action="reset-update-states"]) {
+  display: none;
+}
+
+#content {
+  padding-inline: 24px;
+}
+
+.sticky-container,
+#main {
+  width: min(100%, 680px);
+  max-width: none;
+}
+
+.main-heading {
+  align-items: center;
+  max-width: none;
+  padding-block: 36px 14px;
+
+  & h1 {
+    margin: 0;
+    font-size: 19px;
+    letter-spacing: -0.01em;
+  }
+}
+
+#page-options {
+  --panel-border-radius: 12px;
+  --border-radius-medium: 8px;
+
+  font-size: 13px;
+}
+
+#main {
+  --card-border-radius: 12px;
+}
+
+.meliodas-card {
+  margin: 0 1px 14px;
+  border-radius: 12px;
+  background: var(--meliodas-surface, Canvas);
+  box-shadow: 0 0 0 1px var(--meliodas-line, GrayText);
+
+  & > header {
+    padding: 16px 20px 6px;
+  }
+
+  & h2 {
+    margin: 0;
+    font-size: 15px;
+  }
+
+  & h3 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  & p {
+    margin: 1px 0 0;
+    color: var(--text-color-deemphasized);
+    font-size: 12.5px;
+  }
+}
+
+.meliodas-row,
+.meliodas-card addon-card .addon-card-collapsed {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: center;
+  padding: 12px 20px;
+}
+
+.meliodas-card addon-card ~ addon-card,
+.meliodas-row ~ .meliodas-row {
+  border-block-start: 1px solid var(--meliodas-line, GrayText);
+}
+
+.meliodas-row > img {
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  padding: 8px;
+  border-radius: 9px;
+  background: var(--meliodas-sunken, ButtonFace);
+  -moz-context-properties: fill, stroke;
+  fill: var(--meliodas-accent, ButtonText);
+  stroke: var(--meliodas-accent, ButtonText);
+}
+
+.meliodas-row[turned-off] > img {
+  opacity: 0.55;
+}
+
+.meliodas-card addon-list {
+  display: block;
+}
+
+.meliodas-card addon-card {
+  display: block;
+}
+
+.meliodas-card .addon.card {
+  --card-background-color: transparent;
+  --card-border: 0;
+  --card-box-shadow: none;
+  --card-box-shadow-hover: none;
+  --card-padding: 0;
+  --card-padding-block: 0;
+  --card-padding-inline: 0;
+
+  margin: 0;
+  opacity: 1 !important;
+
+  & .card-contents,
+  & .addon-name-container {
+    display: contents;
+  }
+
+  & .card-heading-icon {
+    grid-row: 1 / 3;
+    margin: 0;
+    border-radius: 9px;
+  }
+
+  & :is(.addon-badge, .spacer) {
+    display: none;
+  }
+
+  & .addon-name {
+    grid-area: 1 / 2;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  & .addon-description {
+    grid-area: 2 / 2;
+    width: auto;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+
+  & :is(moz-toggle, .more-options-button) {
+    grid-row: 1 / 3;
+  }
+
+  &[active="false"] {
+    & .card-heading-icon {
+      opacity: 0.55;
+    }
+
+    & .addon-name-link,
+    & .card-contents::after {
+      color: var(--text-color-deemphasized);
+    }
+
+    & .addon-description {
+      display: none;
+    }
+
+    & .card-contents::after {
+      content: var(--extension-off);
+      grid-area: 2 / 2;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+  }
+
+  & moz-message-bar {
+    margin: 0 20px 14px;
+  }
+}
+
+#extensions-yours:has(addon-card) .meliodas-no-extensions,
+#extensions-others:not(:has(addon-card)) {
+  display: none;
+}
+
+find-extensions {
+  position: relative;
+  display: block;
+  margin: 8px 20px 18px;
+
+  & > moz-input-search {
+    --input-border-radius: 10px;
+    --input-search-border-radius: 10px;
+    --input-min-height: 42px;
+    --input-text-min-height: 42px;
+
+    width: 100%;
+  }
+
+  & > moz-button {
+    position: absolute;
+    inset-block-start: 5px;
+    inset-inline-end: 5px;
+    margin: 0;
+  }
+}
+
+.meliodas-actions {
+  display: flex;
+  gap: 8px;
+  margin: 0 1px;
+
+  &:empty {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  :root {
+    --sidebar-width: 176px;
+  }
+}

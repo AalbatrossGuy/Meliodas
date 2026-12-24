@@ -1,0 +1,127 @@
+--- a/toolkit/mozapps/extensions/content/aboutaddons.html
++++ b/toolkit/mozapps/extensions/content/aboutaddons.html
+@@ -32,7 +32,13 @@
+       rel="stylesheet"
+     />
+ 
++    <link
++      rel="stylesheet"
++      href="chrome://browser/content/meliodaslook/extensions-page.css"
++    />
+     <link rel="localization" href="branding/brand.ftl" />
++    <link rel="localization" href="browser/preferences/preferences.ftl" />
++    <link rel="localization" href="browser/meliodasSettings.ftl" />
+     <link rel="localization" href="toolkit/branding/brandings.ftl" />
+     <link rel="localization" href="toolkit/about/aboutAddons.ftl" />
+     <link rel="localization" href="toolkit/global/extensionPermissions.ftl" />
+--- a/toolkit/mozapps/extensions/content/aboutaddons.mjs
++++ b/toolkit/mozapps/extensions/content/aboutaddons.mjs
+@@ -14,6 +14,10 @@
+   isPending,
+ } from "./aboutaddons-utils.mjs";
+ import { gViewController, loadView } from "./view-controller.mjs";
++import {
++  addDetailActions,
++  buildExtensionsView,
++} from "chrome://browser/content/meliodaslook/extensionsPage.mjs";
+ 
+ const { AddonManager } = ChromeUtils.importESModule(
+   "resource://gre/modules/AddonManager.sys.mjs"
+@@ -55,8 +59,11 @@
+ 
+ // Define views
+ gViewController.defineView("list", async type => {
+-  if (type === "theme" || !AddonManager.hasAddonType(type)) {
++  if (["theme", "plugin"].includes(type) || !AddonManager.hasAddonType(type)) {
+     return null;
++  }
++  if (type === "extension") {
++    return buildExtensionsView();
+   }
+ 
+   let frag = document.createDocumentFragment();
+@@ -154,6 +161,7 @@
+   card.setAddon(addon);
+   card.expand();
+   await card.render();
++  addDetailActions(card);
+   if (selectedTab === "preferences" && (await isAddonOptionsUIAllowed(addon))) {
+     card.showPrefs();
+   }
+--- a/toolkit/locales/en-US/toolkit/about/aboutAddons.ftl
++++ b/toolkit/locales/en-US/toolkit/about/aboutAddons.ftl
+@@ -2,7 +2,7 @@
+ # License, v. 2.0. If a copy of the MPL was not distributed with this
+ # file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ 
+-addons-page-title = Add-ons Manager
++addons-page-title = Extensions
+ 
+ search-header =
+     .placeholder = Search addons.mozilla.org
+@@ -226,7 +226,7 @@
+ 
+ ## Strings connected to add-on updates
+ 
+-addon-updates-check-for-updates = Check for Updates
++addon-updates-check-for-updates = Check for updates
+     .accesskey = C
+ addon-updates-view-updates = View Recent Updates
+     .accesskey = V
+@@ -234,7 +234,7 @@
+ # This menu item is a checkbox that toggles the default global behavior for
+ # add-on update checking.
+ 
+-addon-updates-update-addons-automatically = Update Add-ons Automatically
++addon-updates-update-addons-automatically = Update automatically
+     .accesskey = A
+ 
+ ## Specific add-ons can have custom update checking behaviors ("Manually",
+@@ -257,8 +257,8 @@
+ 
+ ## Add-on install/debug strings for page options menu
+ 
+-addon-install-from-file = Install Add-on From File…
+-    .accesskey = I
++addon-install-from-file = Add from a file…
++    .accesskey = f
+ # Like `addon-install-from-file` but used when the `extensions.webextensions.prefer-update-over-install-for-existing-addon`
+ # pref is set.
+ addon-install-or-update-from-file = Install or Update Add-on From File…
+@@ -271,7 +271,7 @@
+ ## Extension shortcut management
+ 
+ # This is displayed in the page options menu
+-addon-manage-extensions-shortcuts = Manage Extension Shortcuts
++addon-manage-extensions-shortcuts = Change shortcuts
+     .accesskey = S
+ 
+ shortcuts-no-addons = You don’t have any extensions enabled.
+@@ -428,7 +428,7 @@
+ # This string is used to show that an add-on is disabled.
+ # Variables:
+ #   $name (string) - The name of the add-on
+-addon-name-disabled = { $name } (disabled)
++addon-name-disabled = { $name }
+ 
+ # The number of reviews that an add-on has received on AMO.
+ # Variables:
+@@ -539,15 +539,15 @@
+ 
+ ## Page headings
+ 
+-extension-heading = Manage Your Extensions
++extension-heading = Extensions
+ theme-heading = Manage Your Themes
+ plugin-heading = Manage Your Plugins
+ dictionary-heading = Manage Your Dictionaries
+ locale-heading = Manage Your Languages
+-updates-heading = Manage Your Updates
++updates-heading = Updates
+ sitepermission-heading = Manage Your Site Permissions
+ discover-heading = Personalize Your { -brand-short-name }
+-shortcuts-heading = Manage Extension Shortcuts
++shortcuts-heading = Extension shortcuts
+ 
+ default-heading-search-label = Find more add-ons
+ addons-heading-search-input =
