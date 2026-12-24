@@ -1,0 +1,40 @@
+--- a/extensions/spellcheck/locales/moz.build
++++ b/extensions/spellcheck/locales/moz.build
+@@ -6,3 +6,9 @@
+     "en-US/hunspell/*.aff",
+     "en-US/hunspell/*.dic",
+ ]
++
++FINAL_TARGET_FILES.dictionaries += [
++    "en-GB/hunspell/en-GB.aff",
++    "en-GB/hunspell/en-GB.dic",
++    "en-GB/hunspell/README_en_GB.txt",
++]
+--- a/browser/components/preferences/config/languages.mjs
++++ b/browser/components/preferences/config/languages.mjs
+@@ -4,6 +4,7 @@
+ 
+ import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
+ import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
++import { spellingDictionary } from "chrome://browser/content/preferences/config/spelling-dictionary.mjs";
+ 
+ const {
+   LangPackMatcher, // preferences.js
+@@ -980,6 +981,7 @@
+         l10nId: "check-user-spelling",
+         supportPage: "how-do-i-use-firefox-spell-checker",
+       },
++      spellingDictionary,
+       {
+         id: "downloadDictionaries",
+         l10nId: "spellcheck-download-dictionaries",
+--- a/browser/components/preferences/jar.mn
++++ b/browser/components/preferences/jar.mn
+@@ -57,6 +57,7 @@
+    content/browser/preferences/config/home-startup.mjs                  (config/home-startup.mjs)
+    content/browser/preferences/config/photo-location.mjs                (config/photo-location.mjs)
+    content/browser/preferences/config/languages.mjs                     (config/languages.mjs)
++   content/browser/preferences/config/spelling-dictionary.mjs           (config/spelling-dictionary.mjs)
+    content/browser/preferences/config/permissions-data.mjs              (config/permissions-data.mjs)
+    content/browser/preferences/config/notifications.mjs                 (config/notifications.mjs)
+    content/browser/preferences/config/notification-permissions.mjs      (config/notification-permissions.mjs)
