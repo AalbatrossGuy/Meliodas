@@ -1,0 +1,233 @@
+#sync-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 18px 0 4px;
+  overflow: visible;
+
+  & text {
+    fill: var(--meliodas-text);
+    font: 600 15px system-ui, sans-serif;
+  }
+
+  & .quiet {
+    fill: var(--meliodas-muted);
+    font-size: 13px;
+    font-weight: 400;
+  }
+
+  & .wire {
+    fill: none;
+    stroke: var(--meliodas-divider);
+    stroke-width: 2;
+  }
+
+  &[data-link="cut"] .wire.own {
+    stroke-dasharray: 2 9;
+    stroke-linecap: round;
+  }
+
+  & .lock {
+    color: var(--meliodas-muted);
+
+    & circle {
+      fill: var(--meliodas-page);
+      stroke: var(--meliodas-divider);
+      stroke-width: 1.6;
+    }
+  }
+}
+
+.node {
+  cursor: pointer;
+  outline: none;
+
+  & :is(.shell, .unit) {
+    fill: var(--meliodas-surface);
+  }
+
+  & :is(.edge, .shine) {
+    fill: none;
+    stroke: var(--meliodas-art-line);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: stroke var(--meliodas-fast) ease-out;
+  }
+
+  & .unit {
+    stroke: var(--meliodas-art-line);
+    stroke-width: 2;
+    transition: stroke var(--meliodas-fast) ease-out;
+  }
+
+  & .rack {
+    fill: var(--meliodas-art-line);
+  }
+
+  & .code {
+    fill: var(--meliodas-muted);
+  }
+
+  &:hover,
+  &:focus-visible,
+  &.chosen {
+    & :is(.edge, .shine, .unit) {
+      stroke: var(--meliodas-accent);
+    }
+  }
+
+  &:focus-visible .art {
+    filter: drop-shadow(0 0 3px var(--meliodas-accent));
+  }
+
+  &.away {
+    & :is(.edge, .shine) {
+      stroke: var(--meliodas-divider);
+    }
+
+    & .code {
+      fill: var(--meliodas-divider);
+    }
+  }
+}
+
+.server-node {
+  & :is(.light, .lamp) {
+    fill: var(--meliodas-divider);
+  }
+
+  & .lamp.steady {
+    fill: var(--meliodas-accent);
+  }
+
+  & .light {
+    fill: var(--meliodas-accent);
+    animation: server-light 3.2s steps(1) infinite;
+  }
+
+  & .light:nth-child(3n) {
+    animation-duration: 4.1s;
+    animation-delay: -1.3s;
+  }
+
+  & .light:nth-child(3n + 1) {
+    animation-duration: 2.7s;
+    animation-delay: -0.6s;
+  }
+
+  & .light:nth-child(5n) {
+    animation-duration: 5.3s;
+    animation-delay: -2.2s;
+  }
+
+  [data-link="busy"] & .light {
+    animation-duration: 0.5s;
+  }
+
+  [data-link="busy"] & .light:nth-child(2n) {
+    animation-duration: 0.7s;
+  }
+
+  [data-link="cut"] & :is(.light, .lamp) {
+    fill: var(--meliodas-divider);
+    animation: none;
+  }
+}
+
+.typing .code {
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+  animation: typed-line 0.5s ease-out backwards;
+
+  &:nth-child(4n) {
+    animation-delay: 0.3s;
+  }
+
+  &:nth-child(4n + 1) {
+    animation-delay: 0.6s;
+  }
+
+  &:nth-child(n + 16) {
+    animation-delay: 0.9s;
+  }
+
+  &:nth-child(n + 24) {
+    animation-delay: 1.3s;
+  }
+}
+
+.typing .shine {
+  animation: screen-glint 0.6s ease-out 3;
+}
+
+.packet {
+  & rect {
+    fill: var(--meliodas-accent);
+  }
+
+  & .icon {
+    color: var(--meliodas-on-accent);
+  }
+
+  &:not(.sealed) .icon-sealed,
+  &.sealed .icon:not(.icon-sealed) {
+    display: none;
+  }
+
+  &.sealed rect {
+    fill: var(--meliodas-muted);
+  }
+
+  &.sealed .icon {
+    color: var(--meliodas-page);
+  }
+}
+
+@keyframes server-light {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  35% {
+    opacity: 0.25;
+  }
+
+  60% {
+    opacity: 1;
+  }
+
+  80% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes typed-line {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes screen-glint {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+@media (max-width: 700px) {
+  #sync-map text {
+    font-size: 22px;
+  }
+
+  #sync-map .quiet {
+    font-size: 18px;
+  }
+}
+
+@media (prefers-reduced-motion) {
+  .node *,
+  .server-node .light {
+    animation: none !important;
+  }
+}

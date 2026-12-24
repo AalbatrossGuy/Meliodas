@@ -10,69 +10,126 @@
     <title>Meliodas Sync</title>
     <link rel="stylesheet" href="chrome://browser/content/meliodaslook/page.css" />
     <link rel="stylesheet" href="chrome://browser/content/meliodassync/aboutMeliodasSync.css" />
+    <link rel="stylesheet" href="chrome://browser/content/meliodassync/syncMap.css" />
     <script type="module" src="chrome://browser/content/meliodassync/aboutMeliodasSync.mjs"></script>
   </head>
   <body>
     <main class="page">
       <header class="page-head">
         <div>
-          <h1>Meliodas Sync</h1>
-          <p id="status-line" class="muted" role="status">Loading</p>
+          <h1 id="status-line" role="status">Loading</h1>
+          <p id="status-text" class="muted"></p>
+          <ul id="error-list" role="alert"></ul>
+        </div>
+        <div class="actions">
+          <button id="create-key-button" class="primary" data-action="create-key" hidden>Create recovery key</button>
+          <button id="sync-now-button" class="primary" data-action="sync" hidden>Sync now</button>
+          <button id="try-again-button" class="primary" data-action="retry" hidden>Try again</button>
+          <button id="look-again-button" data-action="look" hidden>Look again</button>
         </div>
       </header>
+      <p class="about">Sync brings your bookmarks, history, open tabs, settings and other Meliodas data to all your devices. This device encrypts everything before sending it, so the place that stores it can’t read it. To add another device, choose the same place there and enter your recovery key.</p>
 
-      <section id="account-section">
-        <h2 class="group">Account</h2>
-        <div class="surface panel">
-          <p id="account-line" class="names"></p>
-          <button id="sign-in-button" class="primary" hidden>Sign in</button>
-          <button id="sign-out-button" hidden>Sign out</button>
-        </div>
+      <section id="place-section" hidden>
+        <h2>Where should your synced data live?</h2>
+        <form id="place-form">
+          <div id="place-list" role="radiogroup" aria-label="Where your synced data lives"></div>
+          <fieldset data-place="server">
+            <button id="sign-in-button" class="primary" type="button" data-action="sign-in">Sign in</button>
+          </fieldset>
+          <fieldset data-place="folder">
+            <button class="primary" type="submit">Choose folder</button>
+          </fieldset>
+          <fieldset data-place="webdav">
+            <label class="field">
+              Address
+              <input name="address" type="url" required placeholder="https://cloud.example.com/remote.php/dav/files/you" />
+            </label>
+            <label class="field">
+              User name
+              <input name="username" type="text" autocomplete="off" required />
+            </label>
+            <label class="field">
+              App password
+              <input name="app-password" type="password" autocomplete="off" required />
+            </label>
+            <button class="primary" type="submit">Connect</button>
+          </fieldset>
+          <fieldset data-place="google">
+            <button class="primary" type="submit">Sign in with Google</button>
+          </fieldset>
+          <fieldset data-place="github">
+            <label class="field">
+              Repository
+              <input name="repository" type="text" autocomplete="off" required pattern="[^\s\/]+\/[^\s\/]+" placeholder="you/private-repository" />
+            </label>
+            <label class="field">
+              Token
+              <input name="token" type="password" autocomplete="off" required />
+            </label>
+            <button class="primary" type="submit">Connect</button>
+          </fieldset>
+          <p id="place-problem" class="form-problem" role="alert"></p>
+        </form>
       </section>
 
-      <section id="key-section" hidden>
-        <h2 class="group">Encryption key</h2>
-        <div class="surface panel">
-          <p id="key-line" class="names"></p>
-          <button id="create-key-button" class="primary" hidden>Create recovery key</button>
-          <form id="restore-key-form" hidden>
-            <input id="recovery-key-input" type="text" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-..." aria-labelledby="key-line" />
-            <button type="submit" class="primary">Unlock sync</button>
-          </form>
-        </div>
-      </section>
+      <form id="restore-key-form" hidden>
+        <input id="recovery-key-input" type="text" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-..." aria-label="Recovery key" />
+        <button type="submit" class="primary">Unlock sync</button>
+        <p id="restore-problem" class="form-problem" role="alert"></p>
+      </form>
 
       <section id="recovery-section" hidden>
-        <h2 class="group">Save your recovery key</h2>
-        <div class="surface panel">
-          <p class="names">You need this key to unlock sync on every new device. It is shown once.</p>
-          <p id="recovery-key-output" class="recovery-key"></p>
+        <h2>Save your recovery key</h2>
+        <p class="muted">You need this key to unlock sync on every new device. It is shown once.</p>
+        <p id="recovery-key-output" class="recovery-key"></p>
+      </section>
+
+      <svg id="sync-map" viewBox="0 0 960 440" role="group" aria-label="Your devices and the sync server"></svg>
+      <p id="activity-line" class="muted" role="status"></p>
+
+      <div class="columns">
+        <div>
+          <section id="own-device">
+            <h2>This device</h2>
+            <label class="field">
+              Name
+              <input id="device-name-input" type="text" placeholder="Device 1" />
+            </label>
+            <p id="account-line" class="muted"></p>
+            <div class="actions">
+              <button id="rotate-key-button">New recovery key</button>
+              <button id="renew-secret-button">Renew access</button>
+              <button id="sign-out-button">Sign out</button>
+            </div>
+            <form id="renew-secret-form" hidden>
+              <label class="field">
+                New app password or token
+                <input id="new-secret-input" type="password" autocomplete="off" required />
+              </label>
+              <button class="primary" type="submit">Save</button>
+            </form>
+            <p id="renew-problem" class="form-problem" role="alert"></p>
+          </section>
+
+          <section id="other-device" hidden>
+            <h2 id="other-device-title"></h2>
+            <ul id="tab-list" class="plain-rows"></ul>
+          </section>
+
+          <section id="server-details" hidden>
+            <h2 id="server-details-title">What the server sees</h2>
+            <p id="sealed-sample" class="sealed-sample"></p>
+            <p class="muted">Sealed records, their size and when they came. The key never leaves your devices.</p>
+          </section>
         </div>
-      </section>
 
-      <section id="sync-section" hidden>
-        <h2 class="group">Sync</h2>
-        <div class="surface panel">
-          <p id="last-sync-line" class="names"></p>
-          <button id="sync-now-button" class="primary">Sync now</button>
-          <button id="rotate-key-button">New recovery key</button>
-          <ul id="error-list" role="alert"></ul>
-          <label class="field">
-            Device name
-            <input id="device-name-input" type="text" />
-          </label>
-        </div>
-      </section>
+        <section id="kinds-section" hidden>
+          <h2>What this device syncs</h2>
+          <ul id="kind-list" class="plain-rows"></ul>
+        </section>
+      </div>
 
-      <section id="devices-section" hidden>
-        <h2 class="group">Devices</h2>
-        <ul id="device-list" class="rows"></ul>
-      </section>
-
-      <section id="tabs-section" hidden>
-        <h2 class="group">Tabs on other devices</h2>
-        <div id="remote-tabs"></div>
-      </section>
     </main>
   </body>
 </html>

@@ -1,8 +1,24 @@
+import {
+  KIND_LABELS,
+  buildKinds,
+  showCounts,
+  showDetails,
+} from "chrome://browser/content/meliodassync/syncDetails.mjs";
+import {
+  bindRenewal,
+  buildPlaceChoice,
+} from "chrome://browser/content/meliodassync/placeChoice.mjs";
+import { currentPlace } from "chrome://browser/content/meliodassync/places.mjs";
+import { SyncMap } from "chrome://browser/content/meliodassync/syncMap.mjs";
+import { currentView } from "chrome://browser/content/meliodassync/syncState.mjs";
+
 const MODULE_ROOT = "moz-src:///browser/components/meliodassync/";
-const { SyncScheduler } = ChromeUtils.importESModule(`${MODULE_ROOT}SyncScheduler.sys.mjs`);
+const { ACTIVITY_TOPIC, SyncActivity } = ChromeUtils.importESModule(`${MODULE_ROOT}SyncActivity.sys.mjs`);
 const { SyncAuth } = ChromeUtils.importESModule(`${MODULE_ROOT}SyncAuth.sys.mjs`);
+const { SyncDevices } = ChromeUtils.importESModule(`${MODULE_ROOT}SyncDevices.sys.mjs`);
 const { SyncKeys } = ChromeUtils.importESModule(`${MODULE_ROOT}SyncKeys.sys.mjs`);
-const { SyncClient } = ChromeUtils.importESModule(`${MODULE_ROOT}SyncClient.sys.mjs`);
+const { SyncPlace } = ChromeUtils.importESModule(`${MODULE_ROOT}SyncPlace.sys.mjs`);
+const { SyncScheduler } = ChromeUtils.importESModule(`${MODULE_ROOT}SyncScheduler.sys.mjs`);
 const { SyncSettings } = ChromeUtils.importESModule(`${MODULE_ROOT}SyncSettings.sys.mjs`);
 const { TabsEngine } = ChromeUtils.importESModule(`${MODULE_ROOT}TabsEngine.sys.mjs`);
 const { BrowserWindowTracker } = ChromeUtils.importESModule(
@@ -10,162 +26,194 @@ const { BrowserWindowTracker } = ChromeUtils.importESModule(
 );
 
 const STATUS_TOPIC = "meliodas-sync:status";
-const STATE_LABELS = {
-  idle: "Up to date",
-  syncing: "Syncing",
-  error: "Sync failed",
-  "signed-out": "Signed out",
-  "needs-key": "Waiting for the encryption key",
-};
-
-const FIRST_SYNC_LABEL = "Not synced yet";
-const ATTENTION_LABEL = "Needs attention";
+const RENDER_DELAY_MS = 250;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const UNNAMED_DEVICE = /^(Meliodas on |Unknown device$)/;
 const UNREADABLE_SIGN_IN =
   "Meliodas could not read its saved sync sign-in. Unlock your saved passwords, then reload this page.";
+const SIGN_IN_CANCELLED = "sign-in-cancelled";
+const QUIET_VIEWS = new Set(["offline", "unreachable"]);
+const KEY_PROBLEMS = {
+  "wrong-recovery-key": "This key doesn’t open the data stored here.",
+  "invalid-recovery-key": "This isn’t a complete recovery key. Check it for typing mistakes.",
+  "missing-key-bundle": "The stored data hasn’t arrived yet. Look again in a moment.",
+};
+const IDLE_HINT = "Select a device or the place that stores your data";
 
 const element = id => document.getElementById(id);
+const page = {
+  map: null,
+  devices: [],
+  others: [],
+  chosenId: SyncSettings.deviceId,
+  problem: null,
+  hasRemoteKey: false,
+};
 
-function setHidden(id, hidden) {
-  element(id).hidden = hidden;
+function seenText(lastSeen) {
+  const seenAt = new Date(lastSeen);
+  const minutes = Math.round((seenAt - Date.now()) / 60000);
+  const relative = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+  if (minutes > -60) {
+    return minutes > -2 ? "Just now" : relative.format(minutes, "minute");
+  }
+  if (minutes > -24 * 60) {
+    return relative.format(Math.round(minutes / 60), "hour");
+  }
+  return relative.format(Math.round(minutes / 60 / 24), "day");
 }
 
-function listItem(text, className = "") {
+function shownDevice({ id, name, platform, lastSeen }, index) {
+  const isOwn = id === SyncSettings.deviceId;
+  return {
+    id,
+    isOwn,
+    title: !name || UNNAMED_DEVICE.test(name) ? `Device ${index + 1}` : name,
+    note: isOwn ? "This device" : seenText(lastSeen),
+    art: platform === "Darwin" ? "laptop" : "desktop",
+    isAway: !isOwn && Date.now() - new Date(lastSeen) > DAY_MS,
+    tabs: TabsEngine.devicesById.get(id)?.tabs ?? [],
+  };
+}
+
+function ownDevice() {
+  return {
+    id: SyncSettings.deviceId,
+    name: SyncSettings.deviceName,
+    platform: Services.appinfo.OS,
+    lastSeen: Date.now(),
+  };
+}
+
+async function otherDevices() {
+  const listed = await SyncDevices.list(await SyncKeys.rootKey());
+  return listed
+    .filter(({ id }) => id !== SyncSettings.deviceId)
+    .sort((first, second) => first.id.localeCompare(second.id));
+}
+
+async function loadDevices(hasKey) {
+  page.others = hasKey ? await otherDevices().catch(() => page.others) : [];
+  page.devices = [ownDevice(), ...page.others].map(shownDevice);
+}
+
+function drawDetails() {
+  showDetails(page.chosenId, {
+    devices: page.devices,
+    lastSealed: SyncActivity.lastSealed,
+    onOpenTab: url => TabsEngine.openRemoteTab(url),
+  });
+}
+
+function choose(id) {
+  page.chosenId = id;
+  page.map.choose(id);
+  drawDetails();
+}
+
+async function readRemoteKey() {
+  try {
+    page.hasRemoteKey = await SyncKeys.hasRemoteKeyBundle();
+    page.problem = null;
+  } catch (error) {
+    page.problem = error;
+  }
+}
+
+async function situation() {
+  const signedIn = await SyncPlace.isConnected();
+  const hasKey = signedIn && (await SyncKeys.hasLocalRootKey());
+  if (signedIn && !hasKey) {
+    await readRemoteKey();
+  }
+  const { status } = SyncScheduler;
+  const problem = hasKey ? null : page.problem;
+  return {
+    ...status,
+    ...(problem && {
+      state: "error",
+      errors: [problem.message],
+      isRefused: problem.status === 403,
+    }),
+    signedIn,
+    hasKey,
+    hasRemoteKey: page.hasRemoteKey,
+    accountName: SyncAuth.accountName,
+    place: currentPlace(),
+  };
+}
+
+function problemItem(text) {
   const item = document.createElement("li");
   item.textContent = text;
-  item.className = className;
   return item;
 }
 
-function statusLabel({ state, unreadable, lastSyncAt }) {
-  if (state === "idle" && !lastSyncAt) {
-    return FIRST_SYNC_LABEL;
+function showHeader(view, { errors }) {
+  element("status-line").textContent = view.title;
+  element("status-text").textContent = view.text;
+  const problems = QUIET_VIEWS.has(view.name) ? [] : errors;
+  element("error-list").replaceChildren(...problems.map(problemItem));
+  for (const button of document.querySelectorAll("[data-action]")) {
+    const { action } = button.dataset;
+    button.hidden = action !== view.action && action !== view.otherAction;
+    button.disabled = Boolean(view.isBusy);
   }
-  const needsAttention = state === "idle" && unreadable > 0;
-  return needsAttention ? ATTENTION_LABEL : (STATE_LABELS[state] ?? state);
 }
 
-function renderStatus() {
-  const { lastSyncAt, errors } = SyncScheduler.status;
-  element("status-line").textContent = statusLabel(SyncScheduler.status);
-  element("last-sync-line").textContent = lastSyncAt
-    ? `Last sync ${new Date(lastSyncAt).toLocaleString()}`
-    : FIRST_SYNC_LABEL;
-  element("error-list").replaceChildren(...errors.map(text => listItem(text)));
+function accountText({ signedIn, accountName, place }) {
+  if (!place.isServer) {
+    return [`Syncs through ${place.name}`, place.detail]
+      .filter(Boolean)
+      .join(": ");
+  }
+  return signedIn && accountName ? `Signed in as ${accountName}.` : "";
 }
 
-function renderRemoteTabs() {
-  const sections = TabsEngine.remoteDevices.map(device => {
-    const group = document.createElement("div");
-    const heading = document.createElement("h3");
-    heading.className = "group";
-    heading.textContent = device.deviceName;
-    const list = document.createElement("ul");
-    list.className = "rows";
-    list.replaceChildren(...device.tabs.map(remoteTabItem));
-    group.replaceChildren(heading, list);
-    return group;
-  });
-  element("remote-tabs").replaceChildren(...sections);
-  setHidden("tabs-section", !sections.length);
-}
-
-function remoteTabItem(tab) {
-  const item = listItem("");
-  const button = document.createElement("button");
-  button.className = "row remote-tab";
-  const icon = document.createElement("img");
-  icon.src = `page-icon:${tab.url}`;
-  icon.alt = "";
-  icon.className = "site-icon";
-  const title = document.createElement("span");
-  title.className = "names one-line";
-  title.textContent = tab.title || tab.url;
-  button.replaceChildren(icon, title);
-  button.addEventListener("click", () => TabsEngine.openRemoteTab(tab.url));
-  item.replaceChildren(button);
-  return item;
-}
-
-function deviceItem({ id, name, platform, last_seen: lastSeen }) {
-  const own = id === SyncSettings.deviceId ? " (this device)" : "";
-  const item = listItem("", "row");
-  const names = document.createElement("span");
-  names.className = "names";
-  const title = document.createElement("strong");
-  title.textContent = `${name}${own}`;
-  const details = document.createElement("span");
-  details.className = "meta";
-  details.textContent = `${platform} · ${new Date(lastSeen).toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  })}`;
-  names.append(title, details);
-  item.append(names);
-  return item;
-}
-
-async function renderDevices() {
-  const listed = await SyncClient.listDevices().catch(() => null);
-  const items = (Array.isArray(listed) ? listed : []).map(deviceItem);
-  element("device-list").replaceChildren(...items);
-  setHidden("devices-section", !items.length);
-}
-
-async function renderKeySection() {
-  const hasRemote = await SyncKeys.hasRemoteKeyBundle().catch(() => false);
-  element("key-line").textContent = hasRemote
-    ? "Enter the recovery key you saved when you first set up sync."
-    : "Create a recovery key. Store it somewhere safe; it is the only way to read your synced data on a new device.";
-  setHidden("create-key-button", hasRemote);
-  setHidden("restore-key-form", !hasRemote);
-}
-
-function showUnreadableSignIn() {
-  element("status-line").textContent = STATE_LABELS.error;
-  element("account-line").textContent = UNREADABLE_SIGN_IN;
-}
-
-async function savedSignIn() {
-  const signedIn = await SyncAuth.isSignedIn();
-  const hasKey = signedIn && (await SyncKeys.hasLocalRootKey());
-  return { signedIn, hasKey };
+function showAccount(now) {
+  const { signedIn, hasKey, place } = now;
+  element("account-line").textContent = accountText(now);
+  element("sign-out-button").hidden = !signedIn;
+  element("sign-out-button").textContent = place.isServer
+    ? "Sign out"
+    : "Disconnect";
+  element("renew-secret-button").hidden =
+    place.isServer || place.kind === "folder";
+  element("server-details-title").textContent = place.isServer
+    ? "What the server sees"
+    : "What is stored there";
+  element("place-section").hidden = signedIn;
+  element("rotate-key-button").hidden = !hasKey;
+  element("kinds-section").hidden = !hasKey;
+  const nameInput = element("device-name-input");
+  if (document.activeElement !== nameInput) {
+    const { deviceName } = SyncSettings;
+    nameInput.value = UNNAMED_DEVICE.test(deviceName) ? "" : deviceName;
+  }
 }
 
 async function render() {
-  renderStatus();
-  const signIn = await savedSignIn().catch(() => null);
-  if (!signIn) {
-    showUnreadableSignIn();
+  const now = await situation().catch(() => null);
+  if (!now) {
+    element("status-line").textContent = "Sync is locked";
+    element("status-text").textContent = UNREADABLE_SIGN_IN;
     return;
   }
-  await renderAccount(signIn);
-}
-
-async function renderAccount({ signedIn, hasKey }) {
-  element("account-line").textContent = signedIn
-    ? "Signed in with your Keycloak account."
-    : "Sign in with your Keycloak account to sync bookmarks, history, tabs and settings.";
-  setHidden("sign-in-button", signedIn);
-  setHidden("sign-out-button", !signedIn);
-  setHidden("key-section", !signedIn || hasKey);
-  setHidden("sync-section", !hasKey);
-  if (!hasKey) {
-    setHidden("devices-section", true);
-    setHidden("tabs-section", true);
+  const view = currentView(now);
+  showHeader(view, now);
+  showAccount(now);
+  element("restore-key-form").hidden =
+    view.name !== "needs-key" || !now.hasRemoteKey;
+  if (!now.signedIn) {
+    element("recovery-section").hidden = true;
   }
-  if (!signedIn) {
-    setHidden("recovery-section", true);
-  }
-  if (signedIn && !hasKey) {
-    await renderKeySection();
-  }
-  if (hasKey) {
-    const nameInput = element("device-name-input");
-    if (document.activeElement !== nameInput) {
-      nameInput.value = SyncSettings.deviceName;
-    }
-    renderRemoteTabs();
-    await renderDevices();
+  await loadDevices(now.hasKey);
+  page.map.placeName = now.place.name;
+  page.map.setLink(view.link);
+  page.map.draw(page.devices, page.chosenId);
+  drawDetails();
+  if (now.hasKey) {
+    await showCounts();
   }
 }
 
@@ -173,57 +221,125 @@ async function runAction(action) {
   try {
     await action();
   } catch (error) {
-    SyncScheduler.setStatus({ state: "error", errors: [error.message] });
+    if (error.message === SIGN_IN_CANCELLED) {
+      return;
+    }
+    SyncScheduler.setStatus({
+      state: "error",
+      errors: [error.message],
+      isRefused: error.status === 403,
+    });
   }
   await render();
 }
 
+async function showNewKey(makeKey) {
+  element("recovery-key-output").textContent = await makeKey();
+  element("recovery-section").hidden = false;
+}
+
+const ACTIONS = {
+  "sign-in": async () => {
+    await SyncAuth.signIn(BrowserWindowTracker.getTopWindow());
+    await SyncScheduler.syncNow();
+  },
+  "create-key": async () => {
+    await showNewKey(() => SyncKeys.createRootKey());
+    await SyncScheduler.syncNow();
+  },
+  sync: () => SyncScheduler.syncNow(),
+  look: async () => {},
+  retry: async () => {
+    if (await SyncKeys.hasLocalRootKey()) {
+      await SyncScheduler.syncNow();
+    }
+  },
+};
+
+async function unlock() {
+  const problem = element("restore-problem");
+  problem.textContent = "";
+  try {
+    await SyncKeys.restoreRootKey(element("recovery-key-input").value);
+  } catch (error) {
+    problem.textContent = KEY_PROBLEMS[error.message] ?? error.message;
+    return;
+  }
+  await runAction(() => SyncScheduler.syncNow());
+}
+
 function bindActions() {
-  element("sign-in-button").addEventListener("click", () =>
-    runAction(() => SyncAuth.signIn(BrowserWindowTracker.getTopWindow()))
-  );
+  for (const button of document.querySelectorAll("[data-action]")) {
+    button.addEventListener("click", () =>
+      runAction(ACTIONS[button.dataset.action])
+    );
+  }
   element("sign-out-button").addEventListener("click", () =>
     runAction(() => SyncScheduler.signOut())
   );
-  element("create-key-button").addEventListener("click", () =>
-    runAction(async () => {
-      const recoveryKey = await SyncKeys.createRootKey();
-      element("recovery-key-output").textContent = recoveryKey;
-      setHidden("recovery-section", false);
-      await SyncScheduler.syncNow();
-    })
+  element("rotate-key-button").addEventListener("click", () =>
+    runAction(() => showNewKey(() => SyncKeys.rotateRecoveryKey()))
   );
   element("restore-key-form").addEventListener("submit", event => {
     event.preventDefault();
-    runAction(async () => {
-      await SyncKeys.restoreRootKey(element("recovery-key-input").value);
-      await SyncScheduler.syncNow();
-    });
+    unlock();
   });
-  element("sync-now-button").addEventListener("click", () =>
-    runAction(() => SyncScheduler.syncNow())
-  );
-  element("rotate-key-button").addEventListener("click", () =>
-    runAction(async () => {
-      element("recovery-key-output").textContent =
-        await SyncKeys.rotateRecoveryKey();
-      setHidden("recovery-section", false);
-    })
-  );
-  element("device-name-input").addEventListener("change", event => {
-    SyncSettings.deviceName = event.target.value.trim() || SyncSettings.deviceName;
+  element("device-name-input").addEventListener("change", ({ target }) => {
+    SyncSettings.deviceName = target.value.trim();
+    render();
   });
 }
 
+function changesText(count, kind) {
+  const noun = count === 1 ? "change" : "changes";
+  return `${count.toLocaleString()} ${noun} in ${KIND_LABELS[kind]}`;
+}
+
+function showActivity(activity) {
+  const { kind, sent, received } = activity;
+  const parts = [
+    sent && `Sealed and sent ${changesText(sent, kind)}`,
+    received && `received and opened ${changesText(received, kind)}`,
+  ].filter(Boolean);
+  const text = parts.join(", ");
+  element("activity-line").textContent = text[0].toUpperCase() + text.slice(1);
+  page.map.show(activity);
+  if (page.chosenId === "server") {
+    drawDetails();
+  }
+}
+
 let renderTimer = null;
-const scheduleRender = () => {
-  clearTimeout(renderTimer);
-  renderTimer = setTimeout(render, 250);
+const observer = {
+  observe(subject, topic) {
+    if (topic === ACTIVITY_TOPIC) {
+      showActivity(subject.wrappedJSObject);
+      return;
+    }
+    clearTimeout(renderTimer);
+    renderTimer = setTimeout(render, RENDER_DELAY_MS);
+  },
 };
-const statusObserver = { observe: scheduleRender };
-Services.obs.addObserver(statusObserver, STATUS_TOPIC);
-window.addEventListener("unload", () =>
-  Services.obs.removeObserver(statusObserver, STATUS_TOPIC)
-);
+
+function watchSync() {
+  const topics = [STATUS_TOPIC, ACTIVITY_TOPIC];
+  topics.forEach(topic => Services.obs.addObserver(observer, topic));
+  window.addEventListener("unload", () =>
+    topics.forEach(topic => Services.obs.removeObserver(observer, topic))
+  );
+}
+
+page.map = await SyncMap.create(element("sync-map"), choose);
 bindActions();
-render();
+async function syncAndRender() {
+  await SyncScheduler.syncNow();
+  await render();
+}
+buildPlaceChoice(syncAndRender);
+bindRenewal(syncAndRender);
+buildKinds((kind, isOn) =>
+  SyncScheduler.chooseKind(kind, isOn).catch(console.error)
+);
+element("activity-line").textContent = IDLE_HINT;
+watchSync();
+await render();
