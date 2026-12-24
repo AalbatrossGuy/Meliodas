@@ -1,0 +1,6 @@
+These are the official logos of the services Meliodas connects to. They belong to their owners and are used only to identify each service.
+
+immich.svg, seafile.svg, stirling-pdf.svg
+  From https://github.com/homarr-labs/dashboard-icons (Apache License 2.0)
+paperless.svg, keycloak.svg, and gitea.svg in meliodaseditor/content/icons
+  From https://simpleicons.org (CC0 1.0)

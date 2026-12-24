@@ -1,0 +1,14 @@
+--- a/toolkit/content/widgets/moz-toggle/moz-toggle.css
++++ b/toolkit/content/widgets/moz-toggle/moz-toggle.css
+@@ -84,8 +84,10 @@
+ }
+ 
+ @media (prefers-reduced-motion: no-preference) {
++  .toggle-button,
+   .toggle-button::before {
+-    transition: translate 100ms;
++    transition: 260ms cubic-bezier(0.3, 0, 0.1, 1);
++    transition-property: translate, background-color, border-color;
+   }
+ }
+ 

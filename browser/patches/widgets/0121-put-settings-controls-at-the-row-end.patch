@@ -1,0 +1,32 @@
+--- a/browser/components/preferences/widgets/setting-control/setting-control.mjs
++++ b/browser/components/preferences/widgets/setting-control/setting-control.mjs
+@@ -18,6 +18,8 @@
+ } from "chrome://browser/content/preferences/widgets/setting-element.mjs";
+ import { MozInputFolder } from "chrome://global/content/elements/moz-input-folder.mjs";
+ 
++const CONTROLS_AT_ROW_END = new Set(["moz-toggle", "moz-select"]);
++
+ /** @import { LitElement, Ref, TemplateResult } from "chrome://global/content/vendor/lit.all.mjs" */
+ /** @import { SettingElementConfig } from "chrome://browser/content/preferences/widgets/setting-element.mjs" */
+ /** @import { Setting } from "chrome://global/content/preferences/Setting.mjs" */
+@@ -276,6 +278,9 @@
+    */
+   getControlPropertyMapping(config) {
+     return {
++      inputlayout: CONTROLS_AT_ROW_END.has(config.control)
++        ? "inline-end"
++        : undefined,
+       ...this.getCommonPropertyMapping(config),
+       ".parentDisabled": this.parentDisabled,
+       "?disabled": this.disabled,
+--- a/toolkit/content/widgets/moz-promo/moz-promo.mjs
++++ b/toolkit/content/widgets/moz-promo/moz-promo.mjs
+@@ -108,7 +108,7 @@
+         ${imageStartAligned ? this.imageTemplate() : ""}
+         <div class="text-container">
+           ${this.headingTemplate()}
+-          <p class="message">
++          <p class="message" part="message">
+             ${this.message}<span class="actions-and-support-link-wrapper">
+               <slot name="actions" @slotchange=${this.handleSlotChange}></slot>
+               <slot

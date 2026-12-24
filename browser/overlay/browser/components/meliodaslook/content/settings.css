@@ -2,9 +2,10 @@
 @import url("firefox-colors.css");
 @import url("settings-side.css");
 @import url("settings-cards.css");
+@import url("settings-about.css");
 
 :root {
-  --meliodas-field-edge: light-dark(#6d8a81, #7d9890);
+  --meliodas-field-edge: var(--meliodas-art-line);
   --font-size-root: 13px;
 
   font-size: 13px;

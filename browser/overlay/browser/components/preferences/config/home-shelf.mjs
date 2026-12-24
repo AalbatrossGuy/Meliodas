@@ -7,9 +7,10 @@ const { SHELF_CHANGED, ShelfStore } = ChromeUtils.importESModule(
 
 const CONNECT_PAGE =
   "chrome://browser/content/meliodasshelf/connectService.html";
+const LOGOS = "chrome://browser/content/meliodaslook/logos";
 const SERVICES = [
   { id: "immich", name: "Immich" },
-  { id: "stirling", name: "Stirling-PDF" },
+  { id: "stirling", name: "Stirling-PDF", logo: "stirling-pdf" },
 ];
 
 window.MozXULElement.insertFTLIfNeeded("browser/meliodasShelf.ftl");
@@ -27,13 +28,14 @@ function actionButton(l10nId, action, value) {
   };
 }
 
-function serviceItem({ id, name }) {
+function serviceItem({ id, name, logo = id }) {
   const address = ShelfStore.connections[id]?.address;
   return {
     key: id,
     control: "moz-box-item",
     l10nId: address ? "shelf-connected-service" : "shelf-disconnected-service",
     l10nArgs: { name, address: address ?? "" },
+    iconSrc: `${LOGOS}/${logo}.svg`,
     options: [
       address
         ? actionButton("shelf-disconnect-button", "disconnect", id)
@@ -49,6 +51,7 @@ function seafileItems() {
     control: "moz-box-item",
     l10nId: "shelf-library",
     l10nArgs: { name, address },
+    iconSrc: `${LOGOS}/seafile.svg`,
     options: [actionButton("shelf-disconnect-button", "remove-library", id)],
   }));
   const addition = {
@@ -56,6 +59,7 @@ function seafileItems() {
     control: "moz-box-item",
     l10nId: "shelf-disconnected-service",
     l10nArgs: { name: "Seafile" },
+    iconSrc: `${LOGOS}/seafile.svg`,
     options: [actionButton("shelf-connect-button", "connect", "seafile")],
   };
   const another = {
@@ -74,6 +78,7 @@ function paperlessItems() {
           key: "paperless",
           control: "moz-box-item",
           l10nId: "shelf-paperless-connected",
+          iconSrc: `${LOGOS}/paperless.svg`,
         },
       ]
     : [];

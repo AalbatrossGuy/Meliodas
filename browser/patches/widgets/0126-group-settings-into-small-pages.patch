@@ -1,0 +1,73 @@
+--- a/browser/components/preferences/jar.mn
++++ b/browser/components/preferences/jar.mn
+@@ -47,6 +47,9 @@
+    content/browser/preferences/config/sleeping-tabs.mjs                 (config/sleeping-tabs.mjs)
+    content/browser/preferences/config/tab-layout.mjs                    (config/tab-layout.mjs)
+    content/browser/preferences/config/editor.mjs                        (config/editor.mjs)
++   content/browser/preferences/config/settings-names.mjs                (config/settings-names.mjs)
++   content/browser/preferences/config/settings-pages.mjs                (config/settings-pages.mjs)
++   content/browser/preferences/config/system-page.mjs                   (config/system-page.mjs)
+    content/browser/preferences/config/own-passwords.mjs                 (config/own-passwords.mjs)
+    content/browser/preferences/config/passwords-autofill.mjs            (config/passwords-autofill.mjs)
+    content/browser/preferences/config/block-ai-confirmation-dialog.css  (config/block-ai-confirmation-dialog.css)
+--- a/browser/components/preferences/config/SettingPaneManager.mjs
++++ b/browser/components/preferences/config/SettingPaneManager.mjs
+@@ -67,8 +67,8 @@
+       if (window.closed) {
+         return;
+       }
+-      if (config.module) {
+-        ChromeUtils.importESModule(config.module, { global: "current" });
++      for (let module of [config.module ?? []].flat()) {
++        ChromeUtils.importESModule(module, { global: "current" });
+       }
+     }
+   },
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -206,6 +206,13 @@
+   }
+ ).SettingGroupManager;
+ 
++let { SettingsPages } = ChromeUtils.importESModule(
++  "chrome://browser/content/preferences/config/settings-pages.mjs",
++  {
++    global: "current",
++  }
++);
++
+ let resolveLegacyCategory = ChromeUtils.importESModule(
+   "chrome://browser/content/preferences/config/LegacyPaneMappings.mjs",
+   {
+@@ -584,7 +591,7 @@
+   }
+ 
+   register_module("paneSearchResults", gSearchResultsPane);
+-  for (let [id, config] of Object.entries(CONFIG_PANES)) {
++  for (let [id, config] of Object.entries(SettingsPages.arrange(CONFIG_PANES))) {
+     if (!redesignEnabled && config.replaces) {
+       continue;
+     }
+@@ -713,9 +720,9 @@
+   let redesignEnabled = srdSectionPrefs.all;
+   let categories = document.getElementById("categories");
+   const kDefaultCategoryInternalName = redesignEnabled
+-    ? "paneSync"
++    ? "paneAppearance"
+     : "paneGeneral";
+-  const kDefaultCategory = redesignEnabled ? "sync" : "general";
++  const kDefaultCategory = redesignEnabled ? "appearance" : "general";
+   let hash = document.location.hash;
+   let category = aCategory || hash.substring(1) || kDefaultCategoryInternalName;
+ 
+@@ -732,7 +739,9 @@
+   // is enabled. We need to resolve the legacy category and
+   // subcategory before getting the friendly name.
+   if (Services.prefs.getBoolPref("browser.settings-redesign.enabled")) {
+-    let resolved = resolveLegacyCategory(category, subcategory);
++    let resolved = SettingsPages.currentPlace(
++      resolveLegacyCategory(category, subcategory)
++    );
+     category = resolved.category;
+     subcategory = resolved.subcategory;
+   }

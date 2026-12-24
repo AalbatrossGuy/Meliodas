@@ -85,6 +85,14 @@ a {
   margin-top: 2px;
 }
 
+.about {
+  max-width: 76ch;
+  margin: 0 0 20px;
+  color: var(--meliodas-muted);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
 .muted {
   color: var(--meliodas-muted);
 }
@@ -182,6 +190,8 @@ h3.group {
 button,
 input[type="search"],
 input[type="text"],
+input[type="url"],
+input[type="password"],
 input[type="datetime-local"] {
   box-sizing: border-box;
   height: 30px;
@@ -282,6 +292,8 @@ label.field input {
 }
 
 .segmented {
+  position: relative;
+  anchor-scope: --chosen-segment;
   display: flex;
   gap: 2px;
   box-sizing: border-box;
@@ -291,17 +303,29 @@ label.field input {
   background: var(--meliodas-sunken);
 }
 
-.segmented button {
+.segmented::before {
+  content: "";
+  position: absolute;
+  position-anchor: --chosen-segment;
+  inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+  border-radius: 7px;
+  background: var(--meliodas-surface);
+  box-shadow: var(--meliodas-island-shadow);
+}
+
+.segmented button,
+.segmented button[aria-pressed="true"]:hover {
+  position: relative;
   border-color: transparent;
   border-radius: 7px;
   background: none;
   color: var(--meliodas-muted);
+  transition: color var(--meliodas-smooth) var(--meliodas-ease);
 }
 
 .segmented button[aria-pressed="true"],
 .segmented button[aria-pressed="true"]:hover {
-  background: var(--meliodas-surface);
-  box-shadow: var(--meliodas-island-shadow);
+  anchor-name: --chosen-segment;
   color: var(--meliodas-text);
   font-weight: 600;
 }

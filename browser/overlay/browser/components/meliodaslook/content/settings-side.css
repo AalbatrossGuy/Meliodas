@@ -55,6 +55,17 @@
   margin: 0;
 }
 
+.meliodas-settings-heading {
+  margin: 14px 10px 4px;
+  color: var(--meliodas-muted, GrayText);
+  font-size: 12px;
+  font-weight: 600;
+
+  &:first-of-type {
+    margin-block-start: 6px;
+  }
+}
+
 moz-page-nav-button::part(button) {
   min-height: 30px;
 }
@@ -65,60 +76,8 @@ moz-page-nav-button::part(icon) {
   -moz-context-properties: fill;
 }
 
-#category-sync::part(icon) {
-  content: url("icons/settings-sync.svg");
-}
-
-#category-home::part(icon) {
-  content: url("icons/settings-home.svg");
-}
-
-#category-search::part(icon) {
-  content: url("icons/settings-search.svg");
-}
-
-#category-privacy::part(icon) {
-  content: url("icons/settings-privacy.svg");
-}
-
-#category-passwords-autofill::part(icon) {
-  content: url("icons/settings-passwords.svg");
-}
-
-#category-appearance::part(icon) {
-  content: url("icons/settings-appearance.svg");
-}
-
-#category-downloads::part(icon) {
-  content: url("icons/settings-downloads.svg");
-}
-
-#category-tabs-browsing::part(icon) {
-  content: url("icons/settings-tabs.svg");
-}
-
-#category-accessibility::part(icon) {
-  content: url("icons/settings-accessibility.svg");
-}
-
-#category-languages::part(icon) {
-  content: url("icons/settings-languages.svg");
-}
-
-#category-ai-features::part(icon) {
-  content: url("icons/settings-ai.svg");
-}
-
-#category-permissions-data::part(icon) {
-  content: url("icons/settings-permissions.svg");
-}
-
-#category-about-firefox::part(icon) {
-  content: url("icons/settings-about.svg");
-}
-
-#addonsButton::part(icon) {
-  content: url("icons/settings-extensions.svg");
+#addonsButton {
+  display: none;
 }
 
 #helpButton::part(icon) {
