@@ -1,0 +1,19 @@
+--- a/browser/components/preferences/config/appearance.mjs
++++ b/browser/components/preferences/config/appearance.mjs
+@@ -93,14 +93,10 @@
+       return this.themeNames.indexOf(val);
+     },
+     getControlConfig(config) {
+-      // Set the auto theme image to the light/dark that matches.
+-      let systemThemeIndex = Services.appinfo
+-        .contentThemeDerivedColorSchemeIsDark
+-        ? 2
+-        : 1;
+       config.options[0].controlAttrs = {
+         ...config.options[0].controlAttrs,
+-        imagesrc: config.options[systemThemeIndex].controlAttrs.imagesrc,
++        imagesrc:
++          "chrome://browser/content/meliodaslook/icons/web-appearance-system.svg",
+       };
+       return config;
+     },

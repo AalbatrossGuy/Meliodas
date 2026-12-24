@@ -1,12 +1,12 @@
 :root {
-  --dashboard-level-1: light-dark(#c4e6d7, #234a3e);
-  --dashboard-level-2: light-dark(#76bda2, #2f715e);
-  --dashboard-level-3: light-dark(#2a846a, #52a98f);
-  --dashboard-level-4: light-dark(#0e4636, #b2f0dc);
+  --dashboard-level-1: color-mix(in oklab, var(--meliodas-accent) 24%, var(--meliodas-page));
+  --dashboard-level-2: color-mix(in oklab, var(--meliodas-accent) 48%, var(--meliodas-page));
+  --dashboard-level-3: color-mix(in oklab, var(--meliodas-accent) 74%, var(--meliodas-page));
+  --dashboard-level-4: var(--meliodas-accent-pressed);
   --dashboard-type-1: var(--dashboard-level-4);
   --dashboard-type-2: var(--dashboard-level-3);
   --dashboard-type-3: var(--dashboard-level-2);
-  --dashboard-type-4: light-dark(#c3cecb, #41504c);
+  --dashboard-type-4: var(--meliodas-line);
   background: var(--meliodas-page);
   color: var(--meliodas-text);
   font: 16px/1.45 system-ui;

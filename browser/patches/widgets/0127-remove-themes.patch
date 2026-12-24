@@ -1,0 +1,301 @@
+--- a/browser/themes/BuiltInThemeConfig.sys.mjs
++++ b/browser/themes/BuiltInThemeConfig.sys.mjs
+@@ -20,28 +20,4 @@
+  *   non-native appearance. See Document.forceNonNativeTheme and the
+  *   (-moz-native-theme) media query.
+  */
+-export const BuiltInThemeConfig = new Map([
+-  [
+-    "firefox-compact-light@mozilla.org",
+-    {
+-      version: "1.3.4",
+-      path: "resource://builtin-themes/light/",
+-      inApp: true,
+-    },
+-  ],
+-  [
+-    "firefox-compact-dark@mozilla.org",
+-    {
+-      version: "1.3.4",
+-      path: "resource://builtin-themes/dark/",
+-      inApp: true,
+-    },
+-  ],
+-  [
+-    "firefox-alpenglow@mozilla.org",
+-    {
+-      version: "1.5.3",
+-      path: "resource://builtin-themes/alpenglow/",
+-    },
+-  ],
+-]);
++export const BuiltInThemeConfig = new Map();
+--- a/browser/themes/addons/jar.mn
++++ b/browser/themes/addons/jar.mn
+@@ -4,17 +4,6 @@
+ 
+ browser.jar:
+ %  resource builtin-themes %content/builtin-themes/
+-
+-  content/builtin-themes/alpenglow                 (alpenglow/*.svg)
+-  content/builtin-themes/alpenglow/manifest.json   (alpenglow/manifest.json)
+-
+-  content/builtin-themes/dark/preview.svg          (dark/preview.svg)
+-  content/builtin-themes/dark/icon.svg             (dark/icon.svg)
+-  content/builtin-themes/dark/manifest.json        (dark/manifest.json)
+-
+-  content/builtin-themes/light/preview.svg         (light/preview.svg)
+-  content/builtin-themes/light/icon.svg            (light/icon.svg)
+-  content/builtin-themes/light/manifest.json       (light/manifest.json)
+ 
+   content/builtin-themes/aiwindow/manifest.json        (aiwindow/manifest.json)
+   content/builtin-themes/aiwindow/aiwindow-theme.css   (aiwindow/aiwindow-theme.css)
+--- a/browser/themes/ThemesList.sys.mjs
++++ b/browser/themes/ThemesList.sys.mjs
+@@ -281,7 +281,7 @@
+ ];
+ 
+ const FIREFOX_THEMES_MAP = new Map(
+-  FIREFOX_THEMES_LIST.map(theme => [theme.id, theme])
++  FIREFOX_THEMES_LIST.filter(theme => theme.isBuiltIn).map(theme => [theme.id, theme])
+ );
+ 
+ // The themePreviewColors light and dark values of the classic themes are taken
+@@ -573,9 +573,7 @@
+   },
+ ];
+ 
+-const CLASSIC_THEMES_MAP = new Map(
+-  CLASSIC_THEMES_LIST.map(theme => [theme.id, theme])
+-);
++const CLASSIC_THEMES_MAP = new Map();
+ 
+ /**
+  * @param {string} themeId
+--- a/browser/components/preferences/config/appearance.mjs
++++ b/browser/components/preferences/config/appearance.mjs
+@@ -108,17 +108,6 @@
+ );
+ 
+ Preferences.addSetting({
+-  id: "web-appearance-manage-themes-link",
+-  onUserClick: e => {
+-    e.preventDefault();
+-    // @ts-ignore topChromeWindow global
+-    window.browsingContext.topChromeWindow.BrowserAddonUI.openAddonsMgr(
+-      "addons://list/theme"
+-    );
+-  },
+-});
+-
+-Preferences.addSetting({
+   id: "related-settings-accessibility-link",
+   onUserClick: e => {
+     e.preventDefault();
+@@ -354,21 +343,6 @@
+       },
+     ],
+   },
+-  browserTheme: {
+-    l10nId: "browser-theme-group",
+-    iconSrc: "chrome://browser/skin/customize.svg",
+-    headingLevel: 2,
+-    items: [
+-      {
+-        id: "web-appearance-manage-themes-link",
+-        l10nId: "browser-theme-manage-link",
+-        control: "moz-box-link",
+-        controlAttrs: {
+-          href: "about:addons",
+-        },
+-      },
+-    ],
+-  },
+   browserIconEntry: {
+     l10nId: "appearance-browser-icon-entry-group",
+     iconSrc: "chrome://browser/skin/sidebar/firefox.svg",
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -279,7 +279,6 @@
+     l10nId: "preferences-appearance-header",
+     groupIds: [
+       "appearance",
+-      "browserTheme",
+       "browserIconEntry",
+       "windowDensity",
+       "relatedSettings",
+--- a/toolkit/mozapps/extensions/content/components/categories-box.mjs
++++ b/toolkit/mozapps/extensions/content/components/categories-box.mjs
+@@ -49,14 +49,6 @@
+     iconSrc: "chrome://mozapps/skin/extensions/category-extensions.svg",
+     l10nId: "addon-category-extension",
+     titleL10nId: "addon-category-extension-title",
+-    defaultHidden: false,
+-  },
+-  {
+-    name: "theme",
+-    viewId: "addons://list/theme",
+-    iconSrc: "chrome://mozapps/skin/extensions/category-themes.svg",
+-    l10nId: "addon-category-theme",
+-    titleL10nId: "addon-category-theme-title",
+     defaultHidden: false,
+   },
+   {
+--- a/toolkit/mozapps/extensions/content/aboutaddons.mjs
++++ b/toolkit/mozapps/extensions/content/aboutaddons.mjs
+@@ -55,7 +55,7 @@
+ 
+ // Define views
+ gViewController.defineView("list", async type => {
+-  if (!AddonManager.hasAddonType(type)) {
++  if (type === "theme" || !AddonManager.hasAddonType(type)) {
+     return null;
+   }
+ 
+--- a/browser/components/urlbar/QuickActionsLoaderDefault.sys.mjs
++++ b/browser/components/urlbar/QuickActionsLoaderDefault.sys.mjs
+@@ -289,12 +289,6 @@
+     icon: "chrome://global/skin/icons/settings.svg",
+     label: "quickactions-settings2",
+     onPick: openUrlFun("about:preferences"),
+-  },
+-  themes: {
+-    l10nCommands: ["quickactions-cmd-themes2"],
+-    icon: "chrome://mozapps/skin/extensions/category-themes.svg",
+-    label: "quickactions-themes",
+-    onPick: openAddonsUrl("addons://list/theme"),
+   },
+   translate: {
+     l10nCommands: ["quickactions-cmd-translate"],
+--- a/browser/components/customizableui/content/customizeMode.inc.xhtml
++++ b/browser/components/customizableui/content/customizeMode.inc.xhtml
+@@ -71,6 +71,7 @@
+ <label is="text-link"
+        id="customization-lwtheme-link"
+        class="customization-link"
++       hidden="true"
+        data-l10n-id="customize-mode-lwthemes-link-2" />
+ 
+ <button id="whimsy-button"
+--- a/browser/components/profiles/content/edit-profile-card.mjs
++++ b/browser/components/profiles/content/edit-profile-card.mjs
+@@ -521,6 +521,7 @@
+     if (this.novaEnabled) {
+       return html`<moz-fieldset
+         id="theme-group"
++        hidden
+         data-l10n-id="edit-profile-page-theme-header-2"
+       >
+         <theme-picker id="themes" installsource="profiles"></theme-picker>
+@@ -689,6 +690,7 @@
+ 
+             <a
+               id="more-themes"
++              hidden
+               href="https://addons.mozilla.org/firefox/themes/"
+               target="_blank"
+               @click=${this.onMoreThemesClick}
+--- a/browser/locales/en-US/browser/appmenu.ftl
++++ b/browser/locales/en-US/browser/appmenu.ftl
+@@ -44,7 +44,7 @@
+ appmenuitem-passwords =
+     .label = Passwords
+ appmenuitem-extensions-and-themes =
+-    .label = Extensions and Themes
++    .label = Extensions
+ appmenuitem-extensions =
+     .label = Extensions
+ appmenuitem-print =
+--- a/browser/locales/en-US/browser/menubar.ftl
++++ b/browser/locales/en-US/browser/menubar.ftl
+@@ -299,7 +299,7 @@
+     .label = Downloads
+     .accesskey = D
+ menu-tools-extensions-and-themes =
+-    .label = Extensions and Themes
++    .label = Extensions
+     .accesskey = E
+ menu-tools-fxa-sign-in2 =
+     .label = Sign In
+--- a/browser/locales/en-US/browser/preferences/preferences.ftl
++++ b/browser/locales/en-US/browser/preferences/preferences.ftl
+@@ -102,8 +102,8 @@
+ 
+ help-button-label2 = { -brand-short-name } support
+   .title = { -brand-short-name } support
+-addons-button-label2 = Extensions and themes
+-  .title = Extensions and themes
++addons-button-label2 = Extensions
++  .title = Extensions
+ 
+ focus-search =
+     .key = f
+@@ -157,7 +157,7 @@
+ # <img data-l10n-name="menu-icon"/> will be replaced with Menu icon
+ extension-controlled-enable = To enable the extension go to <img data-l10n-name="addons-icon"/> Add-ons in the <img data-l10n-name="menu-icon"/> menu.
+ 
+-extension-controlled-enable-2 = To re-enable this extension visit <a data-l10n-name="addons-link">Extensions and themes</a>.
++extension-controlled-enable-2 = To re-enable this extension visit <a data-l10n-name="addons-link">Extensions</a>.
+ # This string is shown to notify the user that their home page or new tab preferences
+ # are being controlled by an extension.
+ extension-controlling-homepage = { $name } controls some of your homepage settings.
+@@ -1117,7 +1117,7 @@
+ search-enable-engine =
+     .title = Enable search engine
+ search-outlink-to-extensions-page =
+-    .title = Manage in extensions and themes
++    .title = Manage in extensions
+ 
+ search-add-engine-2 =
+     .label = Add search engine
+@@ -1360,7 +1360,7 @@
+ 
+ sync-engine-addons2 =
+     .label = Add-ons
+-    .tooltiptext = Extensions and themes you’ve added to { -brand-short-name } for desktop
++    .tooltiptext = Extensions you’ve added to { -brand-short-name } for desktop
+     .accesskey = A
+ 
+ sync-engine-settings2 =
+--- a/browser/locales/en-US/browser/browser.ftl
++++ b/browser/locales/en-US/browser/browser.ftl
+@@ -1477,7 +1477,7 @@
+ ##   $addonsShortcut (String) - The Extensions and Themes keyboard shortcut, e.g. "Ctrl+Shift+F".
+ 
+ urlbar-addons-shortcut-moved-title = { $searchTabsShortcut } now searches tabs
+-urlbar-addons-shortcut-moved-description = To open extensions and themes, use { $addonsShortcut }.
++urlbar-addons-shortcut-moved-description = To open extensions, use { $addonsShortcut }.
+ urlbar-addons-shortcut-moved-change-shortcuts = Manage shortcuts
+ urlbar-addons-shortcut-moved-dismiss = Got it
+ 
+--- a/browser/locales/en-US/browser/appMenuNotifications.ftl
++++ b/browser/locales/en-US/browser/appMenuNotifications.ftl
+@@ -41,7 +41,7 @@
+ appmenu-theme-installed =
+     .secondarybuttonlabel = Undo
+     .secondarybuttonaccesskey = U
+-appmenu-addon-post-install-message3 = Manage your add-ons and themes through the application menu.
++appmenu-addon-post-install-message3 = Manage your add-ons through the application menu.
+ 
+ # This string is used in the confirmation popup displayed after an extension
+ # has been installed, when the data collection feature is enabled.
+--- a/toolkit/locales/en-US/toolkit/about/aboutAddons.ftl
++++ b/toolkit/locales/en-US/toolkit/about/aboutAddons.ftl
+@@ -12,7 +12,7 @@
+ ##   $domain - Domain name where add-ons are available (e.g. addons.mozilla.org)
+ 
+ list-empty-get-extensions-message =
+-    Get extensions and themes on <a data-l10n-name="get-extensions">{ $domain }</a>
++    Get extensions on <a data-l10n-name="get-extensions">{ $domain }</a>
+ 
+ list-empty-get-dictionaries-message =
+     Get dictionaries on <a data-l10n-name="get-extensions">{ $domain }</a>
+@@ -663,7 +663,7 @@
+   .heading = Shape { -brand-product-name } your way
+   .message = Add tools and styles to fit your needs and taste.
+ 
+-find-more-addons-promo-open-amo-button = Explore extensions and themes
++find-more-addons-promo-open-amo-button = Explore extensions
+ 
+ ## Promo footer shown in the about:addons extensions list view when
+ ## Project Nova styles are enabled.

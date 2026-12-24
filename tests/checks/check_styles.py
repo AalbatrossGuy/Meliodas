@@ -5,7 +5,7 @@ import subprocess
 from repo_files import CHECKS_DIR, REPO_DIR, repo_files, shown_name
 
 LOOK = "browser/overlay/browser/components/meliodaslook/content"
-TOKEN_FILE = f"{LOOK}/tokens.css"
+TOKEN_FILES = {f"{LOOK}/tokens.css", f"{LOOK}/palettes.css"}
 COMPONENTS = "browser/overlay/browser/components"
 OWN_COLOURS = {
     f"{LOOK}/sheets.css": "--meliodas-scrim",
@@ -35,7 +35,7 @@ def parsed_styles() -> dict[str, list]:
 
 
 def is_allowed(name: str, prop: str) -> bool:
-    if name == TOKEN_FILE:
+    if name in TOKEN_FILES:
         return True
     prefix = OWN_COLOURS.get(name)
     return prefix is not None and prop.startswith(prefix)

@@ -1,0 +1,312 @@
+:root,
+:host {
+  --light-hue: 235;
+  --light-tint: 0.01;
+  --light-lift: 0.002;
+  --light-accent: oklch(0.45 0.075 250);
+
+  --dark-hue: 155;
+  --dark-tint: 0.01;
+  --dark-lift: 0.004;
+  --dark-accent: oklch(0.86 0.065 95);
+}
+
+@media -moz-pref("meliodas.colors.light", "oat-milk") {
+  :root,
+  :host {
+    --light-hue: 85;
+    --light-tint: 0.018;
+    --light-lift: 0;
+    --light-accent: oklch(0.46 0.055 145);
+  }
+}
+
+@media -moz-pref("meliodas.colors.light", "vanilla-paper") {
+  :root,
+  :host {
+    --light-hue: 90;
+    --light-tint: 0.026;
+    --light-lift: 0.004;
+    --light-accent: oklch(0.44 0.07 250);
+  }
+}
+
+@media -moz-pref("meliodas.colors.light", "linen") {
+  :root,
+  :host {
+    --light-hue: 78;
+    --light-tint: 0.013;
+    --light-lift: -0.008;
+    --light-accent: oklch(0.47 0.06 118);
+  }
+}
+
+@media -moz-pref("meliodas.colors.light", "almond") {
+  :root,
+  :host {
+    --light-hue: 68;
+    --light-tint: 0.02;
+    --light-lift: -0.002;
+    --light-accent: oklch(0.45 0.06 50);
+  }
+}
+
+@media -moz-pref("meliodas.colors.light", "porcelain") {
+  :root,
+  :host {
+    --light-hue: 95;
+    --light-tint: 0.007;
+    --light-lift: 0.008;
+    --light-accent: oklch(0.45 0.06 175);
+  }
+}
+
+@media -moz-pref("meliodas.colors.light", "buttermilk") {
+  :root,
+  :host {
+    --light-hue: 98;
+    --light-tint: 0.034;
+    --light-lift: 0.004;
+    --light-accent: oklch(0.46 0.07 130);
+  }
+}
+
+@media -moz-pref("meliodas.colors.light", "peach-silk") {
+  :root,
+  :host {
+    --light-hue: 58;
+    --light-tint: 0.026;
+    --light-lift: 0.004;
+    --light-accent: oklch(0.49 0.09 38);
+  }
+}
+
+@media -moz-pref("meliodas.colors.light", "sandstone") {
+  :root,
+  :host {
+    --light-hue: 80;
+    --light-tint: 0.026;
+    --light-lift: -0.014;
+    --light-accent: oklch(0.45 0.05 235);
+  }
+}
+
+@media -moz-pref("meliodas.colors.light", "mushroom") {
+  :root,
+  :host {
+    --light-hue: 55;
+    --light-tint: 0.01;
+    --light-lift: -0.014;
+    --light-accent: oklch(0.44 0.055 340);
+  }
+}
+
+@media -moz-pref("meliodas.colors.light", "rice-paper") {
+  :root,
+  :host {
+    --light-hue: 88;
+    --light-tint: 0.012;
+    --light-lift: 0.004;
+    --light-accent: oklch(0.34 0.012 70);
+  }
+}
+
+@media -moz-pref("meliodas.colors.light", "matcha-cream") {
+  :root,
+  :host {
+    --light-hue: 112;
+    --light-tint: 0.022;
+    --light-lift: 0;
+    --light-accent: oklch(0.46 0.075 128);
+  }
+}
+
+@media -moz-pref("meliodas.colors.light", "clay") {
+  :root,
+  :host {
+    --light-hue: 45;
+    --light-tint: 0.018;
+    --light-lift: -0.006;
+    --light-accent: oklch(0.48 0.075 25);
+  }
+}
+
+@media -moz-pref("meliodas.colors.light", "seashell") {
+  :root,
+  :host {
+    --light-hue: 35;
+    --light-tint: 0.012;
+    --light-lift: 0.006;
+    --light-accent: oklch(0.47 0.06 320);
+  }
+}
+
+@media -moz-pref("meliodas.colors.light", "pebble") {
+  :root,
+  :host {
+    --light-hue: 90;
+    --light-tint: 0.005;
+    --light-lift: -0.01;
+    --light-accent: oklch(0.45 0.05 210);
+  }
+}
+
+@media -moz-pref("meliodas.colors.light", "morning-mist") {
+  :root,
+  :host {
+    --light-hue: 235;
+    --light-tint: 0.01;
+    --light-lift: 0.002;
+    --light-accent: oklch(0.45 0.075 250);
+  }
+}
+
+@media -moz-pref("meliodas.colors.dark", "cocoa") {
+  :root,
+  :host {
+    --dark-hue: 55;
+    --dark-tint: 0.014;
+    --dark-lift: 0;
+    --dark-accent: oklch(0.82 0.05 75);
+  }
+}
+
+@media -moz-pref("meliodas.colors.dark", "espresso") {
+  :root,
+  :host {
+    --dark-hue: 65;
+    --dark-tint: 0.009;
+    --dark-lift: -0.022;
+    --dark-accent: oklch(0.77 0.075 65);
+  }
+}
+
+@media -moz-pref("meliodas.colors.dark", "charcoal-linen") {
+  :root,
+  :host {
+    --dark-hue: 80;
+    --dark-tint: 0.006;
+    --dark-lift: 0.006;
+    --dark-accent: oklch(0.8 0.055 145);
+  }
+}
+
+@media -moz-pref("meliodas.colors.dark", "forest-night") {
+  :root,
+  :host {
+    --dark-hue: 175;
+    --dark-tint: 0.014;
+    --dark-lift: -0.004;
+    --dark-accent: oklch(0.82 0.07 175);
+  }
+}
+
+@media -moz-pref("meliodas.colors.dark", "moss") {
+  :root,
+  :host {
+    --dark-hue: 125;
+    --dark-tint: 0.014;
+    --dark-lift: 0;
+    --dark-accent: oklch(0.8 0.065 125);
+  }
+}
+
+@media -moz-pref("meliodas.colors.dark", "midnight-ink") {
+  :root,
+  :host {
+    --dark-hue: 262;
+    --dark-tint: 0.026;
+    --dark-lift: -0.01;
+    --dark-accent: oklch(0.8 0.065 250);
+  }
+}
+
+@media -moz-pref("meliodas.colors.dark", "slate") {
+  :root,
+  :host {
+    --dark-hue: 240;
+    --dark-tint: 0.013;
+    --dark-lift: 0.012;
+    --dark-accent: oklch(0.8 0.05 225);
+  }
+}
+
+@media -moz-pref("meliodas.colors.dark", "deep-sea") {
+  :root,
+  :host {
+    --dark-hue: 205;
+    --dark-tint: 0.022;
+    --dark-lift: -0.004;
+    --dark-accent: oklch(0.81 0.065 195);
+  }
+}
+
+@media -moz-pref("meliodas.colors.dark", "dusk") {
+  :root,
+  :host {
+    --dark-hue: 305;
+    --dark-tint: 0.016;
+    --dark-lift: 0.004;
+    --dark-accent: oklch(0.8 0.06 305);
+  }
+}
+
+@media -moz-pref("meliodas.colors.dark", "aubergine") {
+  :root,
+  :host {
+    --dark-hue: 340;
+    --dark-tint: 0.018;
+    --dark-lift: -0.004;
+    --dark-accent: oklch(0.8 0.06 350);
+  }
+}
+
+@media -moz-pref("meliodas.colors.dark", "graphite") {
+  :root,
+  :host {
+    --dark-hue: 90;
+    --dark-tint: 0.002;
+    --dark-lift: 0.002;
+    --dark-accent: oklch(0.88 0.018 85);
+  }
+}
+
+@media -moz-pref("meliodas.colors.dark", "ember") {
+  :root,
+  :host {
+    --dark-hue: 40;
+    --dark-tint: 0.01;
+    --dark-lift: 0;
+    --dark-accent: oklch(0.76 0.085 45);
+  }
+}
+
+@media -moz-pref("meliodas.colors.dark", "storm") {
+  :root,
+  :host {
+    --dark-hue: 215;
+    --dark-tint: 0.007;
+    --dark-lift: 0.016;
+    --dark-accent: oklch(0.83 0.05 85);
+  }
+}
+
+@media -moz-pref("meliodas.colors.dark", "pine-smoke") {
+  :root,
+  :host {
+    --dark-hue: 155;
+    --dark-tint: 0.01;
+    --dark-lift: 0.004;
+    --dark-accent: oklch(0.86 0.065 95);
+  }
+}
+
+@media -moz-pref("meliodas.colors.dark", "twilight") {
+  :root,
+  :host {
+    --dark-hue: 280;
+    --dark-tint: 0.022;
+    --dark-lift: 0;
+    --dark-accent: oklch(0.85 0.04 85);
+  }
+}
