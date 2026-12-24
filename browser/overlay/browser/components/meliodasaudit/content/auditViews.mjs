@@ -123,9 +123,10 @@ export function connectionRow({ address, hosts, received, sent }) {
   });
 }
 
-export function deviceRow({ name, platform, last_seen: lastSeen }) {
-  return row(name, {
-    numbers: [platform, timeFormat.format(new Date(lastSeen))],
+export function deviceRow({ id, name, platform, last_seen: lastSeen }) {
+  const readable = platform ? [name, platform] : [id];
+  return row(readable[0], {
+    numbers: [...readable.slice(1), timeFormat.format(new Date(lastSeen))],
   });
 }
 

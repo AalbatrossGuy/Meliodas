@@ -35,6 +35,10 @@ export class EncryptedFile {
 
   async write(texts) {
     const names = Object.keys(texts);
+    if (!names.length) {
+      await this.remove();
+      return;
+    }
     const values = await secretDecoderRing().asyncEncryptStrings(
       names.map(name => texts[name])
     );

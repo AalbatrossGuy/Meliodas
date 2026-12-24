@@ -6,9 +6,6 @@ import {
 const { SyncScheduler } = ChromeUtils.importESModule(
   "moz-src:///browser/components/meliodassync/SyncScheduler.sys.mjs"
 );
-const { SyncSettings } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/meliodassync/SyncSettings.sys.mjs"
-);
 
 const STATUS_TOPIC = "meliodas-sync:status";
 const byId = id => document.getElementById(id);
@@ -85,8 +82,8 @@ function minutesSince(time) {
 
 function syncState() {
   const { state, lastSyncAt, errors } = SyncScheduler.status;
-  if (!SyncSettings.isConfigured) {
-    return ["warning", "off"];
+  if (state === "off") {
+    return ["sync", "off"];
   }
   if (state === "syncing") {
     return ["sync", "syncing"];

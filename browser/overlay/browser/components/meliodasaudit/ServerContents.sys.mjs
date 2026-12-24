@@ -1,5 +1,5 @@
-import { SyncAuth } from "moz-src:///browser/components/meliodassync/SyncAuth.sys.mjs";
 import { SyncClient } from "moz-src:///browser/components/meliodassync/SyncClient.sys.mjs";
+import { SyncPlace } from "moz-src:///browser/components/meliodassync/SyncPlace.sys.mjs";
 
 const COLLECTIONS = [
   "bookmarks",
@@ -34,7 +34,7 @@ async function sizeOf(collection) {
 }
 
 export async function serverContents() {
-  if (!(await SyncAuth.isSignedIn())) {
+  if (!(await SyncPlace.isConnected())) {
     return null;
   }
   const [devices, collections] = await Promise.all([

@@ -20,14 +20,14 @@ const ENDED_SESSION = "invalid_grant";
 
 export const ACCOUNT_CHANGED_TOPIC = "meliodas-sync:account-changed";
 
-function subjectOf(token) {
+function claimsOf(token) {
   try {
     const claims = Uint8Array.fromBase64(token.split(".")[1], {
       alphabet: "base64url",
     });
-    return JSON.parse(new TextDecoder().decode(claims)).sub ?? "";
+    return JSON.parse(new TextDecoder().decode(claims));
   } catch {
-    return "";
+    return {};
   }
 }
 
@@ -43,7 +43,7 @@ function openidEndpoint(name) {
   return `${SyncSettings.issuerUrl}/protocol/openid-connect/${name}`;
 }
 
-async function codeChallenge(verifier) {
+export async function codeChallenge(verifier) {
   const digest = await crypto.subtle.digest(
     "SHA-256",
     new TextEncoder().encode(verifier)
@@ -51,16 +51,20 @@ async function codeChallenge(verifier) {
   return toBase64Url(new Uint8Array(digest));
 }
 
-function isCallbackNavigation(channel, browser) {
+function isCallbackNavigation(channel, browser, redirectUri) {
   return (
-    channel.URI.spec.startsWith(REDIRECT_URI) &&
+    channel.URI.spec.startsWith(redirectUri) &&
     channel.loadInfo.externalContentPolicyType ===
       Ci.nsIContentPolicy.TYPE_DOCUMENT &&
     ChannelWrapper.get(channel).browserElement === browser
   );
 }
 
-function captureRedirect(win, authorizationUrl) {
+export function captureRedirect(
+  win,
+  authorizationUrl,
+  redirectUri = REDIRECT_URI
+) {
   const tab = win.gBrowser.addTrustedTab(authorizationUrl);
   win.gBrowser.selectedTab = tab;
   return new Promise((resolve, reject) => {
@@ -75,7 +79,7 @@ function captureRedirect(win, authorizationUrl) {
     const observer = {
       observe(channel) {
         channel.QueryInterface(Ci.nsIHttpChannel);
-        if (!isCallbackNavigation(channel, tab.linkedBrowser)) {
+        if (!isCallbackNavigation(channel, tab.linkedBrowser, redirectUri)) {
           return;
         }
         channel.cancel(Cr.NS_BINDING_ABORTED);
@@ -104,6 +108,13 @@ export const SyncAuth = {
   accessExpiresAt: 0,
   pendingRefresh: null,
 
+  get accountName() {
+    const { preferred_username: username, email } = claimsOf(
+      this.accessToken ?? ""
+    );
+    return username ?? email ?? "";
+  },
+
   async signIn(win) {
     const verifier = toBase64Url(randomBytes(32));
     const state = toBase64Url(randomBytes(16));
@@ -111,7 +122,7 @@ export const SyncAuth = {
     authorizationUrl.search = new URLSearchParams({
       client_id: SyncSettings.clientId,
       response_type: "code",
-      scope: "openid offline_access",
+      scope: "openid profile email offline_access",
       redirect_uri: REDIRECT_URI,
       state,
       code_challenge: await codeChallenge(verifier),
@@ -149,7 +160,7 @@ export const SyncAuth = {
     this.accessExpiresAt =
       Date.now() + tokens.expires_in * 1000 - TOKEN_EXPIRY_MARGIN_MS;
     await this.rememberAccount(
-      subjectOf(tokens.access_token ?? ""),
+      claimsOf(tokens.access_token ?? "").sub ?? "",
       tokens.refresh_token
     );
   },

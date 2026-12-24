@@ -5,6 +5,9 @@ const RECOVERY_GROUP_SIZE = 4;
 const IV_LENGTH = 12;
 const WRAP_INFO = "meliodas-wrap-v1";
 const COLLECTION_INFO = "meliodas-collection-v1:";
+const SMALLEST_SEALED_SIZE = 256;
+const SEALED_SIZE_STEP = 4096;
+const PADDING_BYTE = " ".charCodeAt(0);
 
 export function randomBytes(length) {
   return crypto.getRandomValues(new Uint8Array(length));
@@ -138,6 +141,20 @@ export async function unwrapRootKey(bundle, recoveryKey) {
   );
 }
 
+function paddedSize(size) {
+  if (size > SEALED_SIZE_STEP) {
+    return Math.ceil(size / SEALED_SIZE_STEP) * SEALED_SIZE_STEP;
+  }
+  return Math.max(SMALLEST_SEALED_SIZE, 2 ** Math.ceil(Math.log2(size)));
+}
+
+function paddedJson(content) {
+  const text = textEncoder.encode(JSON.stringify(content));
+  const padded = new Uint8Array(paddedSize(text.length)).fill(PADDING_BYTE);
+  padded.set(text);
+  return padded;
+}
+
 export class CollectionCipher {
   constructor(collection, key) {
     this.collection = collection;
@@ -158,18 +175,24 @@ export class CollectionCipher {
     return textEncoder.encode(`${this.collection}/${recordId}`);
   }
 
-  async seal(recordId, data) {
-    const plaintext = textEncoder.encode(JSON.stringify(data));
-    const sealed = await sealBytes(this.key, plaintext, this.recordLabel(recordId));
-    return toBase64Url(sealed);
+  sealToBytes(recordId, content) {
+    return sealBytes(this.key, paddedJson(content), this.recordLabel(recordId));
   }
 
-  async open(recordId, payload) {
+  async openFromBytes(recordId, sealed) {
     const plaintext = await openBytes(
       this.key,
-      fromBase64Url(payload),
+      sealed,
       this.recordLabel(recordId)
     );
     return JSON.parse(textDecoder.decode(plaintext));
+  }
+
+  async seal(recordId, content) {
+    return toBase64Url(await this.sealToBytes(recordId, content));
+  }
+
+  open(recordId, payload) {
+    return this.openFromBytes(recordId, fromBase64Url(payload));
   }
 }

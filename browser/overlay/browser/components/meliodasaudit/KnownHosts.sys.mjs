@@ -72,6 +72,10 @@ function ownServices() {
   return new Map(
     [
       [hostOf(SyncSettings.serverUrl), "sync"],
+      ...SyncSettings.placeAddresses.map(address => [
+        hostOf(address),
+        "sync-storage",
+      ]),
       [hostOf(SyncSettings.issuerUrl), "sync-sign-in"],
       [hostOf(Services.prefs.getStringPref(UPDATE_FEED_PREF, "")), "sync"],
       [hostOf(Services.dns.currentTrrURI), "secure-dns"],

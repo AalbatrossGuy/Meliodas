@@ -27,7 +27,7 @@ export const SyncKeys = {
   },
 
   async hasRemoteKeyBundle() {
-    return Boolean(await SyncClient.fetchKeyBundle());
+    return (await SyncClient.fetchKeyBundles()).length > 0;
   },
 
   async createRootKey() {
@@ -53,14 +53,19 @@ export const SyncKeys = {
   },
 
   async restoreRootKey(recoveryText) {
-    const bundle = await SyncClient.fetchKeyBundle();
-    if (!bundle) {
+    const bundles = await SyncClient.fetchKeyBundles();
+    if (!bundles.length) {
       throw new Error("missing-key-bundle");
     }
     const recoveryKey = decodeRecoveryKey(recoveryText, KEY_LENGTH);
-    const rootKey = await unwrapRootKey(bundle, recoveryKey).catch(() => {
-      throw new Error("wrong-recovery-key");
-    });
-    await SecretStore.update({ rootKey: toBase64Url(rootKey) });
+    for (const bundle of bundles) {
+      const rootKey = await unwrapRootKey(bundle, recoveryKey).catch(() => null);
+      if (rootKey) {
+        await SyncClient.useKeyBundle(bundle);
+        await SecretStore.update({ rootKey: toBase64Url(rootKey) });
+        return;
+      }
+    }
+    throw new Error("wrong-recovery-key");
   },
 };

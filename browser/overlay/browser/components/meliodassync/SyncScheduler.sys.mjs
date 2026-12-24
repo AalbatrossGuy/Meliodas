@@ -2,24 +2,28 @@ import { AccountsEngine } from "moz-src:///browser/components/meliodassync/Accou
 import { BookmarksEngine } from "moz-src:///browser/components/meliodassync/BookmarksEngine.sys.mjs";
 import { EditorDraftsEngine } from "moz-src:///browser/components/meliodassync/EditorDraftsEngine.sys.mjs";
 import { EditorLibraryEngine } from "moz-src:///browser/components/meliodassync/EditorLibraryEngine.sys.mjs";
+import { HistoryClearQuestion } from "moz-src:///browser/components/meliodassync/HistoryClearQuestion.sys.mjs";
 import { HistoryEngine } from "moz-src:///browser/components/meliodassync/HistoryEngine.sys.mjs";
 import { PagesEngine } from "moz-src:///browser/components/meliodassync/PagesEngine.sys.mjs";
 import { ParkingEngine } from "moz-src:///browser/components/meliodassync/ParkingEngine.sys.mjs";
 import { PrefsEngine } from "moz-src:///browser/components/meliodassync/PrefsEngine.sys.mjs";
-import { PushSocket } from "moz-src:///browser/components/meliodassync/PushSocket.sys.mjs";
+import { RecordVersions } from "moz-src:///browser/components/meliodassync/RecordVersions.sys.mjs";
 import { SearchRulesEngine } from "moz-src:///browser/components/meliodassync/SearchRulesEngine.sys.mjs";
 import { SiteFixesEngine } from "moz-src:///browser/components/meliodassync/SiteFixesEngine.sys.mjs";
 import { SiteTrustEngine } from "moz-src:///browser/components/meliodassync/SiteTrustEngine.sys.mjs";
-import {
-  ACCOUNT_CHANGED_TOPIC,
-  SyncAuth,
-} from "moz-src:///browser/components/meliodassync/SyncAuth.sys.mjs";
-import {
-  StoreChanged,
-  SyncClient,
-} from "moz-src:///browser/components/meliodassync/SyncClient.sys.mjs";
+import { SyncActivity } from "moz-src:///browser/components/meliodassync/SyncActivity.sys.mjs";
+import { StoreChanged } from "moz-src:///browser/components/meliodassync/StoreIdentity.sys.mjs";
+import { ACCOUNT_CHANGED_TOPIC } from "moz-src:///browser/components/meliodassync/SyncAuth.sys.mjs";
+import { createToolbarButton } from "moz-src:///browser/components/meliodassync/SyncButton.sys.mjs";
+import { SyncClient } from "moz-src:///browser/components/meliodassync/SyncClient.sys.mjs";
+import { SyncDevices } from "moz-src:///browser/components/meliodassync/SyncDevices.sys.mjs";
+import { SyncKinds } from "moz-src:///browser/components/meliodassync/SyncKinds.sys.mjs";
 import { SyncKeys } from "moz-src:///browser/components/meliodassync/SyncKeys.sys.mjs";
-import { SyncSettings } from "moz-src:///browser/components/meliodassync/SyncSettings.sys.mjs";
+import { SyncPlace } from "moz-src:///browser/components/meliodassync/SyncPlace.sys.mjs";
+import {
+  CONNECTION_MINUTES_PREF,
+  SyncSettings,
+} from "moz-src:///browser/components/meliodassync/SyncSettings.sys.mjs";
 import { TabsEngine } from "moz-src:///browser/components/meliodassync/TabsEngine.sys.mjs";
 import { UnreadableRecords } from "moz-src:///browser/components/meliodassync/UnreadableRecords.sys.mjs";
 
@@ -27,8 +31,6 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   clearInterval: "resource://gre/modules/Timer.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
-  CustomizableUI:
-    "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
   setInterval: "resource://gre/modules/Timer.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
@@ -54,28 +56,16 @@ const PUSH_SYNC_DELAY_MS = 2 * 1000;
 const WAKE_SYNC_DELAY_MS = 10 * 1000;
 const STORE_CHANGE_PAUSE_MS = 10 * 60 * 1000;
 const DEVICE_REGISTRATION_MS = 24 * 60 * 60 * 1000;
+const NOT_ALLOWED = 403;
+const CHANGED_MEANWHILE = 409;
+const SYNC_ATTEMPTS = 3;
 const REGISTRATION_SETTING = "deviceRegistration";
 const STATUS_TOPIC = "meliodas-sync:status";
 const WAKE_TOPIC = "wake_notification";
-const SYNC_PAGE = "about:meliodas-sync";
-const WIDGET_ID = "meliodas-sync-button";
+const PREF_TOPIC = "nsPref:changed";
 const EVERYTHING = { everything: true };
-
-function createToolbarButton() {
-  const existing = lazy.CustomizableUI.getWidget(WIDGET_ID);
-  if (existing?.provider === lazy.CustomizableUI.PROVIDER_API) {
-    return;
-  }
-  lazy.CustomizableUI.createWidget({
-    id: WIDGET_ID,
-    type: "button",
-    label: "Sync",
-    tooltiptext: "Meliodas Sync",
-    defaultArea: lazy.CustomizableUI.AREA_NAVBAR,
-    onCommand: event =>
-      event.target.documentGlobal.openTrustedLinkIn(SYNC_PAGE, "tab"),
-  });
-}
+const NETWORK_PROBLEM = /NetworkError/i;
+const FAILURES_UNTIL_GONE = 2;
 
 function nothingWanted() {
   return {
@@ -100,6 +90,7 @@ export const SyncScheduler = {
   engineErrors: new Map(),
   wanted: nothingWanted(),
   running: null,
+  isStarted: false,
   signOuts: 0,
   lastFullSyncAt: 0,
   lastStoreChangeAt: 0,
@@ -108,33 +99,66 @@ export const SyncScheduler = {
   pendingAt: 0,
   pushSocket: null,
 
+  get isInUse() {
+    return SyncSettings.storedJson(REGISTRATION_SETTING, null) !== null;
+  },
+
   init() {
     if (!SyncSettings.isConfigured) {
+      this.setStatus({ state: "off" });
       return;
     }
     createToolbarButton();
+    Services.obs.addObserver(this, ACCOUNT_CHANGED_TOPIC);
+    this.isStarted = true;
+    if (this.isInUse) {
+      this.wake();
+    } else {
+      this.setStatus({ state: "off" });
+    }
+    this.syncSoon(FIRST_SYNC_DELAY_MS, EVERYTHING);
+  },
+
+  wake() {
+    if (this.pushSocket) {
+      return;
+    }
     HistoryEngine.startTracking();
-    this.pushSocket = new PushSocket({
+    HistoryClearQuestion.start({
+      isSyncing: async () =>
+        SyncKinds.isOn("history") && (await this.readiness()) === "ready",
+      onClearEverywhere: () => this.syncSoon(0, { collections: ["history"] }),
+    });
+    this.pushSocket = SyncPlace.createSignal({
       onChange: collection =>
         this.syncSoon(PUSH_SYNC_DELAY_MS, { collections: [collection] }),
       onReconnect: () => this.syncSoon(PUSH_SYNC_DELAY_MS, EVERYTHING),
     });
     this.checkTimer = lazy.setInterval(() => this.check(), CHECK_INTERVAL_MS);
     Services.obs.addObserver(this, WAKE_TOPIC);
-    Services.obs.addObserver(this, ACCOUNT_CHANGED_TOPIC);
-    this.syncSoon(FIRST_SYNC_DELAY_MS, EVERYTHING);
+    Services.prefs.addObserver(CONNECTION_MINUTES_PREF, this);
   },
 
   uninit() {
+    if (!this.isStarted) {
+      return;
+    }
+    lazy.clearTimeout(this.pendingTimer);
+    Services.obs.removeObserver(this, ACCOUNT_CHANGED_TOPIC);
+    this.sleep();
+  },
+
+  sleep() {
     if (!this.pushSocket) {
       return;
     }
     lazy.clearInterval(this.checkTimer);
-    lazy.clearTimeout(this.pendingTimer);
     Services.obs.removeObserver(this, WAKE_TOPIC);
-    Services.obs.removeObserver(this, ACCOUNT_CHANGED_TOPIC);
+    Services.prefs.removeObserver(CONNECTION_MINUTES_PREF, this);
     this.pushSocket.stop();
+    this.pushSocket = null;
     HistoryEngine.stopTracking();
+    HistoryClearQuestion.stop();
   },
 
   observe(subject, topic) {
@@ -142,7 +166,11 @@ export const SyncScheduler = {
       this.syncSoon(WAKE_SYNC_DELAY_MS, EVERYTHING);
       return;
     }
-    this.forgetServerRecords().catch(console.error);
+    if (topic === PREF_TOPIC) {
+      this.pushSocket.renew();
+      return;
+    }
+    this.forgetAccount().catch(console.error);
   },
 
   want({ everything, localChanges, requested, collections = [] }) {
@@ -207,17 +235,28 @@ export const SyncScheduler = {
 
   problems() {
     const unreadable = UnreadableRecords.count();
+    const outdated = RecordVersions.outdatedCount();
     const errors = [...this.engineErrors].map(
       ([name, message]) => `${name}: ${message}`
     );
     if (unreadable) {
       errors.push(`${unreadable} synced items cannot be read with this key`);
     }
-    return { errors, unreadable };
+    if (outdated) {
+      errors.push(
+        `${outdated} older copies were offered; the newer ones were kept`
+      );
+    }
+    const notices = SyncPlace.notices();
+    return {
+      errors: [...errors, ...notices],
+      unreadable: unreadable + outdated,
+      isRefused: false,
+    };
   },
 
   async readiness() {
-    if (!(await SyncAuth.isSignedIn())) {
+    if (!(await SyncPlace.isConnected())) {
       return "signed-out";
     }
     if (!(await SyncKeys.hasLocalRootKey())) {
@@ -227,11 +266,12 @@ export const SyncScheduler = {
   },
 
   async enginesFor({ everything, localChanges, requested, collections }) {
+    const engines = ENGINES.filter(engine => SyncKinds.isEngineOn(engine));
     if (everything) {
-      return ENGINES;
+      return engines;
     }
     const chosen = [];
-    for (const engine of ENGINES) {
+    for (const engine of engines) {
       const isNamed = engine.collections.some(name => collections.has(name));
       const isChosen =
         isNamed || (localChanges && (await hasLocalChanges(engine, requested)));
@@ -242,7 +282,26 @@ export const SyncScheduler = {
     return chosen;
   },
 
-  async registerDeviceWhenDue() {
+  async chooseKind(kind, isOn) {
+    SyncKinds.set(kind, isOn);
+    if (isOn) {
+      this.syncSoon(0, EVERYTHING);
+      return;
+    }
+    for (const { name } of ENGINES) {
+      if (SyncKinds.kindOf(name) === kind) {
+        this.engineErrors.delete(name);
+      }
+    }
+    this.setStatus(this.problems());
+    if (kind === "tabs" && (await this.readiness()) === "ready") {
+      await this.running;
+      await TabsEngine.retract(await SyncKeys.rootKey());
+      this.setStatus({});
+    }
+  },
+
+  async registerDeviceWhenDue(rootKey) {
     const name = SyncSettings.deviceName;
     const known = SyncSettings.storedJson(REGISTRATION_SETTING, null);
     const isCurrent =
@@ -250,24 +309,49 @@ export const SyncScheduler = {
     if (isCurrent) {
       return;
     }
-    await SyncClient.registerDevice();
+    await SyncDevices.register(rootKey);
     SyncSettings.storeJson(REGISTRATION_SETTING, { name, at: Date.now() });
   },
 
+  async syncEngine(engine, rootKey) {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        await engine.sync(rootKey);
+        return;
+      } catch (error) {
+        const canRetry =
+          error.status === CHANGED_MEANWHILE && attempt < SYNC_ATTEMPTS;
+        if (!canRetry) {
+          throw error;
+        }
+      }
+    }
+  },
+
   async runEngines(engines, rootKey, signOuts) {
+    let networkFailures = 0;
     for (const engine of engines) {
       if (signOuts !== this.signOuts) {
         return;
       }
       try {
-        await engine.sync(rootKey);
+        SyncActivity.begin(SyncKinds.kindOf(engine.name));
+        await this.syncEngine(engine, rootKey);
         this.engineErrors.delete(engine.name);
+        networkFailures = 0;
       } catch (error) {
+        networkFailures += NETWORK_PROBLEM.test(error.message) ? 1 : 0;
+        const isServerGone = networkFailures === FAILURES_UNTIL_GONE;
+        if (error.status === NOT_ALLOWED || isServerGone) {
+          throw error;
+        }
         if (await this.followStoreChange(error)) {
           return;
         }
         console.error(`Meliodas sync: ${engine.name} failed`, error);
         this.engineErrors.set(engine.name, error.message);
+      } finally {
+        SyncActivity.finish();
       }
     }
   },
@@ -297,33 +381,66 @@ export const SyncScheduler = {
     }
   },
 
+  async forgetAccount(clearSettings) {
+    await this.forgetServerRecords(clearSettings);
+    await RecordVersions.clear();
+  },
+
+  async startOverWithoutVersions() {
+    if (await RecordVersions.areKept()) {
+      return false;
+    }
+    await this.forgetServerRecords(() => SyncSettings.forgetServerState());
+    await RecordVersions.startOver();
+    return true;
+  },
+
   async syncOnce(scope) {
     const signOuts = this.signOuts;
     try {
       await this.syncScope(scope, signOuts);
     } catch (error) {
       if (signOuts === this.signOuts) {
-        this.setStatus({ state: "error", errors: [error.message] });
+        this.setStatus({
+          state: "error",
+          errors: [error.message],
+          isRefused: error.status === NOT_ALLOWED,
+        });
       }
     }
     if (signOuts !== this.signOuts) {
-      await this.forgetServerRecords(() => SyncSettings.resetSyncState());
+      await this.forgetAccount(() => SyncSettings.resetSyncState());
     }
   },
 
-  async syncScope(scope, signOuts) {
+  async syncScope(wantedScope, signOuts) {
     const readiness = await this.readiness();
-    if (readiness !== "ready") {
-      this.setStatus({ state: readiness });
+    if (readiness === "signed-out" && !this.isInUse) {
+      this.sleep();
+      this.setStatus({ state: "off", errors: [], unreadable: 0 });
       return;
     }
+    this.wake();
+    if (readiness !== "ready") {
+      this.setStatus({ state: readiness, errors: [], unreadable: 0 });
+      return;
+    }
+    const scope = (await this.startOverWithoutVersions())
+      ? EVERYTHING
+      : wantedScope;
     const engines = await this.enginesFor(scope);
     if (!engines.length) {
       return;
     }
     this.setStatus({ state: "syncing" });
-    await this.registerDeviceWhenDue();
-    await this.runEngines(engines, await SyncKeys.rootKey(), signOuts);
+    const rootKey = await SyncKeys.rootKey();
+    await SyncPlace.beginRound();
+    try {
+      await this.registerDeviceWhenDue(rootKey);
+      await this.runEngines(engines, rootKey, signOuts);
+    } finally {
+      await SyncPlace.finishRound();
+    }
     if (signOuts !== this.signOuts) {
       return;
     }
@@ -343,6 +460,7 @@ export const SyncScheduler = {
   async retractDevice() {
     await TabsEngine.retract(await SyncKeys.rootKey());
     await SyncClient.removeDevice(SyncSettings.deviceId);
+    await SyncPlace.finishRound();
   },
 
   async signOut() {
@@ -357,10 +475,11 @@ export const SyncScheduler = {
         console.warn("Meliodas sync: could not retract this device", error)
       );
     }
-    await SyncAuth.signOut();
-    await this.forgetServerRecords(() => SyncSettings.resetSyncState());
+    await SyncPlace.leave();
+    await this.forgetAccount(() => SyncSettings.resetSyncState());
+    this.sleep();
     this.setStatus({
-      state: "signed-out",
+      state: "off",
       lastSyncAt: 0,
       errors: [],
       unreadable: 0,
