@@ -6,10 +6,10 @@
   --editor-code-name: light-dark(#22589c, #a0c6f7);
   --editor-code-property: light-dark(#0a655c, #8fd6c4);
   --editor-code-invalid: light-dark(#a3262f, #ff9aa2);
-  --editor-active-line: light-dark(rgba(23, 97, 79, 0.07), rgba(143, 214, 196, 0.09));
-  --editor-selection: light-dark(#d3e8e2, #29433c);
+  --editor-active-line: color-mix(in srgb, var(--meliodas-accent) 8%, transparent);
+  --editor-selection: color-mix(in srgb, var(--meliodas-accent) 24%, var(--meliodas-surface));
   --editor-removed-line: light-dark(rgba(163, 38, 47, 0.09), rgba(255, 154, 162, 0.12));
-  --editor-veil: light-dark(rgba(10, 40, 30, 0.16), rgba(0, 0, 0, 0.34));
+  --editor-veil: light-dark(rgba(20, 24, 28, 0.16), rgba(0, 0, 0, 0.34));
   --editor-button-height: 30px;
   --editor-button-radius: 8px;
 
@@ -155,6 +155,11 @@ button[data-icon]:empty {
   height: 100%;
 }
 
+:root[data-split] #editor {
+  box-sizing: border-box;
+  padding: var(--meliodas-gap);
+}
+
 #stage {
   display: flex;
   flex: 1;
@@ -165,6 +170,7 @@ button[data-icon]:empty {
 }
 
 #toolbar {
+  container: tools / inline-size;
   display: flex;
   flex: none;
   gap: 4px;
@@ -277,7 +283,11 @@ button[data-icon]:empty {
   box-shadow: var(--meliodas-island-shadow);
 }
 
-@media (max-width: 500px) {
+@container tools (max-width: 800px) {
+  .island {
+    gap: 6px;
+  }
+
   #show-preview,
   #run-script,
   #save {
@@ -286,7 +296,9 @@ button[data-icon]:empty {
     padding: 0;
     font-size: 0;
   }
+}
 
+@container tools (max-width: 500px) {
   .tab-name {
     max-width: 110px;
   }

@@ -12,6 +12,34 @@
   padding: 6px;
 }
 
+#menu {
+  z-index: 1;
+  display: block;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-8px) scale(0.97);
+  transform-origin: top right;
+  transition:
+    opacity var(--meliodas-closing) var(--meliodas-ease),
+    transform var(--meliodas-closing) var(--meliodas-ease),
+    visibility var(--meliodas-closing);
+}
+
+#menu:popover-open {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+  transition:
+    opacity var(--meliodas-smooth) var(--meliodas-ease),
+    transform var(--meliodas-smooth) var(--meliodas-ease);
+}
+
+#menu:dir(rtl) {
+  transform-origin: top left;
+}
+
 #menu:focus {
   outline: none;
 }

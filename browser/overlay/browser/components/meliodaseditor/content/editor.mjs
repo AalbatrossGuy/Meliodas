@@ -138,6 +138,7 @@ async function openFolder() {
 function updateSplitButton() {
   const button = element("toggle-split");
   const isSplit = MeliodasEditor.isSplit(browserWindow());
+  document.documentElement.toggleAttribute("data-split", isSplit);
   button.dataset.icon = isSplit ? "own-tab" : "split";
   document.l10n.setAttributes(
     button.firstElementChild,

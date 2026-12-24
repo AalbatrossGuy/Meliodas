@@ -20,6 +20,27 @@ const { MeliodasEditor } = ChromeUtils.importESModule(
 MeliodasEditor.show(window);
 """
 
+TOOLBAR_IN_SPLIT_VIEW = """
+const widths = [...document.querySelectorAll(".island button")]
+  .filter(button => button.checkVisibility())
+  .map(button => Math.round(button.getBoundingClientRect().width));
+const { right } = document.querySelector(".island").getBoundingClientRect();
+return {
+  buttonWidths: [...new Set(widths)],
+  saveTooltip: document.getElementById("save").title,
+  hasFolders: document.getElementById("folders").checkVisibility(),
+  margin: Math.round(innerWidth - right),
+};
+"""
+SPLIT_TABS = """
+const ends = [...document.querySelectorAll(
+  "tab-split-view-wrapper .tabbrowser-tab"
+)].map(tab => tab.getBoundingClientRect().right);
+const { left } = document.getElementById("tabs-newtab-button")
+  .getBoundingClientRect();
+return [Math.max(...ends), left];
+"""
+
 
 @pytest.fixture(autouse=True)
 def one_tab(browser: BrowserWindow) -> None:
@@ -180,3 +201,31 @@ def test_preview_reaches_the_internet_only_when_allowed(
         "Services.prefs.clearUserPref("
         "'network.lna.address_space.public.override')"
     )
+
+
+def test_split_view_keeps_the_toolbar_tidy(
+    browser: BrowserWindow, outsider: LocalSite
+) -> None:
+    outsider.pages["/"] = "<title>Orders</title>"
+    earlier_width = browser.run("return window.outerWidth")
+    browser.run("window.resizeTo(1400, window.outerHeight)")
+    browser.open(f"http://127.0.0.1:{outsider.port}/")
+    open_editor(browser)
+    browser.wait_until(lambda: browser.run_in_page(
+        "return document.documentElement.hasAttribute('data-split')"
+    ))
+
+    shown = browser.run_in_page(TOOLBAR_IN_SPLIT_VIEW)
+    tabs_end, button_start = browser.run(SPLIT_TABS)
+    browser.close_other_tabs()
+    browser.run(
+        "window.resizeTo(arguments[0], window.outerHeight)", earlier_width
+    )
+
+    assert shown["buttonWidths"] == [30]
+    assert shown["saveTooltip"] == browser.run_in_page(
+        "return document.querySelector('#save span').textContent"
+    )
+    assert shown["hasFolders"] is False
+    assert shown["margin"] == 8
+    assert tabs_end <= button_start

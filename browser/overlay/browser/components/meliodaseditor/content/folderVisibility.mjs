@@ -2,7 +2,7 @@ const { EditorSettings } = ChromeUtils.importESModule(
   "moz-src:///browser/components/meliodaseditor/EditorSettings.sys.mjs"
 );
 
-const NARROW_QUERY = "(max-width: 700px)";
+const NARROW_QUERY = "(max-width: 900px)";
 
 const element = id => document.getElementById(id);
 
