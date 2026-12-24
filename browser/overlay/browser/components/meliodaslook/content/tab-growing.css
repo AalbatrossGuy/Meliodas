@@ -1,0 +1,101 @@
+:root[meliodas-tabs="growing"]:not([popup-window], [taskbartab], [mini-window], [customizing]) {
+  --meliodas-box-width: min(600px, 100vw - 130px);
+
+  & #nav-bar::after {
+    display: none;
+  }
+
+  & #TabsToolbar {
+    background: none;
+    box-shadow: none;
+    transition: opacity var(--meliodas-smooth) var(--meliodas-ease);
+
+    &:has(~ #nav-bar #urlbar:is([focused], [open])) {
+      opacity: 0.6;
+    }
+  }
+
+  & #urlbar:is([focused], [open], [meliodas-closing]) ~ #meliodas-site {
+    margin-inline-start: calc(2px + var(--meliodas-icons, 0px));
+  }
+
+  & #urlbar:is([focused], [open]) ~ #meliodas-site {
+    visibility: hidden;
+  }
+
+  & #urlbar:is([focused], [open], [meliodas-closing]) ~ #meliodas-site #meliodas-site-icon {
+    display: none;
+  }
+
+  & .tabbrowser-tab[selected] {
+    --tab-background-color-selected: var(--meliodas-frame-active-tab);
+  }
+
+  & #urlbar:is([focused], [open], [meliodas-closing]) {
+    inset: 8px auto auto;
+    inset-inline-start: calc(anchor(--meliodas-line inside) - 4px);
+    width: var(--meliodas-box-width);
+    padding: 0 8px 8px;
+    translate: none;
+
+    &:not([meliodas-closing]) {
+      animation: meliodas-address-grows var(--meliodas-smooth) var(--meliodas-ease);
+    }
+
+    & > .urlbar-input-container {
+      height: 44px;
+      padding: 0 10px;
+
+      &::before {
+        width: 16px;
+        height: 16px;
+      }
+    }
+
+    & .urlbar-input {
+      font-size: 15px;
+    }
+
+    & #meliodas-box-site {
+      display: flex;
+    }
+  }
+
+  & #urlbar[focused]:not([open]) {
+    padding-block-end: 0;
+  }
+}
+
+#meliodas-box-site {
+  display: none;
+  flex: 0 1 auto;
+  gap: 6px;
+  align-items: center;
+  max-width: 45%;
+  color: var(--meliodas-glass-muted);
+  font-size: 13px;
+  pointer-events: none;
+
+  & > img {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    -moz-context-properties: fill, stroke;
+    fill: currentColor;
+    stroke: currentColor;
+  }
+}
+
+#meliodas-box-site-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  direction: rtl;
+}
+
+@keyframes meliodas-address-grows {
+  from {
+    width: 240px;
+  }
+}

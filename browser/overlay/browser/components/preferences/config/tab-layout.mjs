@@ -66,6 +66,9 @@ export const TAB_LAYOUT_ITEMS = [
     options: [
       layoutOption("row", "look-tab-layout-row"),
       layoutOption("list", "look-tab-layout-list"),
+      layoutOption("in-tab", "look-tab-layout-in-tab"),
+      layoutOption("growing", "look-tab-layout-growing"),
+      layoutOption("two-lines", "look-tab-layout-two-lines"),
     ],
   },
   {

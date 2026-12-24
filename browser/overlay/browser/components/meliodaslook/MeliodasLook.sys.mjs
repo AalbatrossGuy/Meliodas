@@ -1,19 +1,33 @@
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+  hidePreviewsInTheWay:
+    "moz-src:///browser/components/meliodaslook/TabPreviews.sys.mjs",
+  followNewTabKeys:
+    "moz-src:///browser/components/meliodaslook/NewTabSetup.sys.mjs",
+  PanelAnchors:
+    "moz-src:///browser/components/meliodaslook/PanelAnchors.sys.mjs",
+  registerNewTabPage:
+    "moz-src:///browser/components/meliodaslook/NewTabSetup.sys.mjs",
   SearchBox: "moz-src:///browser/components/meliodaslook/SearchBox.sys.mjs",
+  SearchBoxMotion:
+    "moz-src:///browser/components/meliodaslook/SearchBoxMotion.sys.mjs",
   setUpSidebar:
     "moz-src:///browser/components/meliodaslook/SidebarSetup.sys.mjs",
   SiteChip: "moz-src:///browser/components/meliodaslook/SiteChip.sys.mjs",
   SidebarHiding:
     "moz-src:///browser/components/meliodaslook/SidebarHiding.sys.mjs",
   TabCycling: "moz-src:///browser/components/meliodaslook/TabCycling.sys.mjs",
+  TabLayout: "moz-src:///browser/components/meliodaslook/TabLayout.sys.mjs",
   TabList: "moz-src:///browser/components/meliodaslook/TabList.sys.mjs",
   TabsButton: "moz-src:///browser/components/meliodaslook/TabsButton.sys.mjs",
   ToolAttention:
     "moz-src:///browser/components/meliodaslook/ToolAttention.sys.mjs",
   ToolbarArrangement:
     "moz-src:///browser/components/meliodaslook/ToolbarArrangement.sys.mjs",
+  ToolWidths: "moz-src:///browser/components/meliodaslook/ToolWidths.sys.mjs",
+  WindowColors:
+    "moz-src:///browser/components/meliodaslook/WindowColors.sys.mjs",
 });
 
 const HTML = "http://www.w3.org/1999/xhtml";
@@ -69,6 +83,8 @@ function arrangeToolbar() {
   if (!isToolbarArranged) {
     isToolbarArranged = true;
     lazy.ToolbarArrangement.init();
+    lazy.WindowColors.init();
+    lazy.registerNewTabPage();
   }
 }
 
@@ -78,8 +94,10 @@ export const MeliodasLook = {
       return;
     }
     arrangeToolbar();
+    new lazy.TabLayout(window);
     new lazy.SiteChip(window);
     new lazy.SearchBox(window);
+    new lazy.SearchBoxMotion(window);
     const tabList = new lazy.TabList(window);
     new lazy.TabCycling(window, tabList);
     addTabButtons(window, tabList);
@@ -88,5 +106,9 @@ export const MeliodasLook = {
     lazy.setUpSidebar(window);
     new lazy.SidebarHiding(window);
     new lazy.ToolAttention(window);
+    new lazy.ToolWidths(window);
+    new lazy.PanelAnchors(window);
+    lazy.hidePreviewsInTheWay(window);
+    lazy.followNewTabKeys(window);
   },
 };

@@ -19,11 +19,36 @@
     align-items: center;
   }
 
+  & #nav-bar > .titlebar-buttonbox-container {
+    flex: none;
+    margin-inline: 16px 0;
+
+    @media (-moz-platform: macos) or (-moz-gtk-csd-reversed-placement) {
+      margin-inline: 0 16px;
+    }
+  }
+
   & #nav-bar .toolbarbutton-1 {
     --toolbarbutton-inner-padding: 7px;
     margin: 0;
     padding: 0;
     min-width: var(--meliodas-button-size);
+
+    & > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+      box-sizing: border-box;
+      min-width: var(--meliodas-button-size);
+      width: auto;
+      height: var(--meliodas-button-size);
+      margin: 0;
+      padding: 7px;
+      border-radius: 8px;
+      transition: background-color var(--meliodas-fast) ease-out;
+    }
+
+    & > .toolbarbutton-badge-stack > .toolbarbutton-icon {
+      width: 16px;
+      height: 16px;
+    }
   }
 
   & #urlbar-container {
@@ -43,7 +68,7 @@
     --urlbar-background-border: none;
   }
 
-  & #urlbar:not([focused], [open]) {
+  & #urlbar:not([focused], [open], [meliodas-closing]) {
     & .urlbar-background {
       display: none;
     }
@@ -112,8 +137,25 @@
     border: none;
   }
 
-  & #forward-button[disabled] {
-    display: none;
+  @media not -moz-pref("sidebar.verticalTabs") {
+    & #nav-bar #forward-button {
+      width: var(--meliodas-button-size);
+      overflow: clip;
+      transition-duration: var(--meliodas-smooth);
+      transition-property: width, min-width, opacity, visibility;
+      transition-timing-function: var(--meliodas-ease);
+
+      &[disabled] {
+        width: 0;
+        min-width: 0;
+        opacity: 0;
+        visibility: hidden;
+      }
+    }
+
+    & #back-button {
+      transition: opacity var(--meliodas-fast) ease-out;
+    }
   }
 }
 
@@ -125,6 +167,14 @@
   height: 30px;
   border-radius: 8px;
   -moz-window-dragging: no-drag;
+}
+
+#meliodas-site[meliodas-resizing] {
+  overflow: clip;
+
+  & #meliodas-site-name {
+    text-overflow: clip;
+  }
 }
 
 #meliodas-site-open {
@@ -143,9 +193,10 @@
   font: inherit;
   text-align: start;
   appearance: none;
+  transition: background-color var(--meliodas-fast) ease-out;
 
   &:hover {
-    background: var(--meliodas-hover);
+    background-color: var(--meliodas-hover);
   }
 
   &:focus-visible {
@@ -163,7 +214,7 @@
   stroke: currentColor;
 }
 
-#urlbar[pageproxystate="valid"]:not([focused], [open]) ~ #meliodas-site #meliodas-site-icon {
+#urlbar[pageproxystate="valid"]:not([focused], [open], [meliodas-closing]) ~ #meliodas-site #meliodas-site-icon {
   display: none;
 }
 
@@ -209,15 +260,16 @@
   font: inherit;
   font-weight: 600;
   appearance: none;
+  transition: background-color var(--meliodas-fast) ease-out;
   -moz-window-dragging: no-drag;
 
   &:hover {
-    background: var(--meliodas-hover);
+    background-color: var(--meliodas-hover);
   }
 
   &:active,
   &[aria-expanded="true"] {
-    background: var(--meliodas-active-tab);
+    background-color: var(--meliodas-active-tab);
   }
 
   &:focus-visible {
@@ -234,20 +286,8 @@
   }
 }
 
-#meliodas-reload {
-  width: 24px;
-  min-width: 24px;
-  height: 24px;
-  padding: 0;
-  opacity: 0;
-
-  :is(#meliodas-site:hover, #meliodas-site:focus-within) > & {
-    opacity: 1;
-  }
-
-  &[hidden] {
-    display: none;
-  }
+#meliodas-reload[hidden] {
+  display: none;
 }
 
 .meliodas-tabs-button {
@@ -262,13 +302,13 @@
 }
 
 @media not -moz-pref("sidebar.verticalTabs") {
-  :root:not([meliodas-sync-attention], [customizing]) #meliodas-sync-button,
-  :root:not([meliodas-sign-in-page], [customizing]) #nav-bar .unified-extensions-item[data-extensionid="{446900e4-71c2-419f-a6a7-df9c091e268b}"] {
+  :root:not([meliodas-sync-attention], [customizing]) #meliodas-sync-button {
     display: none;
   }
 }
 
 @media -moz-pref("sidebar.verticalTabs") {
+  #meliodas-reload,
   #nav-bar #alltabs-button {
     display: none;
   }
@@ -278,7 +318,10 @@
   display: flex;
   gap: 6px;
   align-items: center;
-  padding: 0 8px;
+
+  &[meliodas-resizing] {
+    overflow: clip;
+  }
 
   &::after {
     content: var(--meliodas-tool-word, "");

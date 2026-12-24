@@ -1,0 +1,103 @@
+:root[meliodas-tab-strip]:not([meliodas-tabs="two-lines"], [popup-window], [taskbartab], [mini-window], [customizing]) {
+  --tab-buttons-width: 106px;
+
+  @media (max-width: 1000px) {
+    & #TabsToolbar {
+      container: meliodas-tabs / inline-size;
+    }
+  }
+
+  & #tabbrowser-tabs {
+    min-width: 0;
+  }
+
+  @media (max-width: 760px) {
+    & #urlbar-container {
+      min-width: var(--tab-buttons-width);
+    }
+
+    & #meliodas-site {
+      flex-shrink: 1;
+      min-width: 0;
+      max-width: min(320px, 32vw, 100% - 110px);
+    }
+  }
+}
+
+:root:not([meliodas-tabs="two-lines"], [popup-window], [taskbartab], [mini-window], [customizing]) {
+  @media (max-width: 760px) {
+    & #meliodas-reload {
+      display: none;
+    }
+  }
+
+  @media (max-width: 560px) {
+    & #trust-label {
+      display: none;
+    }
+  }
+}
+
+:root:is([meliodas-tabs="row"], [meliodas-tabs="growing"]):not([popup-window], [taskbartab], [mini-window], [customizing]) {
+  @container meliodas-tabs (max-width: 190px) {
+    & #tabbrowser-tabs {
+      visibility: hidden;
+
+      &:is([overflow], :not([overflow])) ~ :is(#meliodas-more-tabs, #new-tab-button) {
+        display: flex;
+      }
+    }
+  }
+
+  @container meliodas-tabs (max-width: 89px) {
+    & #tabbrowser-tabs:is([overflow], :not([overflow])) ~ #new-tab-button {
+      display: none;
+    }
+  }
+}
+
+:root[meliodas-tabs="in-tab"]:not([popup-window], [taskbartab], [mini-window], [customizing]) {
+  & .tabbrowser-tab[selected]:not([pinned], tab-split-view-wrapper *) {
+    --tab-max-width: min(353px, 100cqw - var(--tab-buttons-width));
+    --tab-min-width: min(280px, 34vw, 100cqw - var(--tab-buttons-width));
+    --tab-min-width-pref: min(280px, 34vw, 100cqw - var(--tab-buttons-width));
+  }
+
+  @container meliodas-tabs (max-width: 190px) {
+    & .tabbrowser-tab[selected] {
+      --tab-buttons-width: 74px;
+
+      & .tab-close-button {
+        display: none;
+      }
+    }
+
+    & #new-tab-button {
+      display: none;
+    }
+  }
+}
+
+:root[meliodas-tabs="list"]:not([popup-window], [taskbartab], [mini-window], [customizing]) {
+  @media (max-width: 900px) {
+    & #urlbar-container {
+      position: relative;
+      inset: auto;
+      flex: 0 1 480px;
+      width: auto;
+      min-width: 0;
+      margin-inline: auto;
+      translate: none;
+    }
+
+    & #vertical-spacer {
+      display: none;
+    }
+  }
+
+  @media (max-width: 560px) {
+    & #meliodas-tabs img {
+      display: none;
+    }
+  }
+}

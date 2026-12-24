@@ -1,0 +1,127 @@
+:root[meliodas-tab-strip]:not([popup-window], [taskbartab], [mini-window], [customizing]) {
+  & #TabsToolbar {
+    font-size: 13px;
+
+    & .toolbar-items,
+    & #TabsToolbar-customization-target {
+      align-items: center;
+      height: 100%;
+      min-width: 0;
+    }
+  }
+
+  & #tabbrowser-tabs {
+    --tab-margin-block: 0px;
+    --tabstrip-min-height: 30px;
+    --tab-margin-inline-inner: 1px;
+    --close-button-end: 2px;
+    --tab-max-width: 220px;
+    --tab-width-transition: min-width var(--meliodas-smooth) var(--meliodas-ease), max-width var(--meliodas-smooth) var(--meliodas-ease);
+    min-height: 0;
+    margin: 0;
+    padding: 0 3px;
+    border: none;
+
+    &:not([overflow]) ~ #meliodas-more-tabs {
+      display: none;
+    }
+  }
+
+  & #tabbrowser-arrowscrollbox::part(scrollbutton-up),
+  & #tabbrowser-arrowscrollbox::part(scrollbutton-down),
+  & #tabbrowser-arrowscrollbox::part(overflow-start-indicator),
+  & #tabbrowser-arrowscrollbox::part(overflow-end-indicator) {
+    display: none;
+  }
+
+  & #meliodas-more-tabs {
+    flex-direction: row-reverse;
+    gap: 4px;
+  }
+
+  & .tabbrowser-tab {
+    --tab-min-width: min(96px, 100cqw - var(--tab-buttons-width, 0px));
+    --tab-min-width-pref: var(--tab-min-width);
+    font-size: 13px;
+
+    &[selected] {
+      font-weight: 600;
+    }
+
+    & .tab-background {
+      transition: background-color var(--meliodas-fast) ease-out;
+    }
+
+    & .tab-label {
+      transition: color var(--meliodas-fast) ease-out;
+    }
+
+    &:not([selected], [multiselected]):hover {
+      & .tab-background {
+        background-color: var(--meliodas-hover);
+      }
+
+      & .tab-label {
+        color: var(--meliodas-text);
+      }
+    }
+
+    & .tab-close-button {
+      flex: none;
+      width: 22px;
+      height: 22px;
+      margin-inline: 2px var(--close-button-end);
+      padding: 5px;
+      border-radius: 6px;
+      color: inherit;
+      opacity: 0.75;
+      outline: none;
+      transition: background-color var(--meliodas-fast) ease-out, margin var(--meliodas-smooth) var(--meliodas-ease), opacity var(--meliodas-fast) ease-out;
+
+      &:hover {
+        background-color: var(--meliodas-pressed);
+        opacity: 1;
+      }
+
+      &:hover:active {
+        background-color: var(--meliodas-divider);
+      }
+    }
+
+    &:not([selected], [multiselected], :hover, :focus-within) .tab-close-button {
+      margin-inline-start: calc(-22px - var(--close-button-end));
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  & tab-split-view-wrapper {
+    --tab-max-width: 320px;
+
+    & .tabbrowser-tab:is([selected], :not([selected])) {
+      --tab-min-width: 84px;
+      --tab-min-width-pref: 84px;
+    }
+  }
+
+  & #alltabs-button {
+    display: none;
+  }
+}
+
+:root:is([meliodas-tabs="row"], [meliodas-tabs="growing"]):not([popup-window], [taskbartab], [mini-window], [customizing]) {
+  & #tabbrowser-tabs {
+    --tabstrip-min-height: var(--meliodas-island-height);
+  }
+
+  & .tabbrowser-tab[selected]:not([pinned], tab-split-view-wrapper *) {
+    --tab-min-height: var(--meliodas-island-height);
+    --tab-border-radius: var(--meliodas-card-radius);
+    --close-button-end: 0px;
+
+    & .tab-background {
+      margin-inline: calc(-1 * var(--tab-margin-overflow-clip));
+      border: none;
+    }
+  }
+}

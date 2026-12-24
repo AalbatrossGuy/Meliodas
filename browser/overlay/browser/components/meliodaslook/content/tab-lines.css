@@ -1,0 +1,83 @@
+:root[meliodas-tabs="two-lines"]:not([popup-window], [taskbartab], [mini-window], [customizing]) {
+  --meliodas-toolbar-height: 90px;
+
+  & #TabsToolbar {
+    min-height: 44px;
+    padding-inline: var(--meliodas-gap);
+
+    & > .titlebar-spacer {
+      display: none;
+    }
+
+    & > .titlebar-buttonbox-container {
+      margin-inline: 12px 0;
+
+      @media (-moz-platform: macos) or (-moz-gtk-csd-reversed-placement) {
+        margin-inline: 0 12px;
+      }
+    }
+  }
+
+  & #tabbrowser-tabs {
+    --close-button-end: -2px;
+  }
+
+  & .tabbrowser-tab[selected] {
+    --tab-background-color-selected: var(--meliodas-frame-active-tab);
+  }
+
+  & #nav-bar {
+    box-sizing: border-box;
+    width: min(640px, 100vw - 2 * var(--meliodas-gap));
+    height: var(--meliodas-island-height);
+    margin: 0 auto var(--meliodas-gap);
+    padding: 0 4px;
+    border-radius: var(--meliodas-card-radius);
+    background: var(--meliodas-island);
+    box-shadow: var(--meliodas-island-shadow);
+  }
+
+  & #urlbar-container {
+    position: relative;
+    flex: 1 1 auto;
+    justify-content: center;
+    min-width: 0;
+    padding-inline: 38px;
+  }
+
+  & #urlbar:not([focused], [open], [meliodas-closing]) {
+    z-index: 1;
+  }
+
+  & #meliodas-site {
+    --meliodas-smooth: 0ms;
+    position: static;
+    flex: 0 1 max-content;
+  }
+
+  & #meliodas-site-open {
+    position: static;
+
+    &:hover {
+      background: none;
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 4px 2px;
+      border-radius: 8px;
+      transition: background-color var(--meliodas-fast) ease-out;
+    }
+
+    &:hover::after {
+      background-color: var(--meliodas-hover);
+    }
+  }
+
+  & #meliodas-reload {
+    position: absolute;
+    z-index: 1;
+    inset-inline-start: 4px;
+  }
+}

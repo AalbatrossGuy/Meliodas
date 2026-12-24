@@ -1,9 +1,9 @@
 #meliodas-tab-list {
   position: fixed;
-  inset: 62px auto auto 50%;
+  inset: calc(var(--meliodas-toolbar-height) + 8px) auto auto 50%;
   box-sizing: border-box;
   width: min(900px, 100vw - 32px);
-  max-height: min(620px, 100vh - 90px);
+  max-height: min(620px, 100vh - var(--meliodas-toolbar-height) - 36px);
   margin: 0;
   padding: 8px;
   translate: -50%;
@@ -162,58 +162,56 @@
   font-size: 12px;
 }
 
-@media (not -moz-pref("sidebar.verticalTabs")) and -moz-pref("meliodas.tabs.layout", "list") {
-  :root:not([popup-window], [taskbartab], [mini-window], [customizing]) {
-    & #TabsToolbar {
-      visibility: collapse;
-    }
+:root[meliodas-tabs="list"]:not([popup-window], [taskbartab], [mini-window], [customizing]) {
+  & #TabsToolbar {
+    visibility: collapse;
+  }
 
-    & #navigator-toolbox > #nav-bar > .titlebar-buttonbox-container {
-      display: flex;
-    }
+  & #navigator-toolbox > #nav-bar > .titlebar-buttonbox-container {
+    display: flex;
+  }
 
-    & #nav-bar-customization-target {
-      position: static;
-    }
+  & #nav-bar-customization-target {
+    position: static;
+  }
 
-    & #urlbar-container {
+  & #urlbar-container {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    box-sizing: border-box;
+    width: min(480px, 100vw - 340px);
+    min-width: 260px;
+    padding: 0 4px;
+    translate: -50%;
+    border-radius: var(--meliodas-card-radius);
+    background: var(--meliodas-island);
+    box-shadow: var(--meliodas-island-shadow);
+  }
+
+  & #vertical-spacer {
+    display: flex;
+    flex: 1 1 auto;
+    max-width: none !important;
+  }
+
+  & #meliodas-site {
+    flex: 1 1 0;
+    margin-inline: 4px;
+  }
+
+  & #meliodas-tabs {
+    position: relative;
+    margin-inline-start: 9px;
+
+    &::before {
+      content: "";
       position: absolute;
-      top: 8px;
-      left: 50%;
-      box-sizing: border-box;
-      width: min(480px, 100vw - 340px);
-      min-width: 260px;
-      padding: 0 4px;
-      translate: -50%;
-      border-radius: var(--meliodas-card-radius);
-      background: var(--meliodas-island);
-      box-shadow: var(--meliodas-island-shadow);
-    }
-
-    & #vertical-spacer {
-      display: flex;
-      flex: 1 1 auto;
-      max-width: none !important;
-    }
-
-    & #meliodas-site {
-      flex: 1 1 0;
-      margin-inline: 4px;
-    }
-
-    & #meliodas-tabs {
-      position: relative;
-      margin-inline-start: 9px;
-
-      &::before {
-        content: "";
-        position: absolute;
-        inset-inline-start: -5px;
-        top: 6px;
-        width: 1px;
-        height: 18px;
-        background: var(--meliodas-divider);
-      }
+      inset-inline-start: -5px;
+      top: 6px;
+      width: 1px;
+      height: 18px;
+      background: var(--meliodas-divider);
     }
   }
 }
@@ -225,11 +223,6 @@
   }
 }
 
-@media (-moz-pref("sidebar.verticalTabs")) or (not -moz-pref("meliodas.tabs.layout", "list")) {
-  #meliodas-tabs,
-  #meliodas-new-tab,
-  #meliodas-site-favicon,
-  #meliodas-site-title {
-    display: none;
-  }
+:root:not([meliodas-tabs="list"]) :is(#meliodas-tabs, #meliodas-new-tab, #meliodas-site-favicon, #meliodas-site-title) {
+  display: none;
 }

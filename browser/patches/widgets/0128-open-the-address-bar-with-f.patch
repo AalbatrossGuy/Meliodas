@@ -1,0 +1,40 @@
+--- a/browser/base/content/browser-sets.inc.xhtml
++++ b/browser/base/content/browser-sets.inc.xhtml
+@@ -169,15 +169,16 @@
+ # for people to switch to Linux.
+ #
+     <key id="key_search" data-l10n-id="search-focus-shortcut" command="Tools:Search" modifiers="accel"/>
+-    <key id="key_search2"
+-#ifdef XP_MACOSX
+-         data-l10n-id="find-shortcut"
++#ifndef XP_MACOSX
++    <key id="key_search2" data-l10n-id="search-focus-shortcut-alt" command="Tools:Search" modifiers="accel"/>
++#endif
++    <key id="key_openAddressBar" data-l10n-id="find-shortcut" command="Browser:OpenLocation"
++#ifdef XP_MACOSX
+          modifiers="accel,alt"
+ #else
+-         data-l10n-id="search-focus-shortcut-alt"
+-         modifiers="accel"
+-#endif
+-         command="Tools:Search"/>
++         modifiers="meta,alt"
++#endif
++         />
+     <key id="key_openDownloads"
+          data-l10n-id="downloads-shortcut"
+ #ifdef XP_GNOME
+--- a/browser/components/customkeys/CustomKeysParent.sys.mjs
++++ b/browser/components/customkeys/CustomKeysParent.sys.mjs
+@@ -127,6 +127,11 @@
+         topWin.document.getElementById("menu_openLocation").label
+       );
+     }
++    add(
++      cat,
++      "key_openAddressBar",
++      topWin.document.getElementById("menu_openLocation").label
++    );
+     add(cat, "key_search", "customkeys-file-focus-search");
+     add(cat, "key_search2", "customkeys-file-focus-search");
+     const historyCat = topWin.document.getElementById("history-menu").label;

@@ -78,3 +78,29 @@ def test_new_tab_shortcut_opens_the_box(browser: BrowserWindow) -> None:
         """return document.getElementById('meliodas-site-name-text')
           .textContent === 'New tab'"""
     )
+
+
+def selected_command(browser: BrowserWindow) -> int:
+    return browser.run("return gURLBar.view.selectedRowIndex")
+
+
+def test_arrow_keys_move_through_the_command_grid(
+    browser: BrowserWindow,
+) -> None:
+    browser.press("l", "Meta")
+    browser.run("gURLBar.search('> ')")
+    columns = browser.wait_until(
+        """const list = gURLBar.panel.querySelector(
+          ".urlbarView-results[actionmode]");
+        return list?.children.length > 9
+          && getComputedStyle(list).gridTemplateColumns.split(" ").length;"""
+    )
+    positions = []
+    for key in ("ArrowDown", "ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"):
+        browser.press(key)
+        positions.append(selected_command(browser))
+    browser.press("Escape")
+    browser.press("Escape")
+
+    assert columns == 3
+    assert positions == [0, 3, 4, 1, 0]

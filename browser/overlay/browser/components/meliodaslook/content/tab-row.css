@@ -1,140 +1,106 @@
-@media (not -moz-pref("sidebar.verticalTabs")) and (not -moz-pref("meliodas.tabs.layout", "list")) {
-  :root:not([popup-window], [taskbartab], [mini-window], [customizing]) {
-    & #navigator-toolbox > #nav-bar > .titlebar-buttonbox-container {
-      display: flex;
-    }
+:root[meliodas-tab-strip]:not([meliodas-tabs="two-lines"], [popup-window], [taskbartab], [mini-window], [customizing]) {
+  & #navigator-toolbox > #nav-bar > .titlebar-buttonbox-container {
+    display: flex;
+  }
 
-    & #nav-bar {
-      position: relative;
-    }
+  & #nav-bar {
+    position: relative;
+  }
 
-    & #nav-bar-customization-target {
-      anchor-name: --meliodas-line;
-    }
+  & #nav-bar-customization-target {
+    margin-inline-start: 4px;
+    anchor-name: --meliodas-line;
+  }
 
-    & #urlbar-container {
-      flex: 1 1 auto;
-      anchor-name: --meliodas-address-and-tabs;
-      padding-inline-start: 5px;
+  & #PanelUI-button {
+    margin-inline-end: 4px;
+  }
+
+  & #urlbar-container {
+    flex: 1 1 auto;
+    anchor-name: --meliodas-address-and-tabs;
+    padding-inline-start: 5px;
+    margin-inline-end: 12px;
+  }
+
+  & #meliodas-site {
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    width: max-content;
+    min-width: 160px;
+    max-width: min(320px, 32vw);
+    margin-inline: 2px 4px;
+    anchor-name: --meliodas-site;
+
+    &[meliodas-resizing] {
+      min-width: 0;
+      max-width: none;
+    }
+  }
+
+  & #urlbar-container::before {
+    content: "";
+    flex: none;
+    width: 1px;
+    height: 18px;
+    margin-inline-end: 6px;
+    background: var(--meliodas-divider);
+  }
+
+  & #nav-bar::before,
+  & #nav-bar::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 8px;
+    height: var(--meliodas-island-height);
+    border-radius: var(--meliodas-card-radius);
+    background: var(--meliodas-island);
+    box-shadow: var(--meliodas-island-shadow);
+    pointer-events: none;
+  }
+
+  & #nav-bar::before {
+    inset-inline: calc(anchor(--meliodas-line inside) - 4px) calc(anchor(--meliodas-site inside) - 4px);
+  }
+
+  & #nav-bar::after {
+    inset-inline: calc(anchor(--meliodas-address-and-tabs outside) + 8px) var(--meliodas-gap);
+
+    @media not ((-moz-platform: macos) or (-moz-gtk-csd-reversed-placement)) {
+      inset-inline-end: calc(anchor(--meliodas-window-buttons outside, -8px) + 16px);
+    }
+  }
+
+  & #nav-bar > .titlebar-buttonbox-container {
+    anchor-name: --meliodas-window-buttons;
+
+    @media (-moz-platform: macos) or (-moz-gtk-csd-reversed-placement) {
       margin-inline-end: 12px;
     }
+  }
 
-    & #meliodas-site {
-      flex: 0 0 auto;
-      width: max-content;
-      min-width: 160px;
-      max-width: min(320px, 32vw);
-      margin-inline: 2px 4px;
-      anchor-name: --meliodas-site;
-    }
+  & #TabsToolbar {
+    position: absolute;
+    z-index: 1;
+    top: 8px;
+    height: var(--meliodas-island-height);
+    min-height: 0;
+    inset-inline: calc(anchor(--meliodas-site outside) + 12px) calc(anchor(--meliodas-address-and-tabs inside));
+    border-radius: var(--meliodas-card-radius);
+    background: var(--meliodas-island);
+    box-shadow: var(--meliodas-island-shadow);
 
-    & #urlbar-container::before {
-      content: "";
-      flex: none;
-      width: 1px;
-      height: 18px;
-      margin-inline-end: 6px;
-      background: var(--meliodas-divider);
-    }
-
-    & #nav-bar::before,
-    & #nav-bar::after {
-      content: "";
-      position: absolute;
-      z-index: -1;
-      top: 8px;
-      height: var(--meliodas-island-height);
-      border-radius: var(--meliodas-card-radius);
-      background: var(--meliodas-island);
-      box-shadow: var(--meliodas-island-shadow);
-      pointer-events: none;
-    }
-
-    & #nav-bar::before {
-      inset-inline: calc(anchor(--meliodas-line inside) - 4px) calc(anchor(--meliodas-site inside) - 4px);
-    }
-
-    & #nav-bar::after {
-      inset-inline: calc(anchor(--meliodas-address-and-tabs outside) + 8px) 4px;
-    }
-
-    & #TabsToolbar {
-      position: absolute;
-      z-index: 1;
-      top: 8px;
-      height: var(--meliodas-island-height);
-      min-height: 0;
-      inset-inline: calc(anchor(--meliodas-site outside) + 12px) calc(anchor(--meliodas-address-and-tabs inside));
-      border-radius: var(--meliodas-card-radius);
-      background: var(--meliodas-island);
-      box-shadow: var(--meliodas-island-shadow);
-      font-size: 13px;
-
-      & > :is(.titlebar-buttonbox-container, .titlebar-spacer) {
-        display: none;
-      }
-
-      & .toolbar-items,
-      & #TabsToolbar-customization-target {
-        align-items: center;
-        height: 100%;
-        min-width: 0;
-      }
-    }
-
-    & #tabbrowser-tabs {
-      --tab-margin-block: 0px;
-      --tabstrip-min-height: 30px;
-      --tab-margin-inline-inner: 1px;
-      --tab-max-width: 164px;
-      --tab-min-width: 84px;
-      min-height: 0;
-      margin: 0;
-      padding: 0 3px;
-      border: none;
-
-      &:not([overflow]) ~ #meliodas-more-tabs {
-        display: none;
-      }
-    }
-
-    & #tabbrowser-arrowscrollbox::part(scrollbutton-up),
-    & #tabbrowser-arrowscrollbox::part(scrollbutton-down),
-    & #tabbrowser-arrowscrollbox::part(overflow-start-indicator),
-    & #tabbrowser-arrowscrollbox::part(overflow-end-indicator) {
+    & > :is(.titlebar-buttonbox-container, .titlebar-spacer) {
       display: none;
     }
+  }
+}
 
-    & #meliodas-more-tabs {
-      flex-direction: row-reverse;
-      gap: 4px;
-    }
-
-    & .tabbrowser-tab {
-      font-size: 13px;
-
-      &[selected] {
-        --tab-min-width: min(160px, 18vw);
-        --tab-min-width-pref: min(160px, 18vw);
-        font-weight: 600;
-      }
-
-      &:not([selected], [multiselected], :hover, :focus-within) .tab-close-button {
-        display: none;
-      }
-    }
-
-    & tab-split-view-wrapper .tabbrowser-tab {
-      --tab-min-width: 84px;
-      --tab-min-width-pref: 84px;
-    }
-
-    & tab-split-view-wrapper {
-      min-width: 200px;
-    }
-
-    & #alltabs-button {
-      display: none;
-    }
+:root[meliodas-tabs="row"]:not([popup-window], [taskbartab], [mini-window], [customizing]) {
+  & #tabbrowser-tabs {
+    --tab-min-height: var(--meliodas-island-height);
+    --tab-border-radius: var(--meliodas-card-radius);
+    padding-inline: 0;
   }
 }

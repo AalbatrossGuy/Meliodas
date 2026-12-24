@@ -1,0 +1,100 @@
+:root[meliodas-tabs="in-tab"]:not([popup-window], [taskbartab], [mini-window], [customizing]) {
+  & #nav-bar::before,
+  & #nav-bar::after,
+  & #urlbar-container::before {
+    display: none;
+  }
+
+  & #urlbar-container {
+    padding-inline-start: 2px;
+  }
+
+  & #meliodas-site {
+    min-width: 0;
+    margin-inline: 0;
+  }
+
+  & #urlbar:is([focused], [open], [meliodas-closing]) ~ #meliodas-site {
+    margin-inline-start: var(--meliodas-icons, 0px);
+  }
+
+  & #meliodas-site-open {
+    display: none;
+  }
+
+  & #TabsToolbar {
+    inset-inline-start: calc(anchor(--meliodas-site outside) + 6px);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  & #tabbrowser-tabs {
+    --tab-max-width: 126px;
+    --tab-min-height: 34px;
+    --tabstrip-min-height: 38px;
+    --tab-border-radius: 10px;
+  }
+
+  & .tabbrowser-tab[selected]:not([pinned], tab-split-view-wrapper *) {
+    --tab-max-width: 353px;
+    --tab-min-width: min(280px, 34vw);
+    --tab-min-width-pref: min(280px, 34vw);
+    --tab-min-height: 38px;
+    --tab-border-radius: var(--meliodas-card-radius);
+    --tab-background-color-selected: var(--meliodas-island);
+    position: sticky;
+    z-index: 2;
+    inset-inline: 0;
+
+    & .tab-background {
+      box-shadow: var(--meliodas-island-shadow);
+    }
+
+    & #meliodas-tab-site {
+      display: flex;
+    }
+
+    & .tab-label-container {
+      display: none;
+    }
+  }
+
+  & #navigator-toolbox:has(.tabbrowser-tab[selected]:is([pinned], tab-split-view-wrapper *)) {
+    & #meliodas-site {
+      max-width: min(240px, 24vw);
+    }
+
+    & #meliodas-site-open {
+      display: flex;
+    }
+  }
+}
+
+#meliodas-tab-site {
+  display: none;
+  flex: 1 1 0;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+#meliodas-tab-site-name {
+  flex: 0 1 max-content;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  direction: rtl;
+  font-weight: 600;
+}
+
+#meliodas-tab-site-title {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--meliodas-muted);
+  font-weight: 400;
+}

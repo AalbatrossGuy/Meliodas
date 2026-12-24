@@ -3,6 +3,7 @@ from collections.abc import Iterator
 import pytest
 from browser_window import BrowserWindow
 
+ALL_LAYOUTS = ("row", "list", "in-tab", "growing", "two-lines")
 PAGES = ("about:license", "about:support", "about:config", "about:about")
 SELECTED_POSITION = "return gBrowser.tabs.indexOf(gBrowser.selectedTab)"
 IS_LIST_OPEN = """
@@ -68,6 +69,8 @@ def test_switching_layouts_keeps_every_tab(browser: BrowserWindow) -> None:
     before = browser.run(panels)
     for layout, is_vertical in (
         ("row", False), ("row", True), ("list", True), ("list", False),
+        ("in-tab", False), ("growing", False), ("two-lines", False),
+        ("list", False),
     ):
         browser.set_preference_map(
             {
@@ -117,3 +120,65 @@ def test_sixty_tabs_stay_reachable(browser: BrowserWindow) -> None:
         " === '60'"
     )
     assert browser.is_shown("#meliodas-more-tabs")
+
+
+@pytest.mark.parametrize("layout", ALL_LAYOUTS)
+def test_toolbar_keeps_clear_of_the_window_buttons(
+    browser: BrowserWindow, layout: str
+) -> None:
+    browser.set_preferences(meliodas__tabs__layout=layout)
+    gap = browser.run(
+        """const box = selector => document.querySelector(selector)
+          .getBoundingClientRect();
+        if (arguments[0] === "two-lines") {
+          const buttons = box("#TabsToolbar > .titlebar-buttonbox-container");
+          return buttons.left < innerWidth / 2
+            ? box(".tabbrowser-tab").left - buttons.right
+            : buttons.left - box("#new-tab-button").right;
+        }
+        const buttons = box("#nav-bar > .titlebar-buttonbox-container");
+        const isAtStart = buttons.left < innerWidth / 2;
+        return isAtStart
+          ? box("#back-button").left - buttons.right
+          : buttons.left - box("#PanelUI-button").right;""",
+        layout,
+    )
+    assert gap >= 12
+
+
+SAMPLE_TAB_ROW = """
+const done = arguments[arguments.length - 1];
+const row = document.getElementById("TabsToolbar");
+const edge = () => row.getBoundingClientRect().left;
+const edges = [edge()];
+gBrowser.selectedTab = gBrowser.tabs[arguments[0]];
+const sample = () => {
+  edges.push(edge());
+  if (edges.length < 60) {
+    requestAnimationFrame(sample);
+  } else {
+    done(edges);
+  }
+};
+requestAnimationFrame(sample);
+"""
+
+
+def test_address_glides_to_its_new_width(browser: BrowserWindow) -> None:
+    browser.set_preferences(meliodas__tabs__layout="row")
+    browser.open("about:license", "about:newtab")
+    browser.set_preferences(ui__prefersReducedMotion=0)
+    browser.run("gBrowser.selectedTab = gBrowser.tabs[1]")
+    browser.wait_until(
+        """return !document.getElementById("meliodas-site")
+          .hasAttribute("meliodas-resizing");"""
+    )
+    edges = browser.marionette.execute_async_script(SAMPLE_TAB_ROW, [0])
+
+    distance = abs(edges[-1] - edges[0])
+    between = {
+        round(edge) for edge in edges
+        if min(edges[0], edges[-1]) + 1 < edge < max(edges[0], edges[-1]) - 1
+    }
+    assert distance > 10
+    assert len(between) >= 3

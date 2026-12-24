@@ -1,4 +1,10 @@
 const HTML = "http://www.w3.org/1999/xhtml";
+const COMMAND_STEPS = {
+  ArrowDown: columns => columns,
+  ArrowUp: columns => -columns,
+  ArrowRight: () => 1,
+  ArrowLeft: () => -1,
+};
 const RETURN_ACTIONS = ["open", "switch", "search"];
 
 export class SearchBox {
@@ -15,6 +21,8 @@ export class SearchBox {
   handleEvent(event) {
     if (event.type === "keydown" && event.key === "Escape") {
       this.#onEscape(event);
+    } else if (event.type === "keydown" && event.key in COMMAND_STEPS) {
+      this.#moveInCommands(event);
     } else if (event.type === "mousedown") {
       this.#onMouseDown(event);
     }
@@ -30,6 +38,42 @@ export class SearchBox {
     }
     gURLBar.handleRevert();
     this.#close();
+  }
+
+  #moveInCommands(event) {
+    const { gURLBar } = this.#window;
+    const list = gURLBar.panel.querySelector(".urlbarView-results[actionmode]");
+    const { view } = gURLBar;
+    const isSideways = ["ArrowLeft", "ArrowRight"].includes(event.key);
+    const hasModifier = ["Shift", "Control", "Alt", "Meta"].some(name =>
+      event.getModifierState(name)
+    );
+    if (!list || !view.isOpen || hasModifier || !view.visibleRowCount) {
+      return;
+    }
+    if (isSideways && view.selectedRowIndex < 0) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const columns = this.#window
+      .getComputedStyle(list)
+      .gridTemplateColumns.split(" ").length;
+    const step = COMMAND_STEPS[event.key](columns);
+    const direction = this.#window.RTL_UI && isSideways ? -step : step;
+    this.#selectCommand(list, view, direction);
+  }
+
+  #selectCommand(list, view, step) {
+    const rows = [...list.children].filter(row => row.checkVisibility());
+    const isDisabled = row => row?.querySelector('[aria-disabled="true"]');
+    let index = view.selectedRowIndex < 0 ? 0 : view.selectedRowIndex + step;
+    while (isDisabled(rows[index])) {
+      index += step;
+    }
+    if (index < rows.length) {
+      view.selectedRowIndex = Math.max(index, -1);
+    }
   }
 
   #onMouseDown({ target }) {

@@ -50,6 +50,7 @@
         left: 0;
         display: flex;
         height: 30px;
+        margin: 0;
         pointer-events: auto;
       }
     }
@@ -207,6 +208,36 @@
 
     & #sidebar-box {
       padding-block-start: var(--meliodas-gap);
+    }
+  }
+}
+
+@media -moz-pref("sidebar.verticalTabs") and (not (-moz-platform: macos)) {
+  :root[customtitlebar]:not([popup-window], [taskbartab], [mini-window], [customizing], [inDOMFullscreen], [fullscreenNavToolboxHidden]) {
+    --meliodas-window-line: 36px;
+    --meliodas-card-margin: var(--meliodas-window-line) var(--meliodas-gap) var(--meliodas-gap) 0;
+
+    & #nav-bar > .titlebar-buttonbox-container {
+      position: fixed;
+      top: 0;
+      right: 0;
+      left: auto;
+      height: var(--meliodas-window-line);
+    }
+
+    @media (-moz-gtk-csd-reversed-placement) {
+      & #nav-bar > .titlebar-buttonbox-container {
+        right: auto;
+        left: 0;
+      }
+
+      & #sidebar-container {
+        padding-block-start: calc(96px + var(--meliodas-window-line));
+      }
+
+      & #nav-bar-customization-target {
+        top: calc(12px + var(--meliodas-window-line));
+      }
     }
   }
 }

@@ -1,5 +1,5 @@
 :root:not([popup-window], [taskbartab], [mini-window], [customizing]) {
-  & #urlbar:is([focused], [open]) {
+  & #urlbar:is([focused], [open], [meliodas-closing]) {
     position: fixed;
     z-index: 10;
     inset: calc(var(--meliodas-toolbar-height) + 16px) auto auto 50%;
@@ -12,6 +12,7 @@
     backdrop-filter: var(--meliodas-glass-blur);
     border-radius: var(--meliodas-glass-radius);
     box-shadow: var(--meliodas-glass-shadow);
+    animation: meliodas-search-opens var(--meliodas-smooth) var(--meliodas-ease);
     -moz-window-dragging: no-drag;
 
     & .urlbar-background,
@@ -35,8 +36,10 @@
         flex: none;
         width: 20px;
         height: 20px;
-        background: var(--meliodas-accent);
-        mask: url("chrome://browser/content/meliodaslook/icons/search.svg") center / contain no-repeat;
+        background: url("chrome://browser/content/meliodaslook/icons/search.svg") center / contain no-repeat;
+        -moz-context-properties: fill, stroke;
+        fill: var(--meliodas-accent);
+        stroke: var(--meliodas-accent);
       }
     }
 
@@ -66,7 +69,12 @@
     }
   }
 
-  & #urlbar[open] > .urlbarView {
+  & #urlbar[meliodas-closing] {
+    animation: none;
+    pointer-events: none;
+  }
+
+  & #urlbar:is([open], [meliodas-closing]) > .urlbarView {
     display: block;
     position: static;
     width: auto;
@@ -93,6 +101,7 @@
     }
 
     & > .urlbarView-row-inner {
+      transition: background-color var(--meliodas-fast) ease-out;
       align-items: center;
       min-height: 40px;
       padding: 0 12px;
@@ -106,7 +115,7 @@
 
     &:is([selected], :hover) > .urlbarView-row-inner,
     & > .urlbarView-row-inner:is([selected], :hover) {
-      background: var(--meliodas-glass-row);
+      background-color: var(--meliodas-glass-row);
     }
 
     &[selected] > .urlbarView-row-inner,
@@ -177,6 +186,13 @@
   .urlbarView-results:has([type^="search"][selected], [type^="search"] > [selected]) ~ & > [data-action="search"],
   .urlbarView-results:not(:has(:is([type="switchtab"], [type^="search"])[selected], :is([type="switchtab"], [type^="search"]) > [selected])) ~ & > [data-action="open"] {
     display: inline;
+  }
+}
+
+@keyframes meliodas-search-opens {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
   }
 }
 
