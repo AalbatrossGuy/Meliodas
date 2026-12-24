@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Test sign-in</title>
+<link rel="stylesheet" href="/playground.css">
+</head>
+<body class="single">
+<main>
+<h1>Test sign-in</h1>
+<p>This is not a real account. Use any made-up email and the password <code>test-password-123</code>.</p>
+<form class="card" method="post" action="/session">
+<label for="email">Email</label>
+<input id="email" name="email" type="email" autocomplete="username" required>
+<label for="password">Password</label>
+<input id="password" name="password" type="password" autocomplete="current-password" required>
+<button class="main">Sign in</button>
+</form>
+<p><a href="/">Back to the test site</a></p>
+</main>
+</body>
+</html>

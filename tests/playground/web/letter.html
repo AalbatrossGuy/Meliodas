@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Half-written letter</title>
+<link rel="stylesheet" href="/playground.css">
+</head>
+<body class="single">
+<main>
+<h1>Half-written letter</h1>
+<label for="letter">Type a few words</label>
+<textarea id="letter" rows="6"></textarea>
+<p id="live">Not connected yet</p>
+<script type="module">
+const live = document.getElementById("live");
+new EventSource("/live").onmessage = () => (live.textContent = "Live connection open");
+</script>
+<p><a href="/">Back to the test site</a></p>
+</main>
+</body>
+</html>
