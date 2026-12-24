@@ -386,6 +386,14 @@
     order: 10;
   }
 
+  & .hawk-credit {
+    order: 12;
+    color: var(--meliodas-glass-muted);
+    font-size: 11px;
+    line-height: 16px;
+    text-align: center;
+  }
+
   & .hawk-expander {
     order: 11;
     display: flex;

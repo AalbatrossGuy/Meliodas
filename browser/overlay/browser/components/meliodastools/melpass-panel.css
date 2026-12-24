@@ -1,0 +1,13 @@
+:root:root:root {
+  --color-bg-primary: transparent;
+
+  background: transparent;
+
+  & body {
+    background: transparent;
+  }
+
+  & :is(.cdk-overlay-container, bit-dialog, bit-simple-dialog) {
+    --color-bg-primary: var(--meliodas-page);
+  }
+}

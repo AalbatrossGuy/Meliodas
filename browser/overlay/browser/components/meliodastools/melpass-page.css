@@ -1,0 +1,227 @@
+:root:root {
+  & popup-header > header {
+    border-bottom-color: transparent;
+  }
+
+  & popup-header h1 {
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+
+  & button[bitbutton] {
+    border-radius: 18px;
+    font-weight: 600;
+  }
+
+  & button[biticonbutton] {
+    border-radius: 50%;
+  }
+
+  & bit-search form {
+    border-color: transparent;
+    border-radius: 18px;
+    background: var(--meliodas-sunken);
+  }
+
+  & bit-chip-filter {
+    border-color: transparent;
+    border-radius: 14px;
+    background: var(--meliodas-sunken);
+  }
+
+  & app-current-account bit-avatar {
+    --avatar-bg: var(--meliodas-active-tab) !important;
+    --avatar-bg-hover: var(--meliodas-active-tab) !important;
+
+    & text {
+      fill: var(--meliodas-text);
+      font-weight: 600;
+    }
+  }
+
+  & bit-item {
+    border-color: transparent;
+    border-radius: 18px;
+    background: var(--meliodas-surface);
+    box-shadow: var(--meliodas-island-shadow);
+
+    &:hover {
+      background: color-mix(in srgb, var(--meliodas-text) 5%, var(--meliodas-surface));
+    }
+  }
+
+  & .tw-bit-compact bit-item {
+    border-radius: 0;
+    border-bottom-color: var(--meliodas-line);
+    box-shadow: none;
+  }
+
+  & bit-item [slot="start"]:has(> app-vault-icon) {
+    width: 32px;
+  }
+
+  & bit-item app-vault-icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--meliodas-active-tab);
+  }
+
+  & bit-item [data-testid="item-name"] {
+    font-weight: 550;
+  }
+
+  & bit-item bit-item-action > button[bittypography] {
+    height: 30px;
+    margin-inline-end: 4px;
+    padding-inline: 12px;
+    border-radius: 10px;
+    background: var(--meliodas-accent-soft);
+    opacity: 1;
+
+    &:hover {
+      color: var(--meliodas-on-accent);
+      background: var(--meliodas-accent);
+    }
+  }
+
+  & :is(bit-card, bit-callout > aside) {
+    border-radius: 18px;
+  }
+
+  & bit-card {
+    border-color: transparent;
+    background: var(--meliodas-surface);
+    box-shadow: var(--meliodas-island-shadow);
+  }
+
+  & [role="menu"] {
+    border-radius: 16px;
+    background: var(--meliodas-surface);
+  }
+
+  & [bitmenuitem] {
+    border-radius: 10px;
+    background: transparent;
+
+    &:is(:hover, :focus-visible) {
+      background: var(--meliodas-hover);
+    }
+  }
+
+  & popup-tab-navigation [data-testid="popup-layout-scroll-region"] {
+    padding-bottom: 20px;
+    mask-image: linear-gradient(to top, transparent, var(--meliodas-text) 18px);
+  }
+
+  & bit-bottom-navigation > footer {
+    padding: 0 10px 8px;
+    border-top: none;
+    background: transparent;
+  }
+
+  & bit-bottom-navigation ul {
+    gap: 4px;
+    padding: 5px;
+    border-radius: 20px;
+    background: var(--meliodas-surface);
+    box-shadow: var(--meliodas-island-shadow);
+  }
+
+  & bit-bottom-navigation li > button {
+    gap: 3px;
+    height: 48px;
+    justify-content: center;
+    border-radius: 15px;
+    color: var(--meliodas-muted);
+    transition: background-color var(--meliodas-fast), color var(--meliodas-fast);
+
+    &:hover {
+      color: var(--meliodas-text);
+      background: var(--meliodas-hover);
+    }
+
+    &[aria-current="page"] {
+      color: var(--meliodas-accent);
+      background: var(--meliodas-accent-soft);
+    }
+  }
+
+  & bit-bottom-navigation li bit-svg {
+    display: block;
+    width: 22px;
+    height: 22px;
+
+    & > svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    & [class*="tw-fill-"] {
+      fill: currentColor;
+    }
+
+    & [class*="tw-stroke-"] {
+      stroke: currentColor;
+    }
+  }
+
+  & bit-bottom-navigation li:first-child bit-svg {
+    background: currentColor;
+    mask: url("chrome://browser/content/meliodastools/icons/panel/melpass.svg") center / contain no-repeat;
+
+    & > svg {
+      visibility: hidden;
+    }
+  }
+
+  & bit-bottom-navigation li > button > span {
+    line-height: 16px;
+  }
+
+  & bit-toast > div {
+    border-radius: 16px;
+  }
+
+  & bit-bottom-navigation bit-berry,
+  & bit-item:has(a:is([href$="/download-bitwarden"], [href$="/more-from-bitwarden"])) {
+    display: none;
+  }
+
+  & bit-svg:has(> .melpass-name) {
+    justify-content: flex-start;
+  }
+
+  & .melpass-name {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 20px;
+    font-weight: 650;
+    line-height: 32px;
+    letter-spacing: -0.01em;
+
+    &::before {
+      content: "";
+      width: 24px;
+      height: 24px;
+      background: var(--meliodas-accent);
+      mask: url("chrome://browser/content/meliodastools/icons/panel/melpass-locked.svg") center / contain no-repeat;
+    }
+  }
+
+  & bit-landing-footer > footer {
+    padding-bottom: 8px;
+  }
+
+  & .melpass-credit {
+    margin: 7px 0 0;
+    color: var(--meliodas-muted);
+    font-size: 11px;
+    line-height: 14px;
+    text-align: center;
+  }
+}

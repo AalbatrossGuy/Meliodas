@@ -1,0 +1,16 @@
+--- a/browser/components/extensions/ExtensionPopups.sys.mjs
++++ b/browser/components/extensions/ExtensionPopups.sys.mjs
+@@ -660,6 +660,13 @@
+       ]),
+     ]);
+ 
++    const finalSize = await lazy.BuiltInTools.finishedPanelSize(
++      this.extension.id,
++      this.browser,
++      this.browserLoaded
++    );
++    this.dimensions = finalSize ?? this.dimensions;
++
+     const { panel } = this;
+ 
+     if (!this.destroyed && !panel) {

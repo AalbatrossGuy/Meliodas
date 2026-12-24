@@ -15,28 +15,52 @@ import {
 } from "moz-src:///browser/components/meliodastools/HawkPanelTiles.sys.mjs";
 
 const EXTENSION_ID = "uBlock0@raymondhill.net";
+const LARGEST_PANEL_PX = { width: 800, height: 600 };
 const STYLESHEET_MARKER = "--meliodas-hawk-panel";
 
 export class HawkPanelChild extends JSWindowActorChild {
   popup = null;
   summary = null;
   showsAllDomains = false;
+  finished = Promise.withResolvers();
 
   handleEvent() {
     const { document } = this.contentWindow;
     if (!this.isStyledPopup(document)) {
+      this.finished.resolve(false);
       return;
     }
     const l10n = new Localization(["browser/meliodasHawk.ftl"], true);
     this.translate = (id, args) => l10n.formatValueSync(id, args);
     this.parts = decorateUBlock(document, this.translate);
-    this.tiles = createTiles(document, this.translate);
+    this.tiles = createTiles(
+      document,
+      this.translate,
+      BuiltInTools.get(EXTENSION_ID).realName
+    );
     document.documentElement.classList.add("meliodas-hawk");
     this.listen(document);
     this.watch(document);
     this.showExpander(false);
     this.showState();
-    this.refresh();
+    this.refresh().finally(() => this.finished.resolve(true));
+  }
+
+  async receiveMessage() {
+    return (await this.finished.promise) ? this.contentSize() : null;
+  }
+
+  contentSize() {
+    const width = {};
+    const height = {};
+    this.docShell.docViewer.getContentSize(
+      LARGEST_PANEL_PX.width,
+      LARGEST_PANEL_PX.height,
+      0,
+      width,
+      height
+    );
+    return { width: width.value, height: height.value };
   }
 
   isStyledPopup(document) {

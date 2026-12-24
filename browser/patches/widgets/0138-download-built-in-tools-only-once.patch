@@ -1,0 +1,16 @@
+--- a/toolkit/components/enterprisepolicies/PoliciesHelpers.sys.mjs
++++ b/toolkit/components/enterprisepolicies/PoliciesHelpers.sys.mjs
+@@ -797,11 +797,9 @@
+ ) {
+   if (
+     existingAddon &&
+-    existingAddon.sourceURI &&
+-    existingAddon.sourceURI.spec == url &&
+-    !existingAddon.sourceURI.schemeIs("file")
++    !existingAddon.sourceURI?.schemeIs("file")
+   ) {
+-    // It's the same addon, don't reinstall.
++    // It updates itself once it is there, so never download it again.
+     return;
+   }
+ 

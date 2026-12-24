@@ -1,0 +1,114 @@
+:root:root {
+  & .permatoolbar {
+    align-items: center;
+    padding: 6px 10px;
+    border-color: var(--meliodas-line);
+    font-size: 14px;
+
+    & > div {
+      align-items: center;
+      gap: 2px;
+
+      &:has(> .logConsole) {
+        margin-inline-start: auto;
+      }
+    }
+
+    & button.iconified {
+      min-height: 30px;
+      padding-inline: 7px;
+
+      & > .fa-icon {
+        font-size: 18px;
+      }
+    }
+
+    & button.active {
+      fill: var(--accent-surface-1);
+    }
+
+    & .wikilink {
+      padding-inline: 8px;
+      color: var(--meliodas-muted);
+      fill: currentColor;
+      font-size: 18px;
+    }
+  }
+
+  & #pageSelector {
+    width: min(50vw, 460px);
+    padding: 4px 10px;
+  }
+
+  & #showpopup > .fa-icon {
+    width: 18px;
+    height: 18px;
+    background: currentColor;
+    mask: url("chrome://browser/content/meliodastools/icons/panel/hawk.svg") center / contain no-repeat;
+
+    & > svg {
+      display: none;
+    }
+  }
+
+  & #inspectors {
+    font-family: var(--font-family);
+  }
+
+  & .inspector {
+    border-color: var(--meliodas-line);
+  }
+
+  & #netInspector #filterInput {
+    align-items: center;
+    border: 1px solid var(--meliodas-line);
+    border-radius: 9px;
+    background: var(--meliodas-surface);
+    overflow: clip;
+
+    & > input {
+      border: none;
+      background: none;
+    }
+  }
+
+  & #netInspector #filterExprButton:is(.active, .expanded) {
+    background-color: var(--meliodas-accent-soft);
+  }
+
+  & #netInspector #filterExprPicker {
+    border: 1px solid var(--meliodas-line);
+    border-radius: 12px;
+    background: var(--meliodas-surface);
+    box-shadow: var(--meliodas-glass-shadow);
+    overflow: clip;
+
+    & > div {
+      border-color: var(--meliodas-line);
+      border-style: solid;
+    }
+
+    & span[data-filtex] {
+      border-radius: 7px;
+    }
+  }
+
+  & #vwRenderer .logEntry > div {
+    border-block-end: 1px solid var(--meliodas-line);
+
+    & > span {
+      padding: 3px 6px;
+      border-inline-start: none;
+    }
+
+    &[data-tabid="-1"] {
+      text-shadow: none;
+    }
+
+    &[data-type="tabLoad"] {
+      color: var(--meliodas-text);
+      background-color: var(--meliodas-active-tab);
+      font-weight: 600;
+    }
+  }
+}

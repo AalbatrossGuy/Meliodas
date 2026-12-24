@@ -63,7 +63,7 @@ function createTotal(document, translate) {
   return { element, number };
 }
 
-export function createTiles(document, translate) {
+export function createTiles(document, translate, realName) {
   const more = createElement(document, "button", {
     type: "button",
     class: "hawk-expander",
@@ -81,7 +81,10 @@ export function createTiles(document, translate) {
       tiles.numbers.element,
       tiles.domains.element,
       tiles.total.element,
-      more
+      more,
+      block(document, "hawk-credit", [
+        translate("hawk-credit", { tool: realName }),
+      ])
     );
   return tiles;
 }

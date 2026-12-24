@@ -1,0 +1,309 @@
+:root:root {
+  & body {
+    background-color: var(--meliodas-page);
+    font: 14px/1.5 var(--font-family);
+  }
+
+  & button {
+    min-height: 32px;
+    padding-inline: 14px;
+    border: none;
+    font-family: inherit;
+    font-weight: 600;
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-surface-1);
+      outline-offset: 2px;
+    }
+  }
+
+  & :is(select, textarea, input:is([type="search"], [type="number"], [type="text"], :not([type]))) {
+    box-sizing: border-box;
+    min-height: 30px;
+    padding: 4px 10px;
+    border: 1px solid var(--meliodas-line);
+    border-radius: 9px;
+    color: var(--meliodas-text);
+    background-color: var(--meliodas-surface);
+    font: inherit;
+    font-size: 13px;
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-surface-1);
+      outline-offset: -1px;
+    }
+  }
+
+  & textarea {
+    padding: 10px 12px;
+    font-family: ui-monospace, monospace;
+    font-size: var(--monospace-size);
+  }
+
+  & :is(code, .code) {
+    border-radius: 6px;
+  }
+
+  & .checkbox > input[type="checkbox"] + svg {
+    border-width: 1.5px;
+    border-radius: 5px;
+  }
+
+  & .checkbox:focus-within {
+    border-radius: 5px;
+    outline: 2px solid var(--accent-surface-1);
+    outline-offset: 2px;
+  }
+
+  & label:hover .checkbox:not([disabled]) {
+    border-radius: 5px;
+  }
+
+  & .fa-icon.info {
+    opacity: 0.7;
+
+    &:hover {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  & body:has(> :is(.fieldset, .body)) {
+    padding: 28px 32px 0;
+  }
+
+  & body:has(> .fieldset) {
+    margin-bottom: 40px;
+
+    & > hr {
+      display: none;
+    }
+
+    & > .fieldset {
+      box-sizing: border-box;
+      max-width: 720px;
+      margin: 0 auto 16px;
+      padding: 12px 18px;
+      border-radius: var(--meliodas-card-radius);
+      background: var(--meliodas-surface);
+      box-shadow: var(--meliodas-card-shadow);
+    }
+  }
+
+  & .fieldset-header {
+    margin-block: 2px 8px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  & body > .body {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 720px;
+    margin-inline: auto;
+    padding: 0;
+
+    & > :is(#lists, .a, .b, .c, .d, .e, div:not(.liul):has(> .li)) {
+      box-sizing: border-box;
+      max-width: none;
+      margin-block-end: 16px;
+      padding: 12px 18px;
+      border-radius: var(--meliodas-card-radius);
+      background: var(--meliodas-surface);
+      box-shadow: var(--meliodas-card-shadow);
+    }
+
+    & > .liul {
+      margin-inline-start: 18px;
+    }
+
+    & > div:is(:empty, :has(> .li:only-child:empty)) {
+      display: none;
+    }
+  }
+
+  & .body > :is(.a, .b, .c, .d) > :is(h3, p, .supportEntry) {
+    margin-block: 6px;
+  }
+
+  & .body > :is(.a, .b, .c, .d) > hr {
+    display: none;
+  }
+
+  & .body > .e {
+    & hr {
+      width: 100%;
+      border-color: var(--meliodas-line);
+    }
+
+    & > .supportEntry > button {
+      align-self: flex-start;
+    }
+  }
+
+  & #actions {
+    margin: -8px 0 8px;
+    padding-block: 8px;
+    background-color: var(--meliodas-page);
+  }
+
+  & #lists .searchfield {
+    margin-inline-start: 0;
+  }
+
+  & #lists .fa-icon:hover {
+    transform: none;
+  }
+
+  & body > .body ~ .codeMirrorContainer {
+    box-sizing: border-box;
+    width: calc(100% + 64px);
+    margin: 12px -32px 0;
+    border-block-start: 1px solid var(--meliodas-line);
+  }
+
+  & #ruleFilter {
+    margin-inline: -32px;
+    border-block: 1px solid var(--meliodas-line);
+
+    & + .codeMirrorContainer {
+      margin-block-start: 0;
+      border: none;
+    }
+  }
+
+  & #rootContainer {
+    box-sizing: border-box;
+    width: min(100%, 640px);
+    height: max-content;
+    padding: 28px;
+    border-radius: 18px;
+    background: var(--meliodas-surface);
+    box-shadow: var(--meliodas-card-shadow);
+
+    & > * {
+      margin-block-end: 20px;
+    }
+
+    & #warningSign {
+      font-size: 48px;
+    }
+
+    & #actionContainer > button {
+      margin: 0;
+    }
+  }
+
+  & body:has(> #dashboard-nav) {
+    flex-direction: row;
+
+    & > iframe {
+      width: auto;
+      min-width: 0;
+      height: 100%;
+    }
+  }
+
+  & #dashboard-nav {
+    box-sizing: border-box;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    width: 212px;
+    height: 100%;
+    padding: 22px 12px 14px;
+    border: none;
+    border-inline-end: 1px solid var(--meliodas-line);
+    background: var(--meliodas-surface);
+
+    & > span {
+      flex: 1;
+      flex-direction: column;
+      gap: 1px;
+      min-height: 0;
+      overflow: hidden auto;
+    }
+
+    & .logo {
+      padding: 0 10px 12px;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    & .wikilink {
+      display: none;
+    }
+
+    & .hawk-credit {
+      margin: 10px 10px 0;
+      color: var(--meliodas-muted);
+      font-size: 12px;
+      line-height: 16px;
+    }
+  }
+
+  & .tabButton:is(button) {
+    flex: none;
+    justify-content: flex-start;
+    min-height: 30px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 9px;
+    font: 14px/1.2 var(--font-family);
+    letter-spacing: normal;
+    text-align: start;
+    transition: background-color var(--meliodas-fast) ease-out;
+
+    &:not(.selected):hover {
+      background-color: var(--meliodas-hover);
+    }
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+
+    &.selected {
+      border: none;
+      color: var(--meliodas-text);
+      background-color: var(--meliodas-accent-soft);
+      font-weight: 600;
+    }
+  }
+
+  @media (max-width: 640px) {
+    & body:has(> #dashboard-nav) {
+      flex-direction: column;
+    }
+
+    & #dashboard-nav {
+      width: 100%;
+      height: auto;
+      padding: 8px;
+      border-inline-end: none;
+      border-block-end: 1px solid var(--meliodas-line);
+
+      & > span {
+        flex-direction: row;
+        overflow: auto hidden;
+      }
+
+      & .logo {
+        display: none;
+      }
+
+      & .hawk-credit {
+        margin: 4px 10px 0;
+      }
+    }
+
+    & body:has(> :is(.fieldset, .body)) {
+      padding: 16px 16px 0;
+    }
+
+    & :is(body > .body ~ .codeMirrorContainer, #ruleFilter) {
+      width: calc(100% + 32px);
+      margin-inline: -16px;
+    }
+  }
+}

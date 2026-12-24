@@ -1,12 +1,22 @@
 const CONTENT_ROOT = "chrome://browser/content/meliodastools";
 const TOKENS_STYLESHEET = "chrome://browser/content/meliodaslook/tokens.css";
 
+const lazy = {};
+
+ChromeUtils.defineESModuleGetters(lazy, {
+  ExtensionParent: "resource://gre/modules/ExtensionParent.sys.mjs",
+  setTimeout: "resource://gre/modules/Timer.sys.mjs",
+});
+
+const PANEL_WAIT_LIMIT_MS = 600;
+const PASSWORD_TOOL_ID = "{446900e4-71c2-419f-a6a7-df9c091e268b}";
+
 let isPanelActorRegistered = false;
 
 const TOOLS = [
   {
     extensionId: "uBlock0@raymondhill.net",
-    name: "Hawk",
+    name: "MelGuard",
     realName: "uBlock Origin",
     credit: "Raymond Hill and contributors",
     icon: `${CONTENT_ROOT}/icons/hawk.svg`,
@@ -17,21 +27,32 @@ const TOOLS = [
         word: "Off",
       },
     ],
+    panelActor: "HawkPanel",
     panelStylesheets: [
       `${CONTENT_ROOT}/hawk-panel.css`,
       `${CONTENT_ROOT}/hawk-panel-tiles.css`,
     ],
+    pageStylesheets: [
+      `${CONTENT_ROOT}/hawk-page-colors.css`,
+      `${CONTENT_ROOT}/hawk-page.css`,
+      `${CONTENT_ROOT}/hawk-log.css`,
+    ],
     settingsPage: "dashboard.html",
   },
   {
-    extensionId: "{446900e4-71c2-419f-a6a7-df9c091e268b}",
-    name: "Boar",
+    extensionId: PASSWORD_TOOL_ID,
+    name: "MelPass",
     realName: "Bitwarden",
     credit: "Bitwarden Inc.",
     icon: `${CONTENT_ROOT}/icons/boar.svg`,
     stateIcons: [
       { marker: "_locked", icon: `${CONTENT_ROOT}/icons/boar-locked.svg` },
       { marker: "_gray", icon: `${CONTENT_ROOT}/icons/boar-signed-out.svg` },
+    ],
+    panelStylesheets: [`${CONTENT_ROOT}/melpass-panel.css`],
+    pageStylesheets: [
+      `${CONTENT_ROOT}/melpass-colors.css`,
+      `${CONTENT_ROOT}/melpass-page.css`,
     ],
     settingsPage: "popup/index.html?uilocation=tab#/tabs/settings",
   },
@@ -58,11 +79,59 @@ function registerPanelActor() {
   });
 }
 
+const PAGES = [
+  "dashboard",
+  "settings",
+  "3p-filters",
+  "1p-filters",
+  "dyna-rules",
+  "whitelist",
+  "support",
+  "about",
+  "advanced-settings",
+  "asset-viewer",
+  "code-viewer",
+  "document-blocked",
+  "logger-ui",
+];
+
 export const BuiltInTools = {
   all: TOOLS,
 
+  init() {
+    ChromeUtils.registerWindowActor("HawkPage", {
+      child: {
+        esModuleURI:
+          "moz-src:///browser/components/meliodastools/HawkPageChild.sys.mjs",
+        events: { DOMWindowCreated: {}, DOMContentLoaded: {} },
+      },
+      allFrames: true,
+      matches: PAGES.map(page => `moz-extension://*/${page}.html*`),
+      remoteTypes: ["extension"],
+    });
+    ChromeUtils.registerWindowActor("MelPassPage", {
+      child: {
+        esModuleURI:
+          "moz-src:///browser/components/meliodastools/MelPassPageChild.sys.mjs",
+        events: { DOMWindowCreated: {}, DOMContentLoaded: {} },
+      },
+      matches: ["moz-extension://*/popup/index.html*"],
+      remoteTypes: ["extension"],
+    });
+  },
+
   get(extensionId) {
     return TOOLS.find(tool => tool.extensionId === extensionId);
+  },
+
+  get passwordTool() {
+    return this.get(PASSWORD_TOOL_ID);
+  },
+
+  passwordsAction() {
+    const extension = WebExtensionPolicy.getByID(PASSWORD_TOOL_ID)?.extension;
+    const { apiManager } = lazy.ExtensionParent;
+    return extension && apiManager.global.browserActionFor?.(extension);
   },
 
   isToolWidget(id) {
@@ -98,8 +167,34 @@ export const BuiltInTools = {
     if (!this.hasOwnPanelLook(extensionId)) {
       return [];
     }
+    const { panelActor, panelStylesheets } = this.get(extensionId);
+    if (!panelActor) {
+      return panelStylesheets;
+    }
     registerPanelActor();
-    return [TOKENS_STYLESHEET, ...this.get(extensionId).panelStylesheets];
+    return [TOKENS_STYLESHEET, ...panelStylesheets];
+  },
+
+  async finishedPanelSize(extensionId, browser, whenLoaded) {
+    const panelActor = this.get(extensionId)?.panelActor;
+    if (!panelActor) {
+      return null;
+    }
+    const size = whenLoaded
+      .then(() =>
+        browser.browsingContext.currentWindowGlobal
+          .getActor(panelActor)
+          .sendQuery("HawkPanel:FinishedSize")
+      )
+      .catch(() => null);
+    const limit = new Promise(resolve =>
+      lazy.setTimeout(resolve, PANEL_WAIT_LIMIT_MS, null)
+    );
+    return Promise.race([size, limit]);
+  },
+
+  pageStylesheets(extensionId) {
+    return [TOKENS_STYLESHEET, ...this.get(extensionId).pageStylesheets];
   },
 
   openSettings(tool, win) {

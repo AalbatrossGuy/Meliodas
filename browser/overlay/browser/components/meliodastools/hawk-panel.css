@@ -6,8 +6,8 @@
   --hawk-tile: light-dark(rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.085));
   --hawk-tile-hover: light-dark(rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.15));
   --hawk-tile-edge: light-dark(#ffffff, rgba(255, 255, 255, 0.1));
-  --hawk-tile-shadow: light-dark(rgba(10, 40, 30, 0.1), rgba(0, 0, 0, 0.2));
-  --hawk-off-fill: light-dark(rgba(23, 97, 79, 0.1), rgba(255, 255, 255, 0.13));
+  --hawk-tile-shadow: light-dark(rgba(20, 24, 28, 0.1), rgba(0, 0, 0, 0.2));
+  --hawk-off-fill: var(--meliodas-glass-row);
 
   color-scheme: light dark;
   background: transparent !important;

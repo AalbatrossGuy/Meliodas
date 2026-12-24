@@ -1,0 +1,65 @@
+:root:root {
+  color-scheme: light dark;
+
+  --font-sans: system-ui, sans-serif;
+
+  --color-bg-primary: var(--meliodas-page);
+  --color-bg-secondary: var(--meliodas-surface);
+  --color-bg-tertiary: var(--meliodas-sunken);
+  --color-bg-quaternary: var(--meliodas-active-tab);
+  --color-bg-inactive: var(--meliodas-sunken);
+  --color-bg-hover: var(--meliodas-hover);
+  --color-hover-default: var(--meliodas-hover);
+
+  --color-bg-brand: var(--meliodas-accent);
+  --color-bg-brand-strong: var(--meliodas-accent-hover);
+  --color-bg-brand-stronger: var(--meliodas-accent-pressed);
+  --color-bg-brand-softer: var(--meliodas-accent-soft);
+  --color-bg-brand-soft: var(--meliodas-accent-soft);
+  --color-bg-brand-medium: var(--meliodas-active-tab);
+
+  --color-fg-heading: var(--meliodas-text);
+  --color-fg-body: var(--meliodas-text);
+  --color-fg-body-subtle: var(--meliodas-muted);
+  --color-fg-inactive: color-mix(in srgb, var(--meliodas-muted) 70%, transparent);
+  --color-fg-contrast: var(--meliodas-on-accent);
+  --color-fg-brand: var(--meliodas-accent);
+  --color-fg-brand-soft: var(--meliodas-accent);
+  --color-fg-brand-strong: var(--meliodas-accent);
+  --color-fg-danger: var(--meliodas-danger);
+  --color-fg-warning: var(--meliodas-warning);
+
+  --color-border-base: var(--meliodas-line);
+  --color-border-light: var(--meliodas-line);
+  --color-border-muted: var(--meliodas-line);
+  --color-border-strong: var(--meliodas-divider);
+  --color-border-brand: var(--meliodas-accent);
+  --color-border-brand-soft: var(--meliodas-line);
+  --color-border-brand-strong: var(--meliodas-accent-hover);
+  --color-border-focus: var(--meliodas-accent);
+
+  --color-illustration-stroke: var(--meliodas-text);
+  --color-illustration-fill-primary: var(--meliodas-surface);
+  --color-illustration-fill-secondary: var(--meliodas-active-tab);
+  --color-illustration-fill-tertiary: var(--meliodas-sunken);
+  --color-illustration-fill-accent: color-mix(in srgb, var(--meliodas-accent) 35%, var(--meliodas-surface));
+
+  --color-background: from var(--meliodas-page) r g b;
+  --color-background-alt: from var(--meliodas-page) r g b;
+  --color-background-alt2: from var(--meliodas-sunken) r g b;
+  --color-background-alt3: from var(--meliodas-active-tab) r g b;
+  --color-background-alt4: from var(--meliodas-page) r g b;
+  --color-text-main: from var(--meliodas-text) r g b;
+  --color-text-muted: from var(--meliodas-muted) r g b;
+  --color-text-contrast: from var(--meliodas-on-accent) r g b;
+  --color-primary-100: from var(--meliodas-active-tab) r g b;
+  --color-primary-600: from var(--meliodas-accent) r g b;
+  --color-primary-700: from var(--meliodas-accent-hover) r g b;
+  --color-secondary-100: from var(--meliodas-sunken) r g b;
+  --color-secondary-300: from var(--meliodas-line) r g b;
+  --color-secondary-500: from var(--meliodas-muted) r g b;
+  --color-secondary-600: from var(--meliodas-muted) r g b;
+  --color-secondary-700: from var(--meliodas-text) r g b;
+  --color-marketing-logo: from var(--meliodas-text) r g b;
+  --color-illustration-logo: from var(--meliodas-text) r g b;
+}

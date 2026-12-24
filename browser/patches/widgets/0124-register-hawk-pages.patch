@@ -1,0 +1,10 @@
+--- a/browser/components/BrowserComponents.manifest
++++ b/browser/components/BrowserComponents.manifest
+@@ -268,6 +268,7 @@
+ category browser-before-ui-startup moz-src:///browser/components/meliodasfixer/SiteExceptions.sys.mjs SiteExceptions.init
+ category browser-before-ui-startup moz-src:///browser/components/meliodasleakguard/LeakGuard.sys.mjs LeakGuard.init
+ category browser-before-ui-startup moz-src:///browser/components/meliodasstart/EarlyRequests.sys.mjs EarlyRequests.init
++category browser-before-ui-startup moz-src:///browser/components/meliodastools/BuiltInTools.sys.mjs BuiltInTools.init
+ category browser-idle-startup moz-src:///browser/components/meliodasstart/LateStart.sys.mjs LateStart.run
+ category browser-before-ui-startup moz-src:///browser/components/meliodashandover/HandoverGuard.sys.mjs HandoverGuard.init
+ category browser-before-ui-startup moz-src:///browser/components/meliodasdashboard/BlockedRequestCounter.sys.mjs BlockedRequestCounter.init
