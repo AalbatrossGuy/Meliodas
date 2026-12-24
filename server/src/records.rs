@@ -7,7 +7,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::AppState;
 use crate::auth::Account;
-use crate::push::ChangeNotice;
 
 const LARGE_COLLECTIONS: [&str; 4] = ["pages", "page-pictures", "parked-contents", "editor-drafts"];
 const ALLOWED_COLLECTIONS: [&str; 11] = [
@@ -23,35 +22,10 @@ const ALLOWED_COLLECTIONS: [&str; 11] = [
     LARGE_COLLECTIONS[3],
     "editor-library",
 ];
-const MAX_BATCH_RECORDS: usize = 500;
-const MAX_RECORD_ID_LENGTH: usize = 128;
+pub const MAX_RECORD_ID_LENGTH: usize = 128;
 const MAX_PAYLOAD_LENGTH: usize = 256 * 1024;
 const MAX_LARGE_PAYLOAD_LENGTH: usize = 1024 * 1024;
 const DEFAULT_PAGE_SIZE: i64 = 1000;
-
-#[derive(Deserialize)]
-pub struct IncomingRecord {
-    id: String,
-    payload: String,
-    #[serde(default)]
-    deleted: bool,
-}
-
-#[derive(Deserialize)]
-pub struct UploadBody {
-    records: Vec<IncomingRecord>,
-}
-
-#[derive(Serialize)]
-pub struct UploadResult {
-    cursor: i64,
-}
-
-#[derive(Deserialize)]
-pub struct UploadQuery {
-    #[serde(default)]
-    device: String,
-}
 
 #[derive(Deserialize)]
 pub struct ChangesQuery {
@@ -68,6 +42,7 @@ pub struct StoredRecord {
     payload: String,
     deleted: bool,
     cursor: i64,
+    stored_at: i64,
     #[serde(skip)]
     origin_device: String,
 }
@@ -78,91 +53,25 @@ pub struct ChangesPage {
     cursor: i64,
     more: bool,
     store: String,
+    time: i64,
 }
 
 pub fn is_plain_text(value: &str) -> bool {
     !value.chars().any(char::is_control)
 }
 
-fn checked_collection(collection: &str) -> Result<(), StatusCode> {
+pub fn checked_collection(collection: &str) -> Result<(), StatusCode> {
     if ALLOWED_COLLECTIONS.contains(&collection) {
         return Ok(());
     }
     Err(StatusCode::NOT_FOUND)
 }
 
-fn payload_limit(collection: &str) -> usize {
+pub fn payload_limit(collection: &str) -> usize {
     if LARGE_COLLECTIONS.contains(&collection) {
         return MAX_LARGE_PAYLOAD_LENGTH;
     }
     MAX_PAYLOAD_LENGTH
-}
-
-fn checked_batch(records: &[IncomingRecord], payload_limit: usize) -> Result<(), StatusCode> {
-    let batch_too_large = records.is_empty() || records.len() > MAX_BATCH_RECORDS;
-    let record_invalid = records.iter().any(|record| {
-        record.id.is_empty()
-            || record.id.len() > MAX_RECORD_ID_LENGTH
-            || !is_plain_text(&record.id)
-            || !is_plain_text(&record.payload)
-            || record.payload.len() > payload_limit
-    });
-    if batch_too_large || record_invalid {
-        return Err(StatusCode::UNPROCESSABLE_ENTITY);
-    }
-    Ok(())
-}
-
-pub async fn upload_records(
-    State(state): State<Arc<AppState>>,
-    account: Account,
-    Path(collection): Path<String>,
-    Query(upload): Query<UploadQuery>,
-    Json(body): Json<UploadBody>,
-) -> Result<Json<UploadResult>, StatusCode> {
-    checked_collection(&collection)?;
-    checked_batch(&body.records, payload_limit(&collection))?;
-    if upload.device.len() > MAX_RECORD_ID_LENGTH || !is_plain_text(&upload.device) {
-        return Err(StatusCode::UNPROCESSABLE_ENTITY);
-    }
-    let mut transaction = state.database.begin().await.map_err(internal_error)?;
-    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
-        .bind(format!("{}/{}", account.subject, collection))
-        .execute(&mut *transaction)
-        .await
-        .map_err(internal_error)?;
-    let mut cursor = 0;
-    for record in &body.records {
-        cursor = sqlx::query_scalar::<_, i64>(
-            "INSERT INTO sync_records \
-                 (account_subject, collection, record_id, payload, is_deleted, \
-                  origin_device) \
-             VALUES ($1, $2, $3, $4, $5, $6) \
-             ON CONFLICT (account_subject, collection, record_id) DO UPDATE \
-             SET payload = EXCLUDED.payload, \
-                 is_deleted = EXCLUDED.is_deleted, \
-                 origin_device = EXCLUDED.origin_device, \
-                 change_cursor = nextval('record_change_sequence') \
-             RETURNING change_cursor",
-        )
-        .bind(&account.subject)
-        .bind(&collection)
-        .bind(&record.id)
-        .bind(&record.payload)
-        .bind(record.deleted)
-        .bind(&upload.device)
-        .fetch_one(&mut *transaction)
-        .await
-        .map_err(internal_error)?;
-    }
-    transaction.commit().await.map_err(internal_error)?;
-    let _ = state.change_notices.send(ChangeNotice {
-        account_subject: account.subject,
-        collection,
-        cursor,
-        origin_device: upload.device,
-    });
-    Ok(Json(UploadResult { cursor }))
 }
 
 pub async fn fetch_record(
@@ -176,7 +85,8 @@ pub async fn fetch_record(
     }
     sqlx::query_as::<_, StoredRecord>(
         "SELECT record_id AS id, payload, is_deleted AS deleted, \
-                change_cursor AS cursor, origin_device \
+                change_cursor AS cursor, origin_device, \
+                (EXTRACT(EPOCH FROM stored_at) * 1000)::BIGINT AS stored_at \
          FROM sync_records \
          WHERE account_subject = $1 AND collection = $2 AND record_id = $3",
     )
@@ -203,7 +113,8 @@ pub async fn list_changes(
         .clamp(1, DEFAULT_PAGE_SIZE);
     let mut records = sqlx::query_as::<_, StoredRecord>(
         "SELECT record_id AS id, payload, is_deleted AS deleted, \
-                change_cursor AS cursor, origin_device \
+                change_cursor AS cursor, origin_device, \
+                (EXTRACT(EPOCH FROM stored_at) * 1000)::BIGINT AS stored_at \
          FROM sync_records \
          WHERE account_subject = $1 AND collection = $2 AND change_cursor > $3 \
          ORDER BY change_cursor \
@@ -231,7 +142,15 @@ pub async fn list_changes(
         cursor,
         more,
         store: state.store_id.clone(),
+        time: server_time(&state).await?,
     }))
+}
+
+async fn server_time(state: &AppState) -> Result<i64, StatusCode> {
+    sqlx::query_scalar::<_, i64>("SELECT (EXTRACT(EPOCH FROM now()) * 1000)::BIGINT")
+        .fetch_one(&state.database)
+        .await
+        .map_err(internal_error)
 }
 
 async fn newest_cursor(state: &AppState) -> Result<i64, StatusCode> {
@@ -251,27 +170,12 @@ pub fn internal_error(error: sqlx::Error) -> StatusCode {
 
 #[cfg(test)]
 mod tests {
-    use super::{IncomingRecord, checked_batch, is_plain_text};
-
-    fn record(id: &str) -> IncomingRecord {
-        IncomingRecord {
-            id: id.to_owned(),
-            payload: "sealed".to_owned(),
-            deleted: false,
-        }
-    }
+    use super::is_plain_text;
 
     #[test]
     fn control_characters_are_not_plain_text() {
         assert!(is_plain_text("site-fix:3f2a"));
         assert!(!is_plain_text("a\u{0}b"));
         assert!(!is_plain_text("line\nbreak"));
-    }
-
-    #[test]
-    fn batches_with_control_characters_in_ids_are_refused() {
-        assert!(checked_batch(&[record("plain")], 100).is_ok());
-        assert!(checked_batch(&[record("a\u{0}b")], 100).is_err());
-        assert!(checked_batch(&[], 100).is_err());
     }
 }

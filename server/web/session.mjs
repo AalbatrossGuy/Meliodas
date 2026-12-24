@@ -54,7 +54,7 @@ export async function startSignIn() {
   authorizationUrl.search = new URLSearchParams({
     client_id,
     response_type: "code",
-    scope: "openid",
+    scope: "openid profile email",
     redirect_uri: REDIRECT_URI,
     state,
     code_challenge: toBase64Url(new Uint8Array(digest)),

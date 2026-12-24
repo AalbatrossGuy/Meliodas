@@ -10,7 +10,13 @@ import { forget, remember, rememberedCiphers, unlock } from "./vault.mjs";
 import { renderView } from "./views.mjs";
 
 const COLLECTIONS = ["tabs", "bookmarks", "history"];
+const NOT_ALLOWED = "This account is not allowed to use this sync server.";
 const SCREENS = ["sign-in-button", "unlock-form", "library"];
+
+const UNLOCK_PROBLEMS = {
+  "sync-server-403": NOT_ALLOWED,
+  "sync-server-404": "Set up sync in Meliodas on your computer first.",
+};
 
 const element = id => document.getElementById(id);
 
@@ -54,6 +60,11 @@ function showSignedOut() {
   show("sign-in-button", "Sign in to see your synced tabs, bookmarks and history.");
 }
 
+function showRefused() {
+  showSignedOut();
+  element("status-line").textContent = NOT_ALLOWED;
+}
+
 function countIn(pickSize) {
   return [...library.values()].reduce(
     (total, collection) => total + pickSize(collection),
@@ -89,6 +100,7 @@ function startLiveUpdates() {
     onOpen: showLibraryState,
     onChange: collection => refresh([collection]).catch(() => null),
     onSignedOut: showSignedOut,
+    onRefused: showRefused,
   });
 }
 
@@ -111,10 +123,8 @@ async function submitRecoveryKey(event) {
     }
     openLibrary(ciphers);
   } catch (error) {
-    const missingKey = error.message === "sync-server-404";
-    element("status-line").textContent = missingKey
-      ? "Set up sync in Meliodas on your computer first."
-      : "That recovery key did not work.";
+    element("status-line").textContent =
+      UNLOCK_PROBLEMS[error.message] ?? "That recovery key did not work.";
   } finally {
     input.value = "";
   }

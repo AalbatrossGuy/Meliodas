@@ -38,6 +38,7 @@ function lastVisit(page) {
 
 function historyGroups(records) {
   const pages = [...records.values()]
+    .filter(page => page.histUri)
     .map(page => ({ ...link(page.title, page.histUri), visitedAt: lastVisit(page) }))
     .sort((first, second) => second.visitedAt - first.visitedAt);
   const pagesByDay = Map.groupBy(pages, page =>

@@ -1,10 +1,12 @@
 mod auth;
+mod connections;
 mod devices;
 mod events;
 mod keys;
 mod push;
 mod records;
 mod settings;
+mod uploads;
 mod web;
 
 use std::sync::Arc;
@@ -21,6 +23,7 @@ use tower_http::services::ServeDir;
 use tower_http::trace::TraceLayer;
 
 use crate::auth::TokenVerifier;
+use crate::connections::LiveConnections;
 use crate::push::ChangeNotice;
 use crate::settings::Settings;
 
@@ -32,6 +35,8 @@ pub struct AppState {
     pub token_verifier: TokenVerifier,
     pub change_notices: broadcast::Sender<ChangeNotice>,
     pub store_id: String,
+    pub account_bytes: i64,
+    pub live_connections: LiveConnections,
 }
 
 fn build_router(state: Arc<AppState>, settings: &Settings) -> Router {
@@ -41,7 +46,7 @@ fn build_router(state: Arc<AppState>, settings: &Settings) -> Router {
         .route("/healthz", get(|| async { "ok" }))
         .route(
             "/v1/collections/{collection}/records",
-            get(records::list_changes).post(records::upload_records),
+            get(records::list_changes).post(uploads::upload_records),
         )
         .route(
             "/v1/collections/{collection}/records/{record_id}",
@@ -83,12 +88,22 @@ async fn main() {
         .fetch_one(&database)
         .await
         .expect("store identity missing");
+    sqlx::query("DELETE FROM staged_records WHERE staged_at < now() - INTERVAL '1 hour'")
+        .execute(&database)
+        .await
+        .expect("cannot drop abandoned uploads");
     let (change_notices, _) = broadcast::channel(CHANGE_NOTICE_BUFFER);
     let state = Arc::new(AppState {
         database,
-        token_verifier: TokenVerifier::new(settings.issuer_url.clone(), settings.client_id.clone()),
+        token_verifier: TokenVerifier::new(
+            settings.issuer_url.clone(),
+            settings.client_id.clone(),
+            settings.role.clone(),
+        ),
         change_notices,
         store_id,
+        account_bytes: settings.account_bytes,
+        live_connections: LiveConnections::default(),
     });
     let listener = TcpListener::bind(settings.bind_address)
         .await

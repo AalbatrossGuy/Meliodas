@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use axum::extract::FromRequestParts;
@@ -21,6 +22,22 @@ struct AccessClaims {
     sub: String,
     azp: Option<String>,
     typ: Option<String>,
+    #[serde(default)]
+    resource_access: HashMap<String, ClientAccess>,
+}
+
+#[derive(Default, Deserialize)]
+struct ClientAccess {
+    #[serde(default)]
+    roles: Vec<String>,
+}
+
+impl AccessClaims {
+    fn roles_on(&self, client_id: &str) -> &[String] {
+        self.resource_access
+            .get(client_id)
+            .map_or(&[], |access| access.roles.as_slice())
+    }
 }
 
 pub struct Account {
@@ -51,16 +68,19 @@ impl CachedKeys {
 pub struct TokenVerifier {
     issuer_url: String,
     client_id: String,
+    sync_role: String,
     http_client: reqwest::Client,
     cache: RwLock<CachedKeys>,
     refresh_turn: Mutex<()>,
+    role_was_used: AtomicBool,
 }
 
 impl TokenVerifier {
-    pub fn new(issuer_url: String, client_id: String) -> Self {
+    pub fn new(issuer_url: String, client_id: String, sync_role: String) -> Self {
         Self {
             issuer_url,
             client_id,
+            sync_role,
             http_client: reqwest::Client::builder()
                 .timeout(KEY_FETCH_TIMEOUT)
                 .build()
@@ -71,6 +91,7 @@ impl TokenVerifier {
                 failed_at: None,
             }),
             refresh_turn: Mutex::new(()),
+            role_was_used: AtomicBool::new(false),
         }
     }
 
@@ -147,9 +168,29 @@ impl TokenVerifier {
         if wrong_client || not_access_token {
             return Err(StatusCode::UNAUTHORIZED);
         }
+        self.check_role(&claims)?;
         Ok(Account {
             subject: claims.sub,
         })
+    }
+
+    fn note_first_role_use(&self) {
+        if !self.role_was_used.swap(true, Ordering::Relaxed) {
+            tracing::info!("the sync role from Keycloak works");
+        }
+    }
+
+    fn check_role(&self, claims: &AccessClaims) -> Result<(), StatusCode> {
+        let roles = claims.roles_on(&self.client_id);
+        if roles.contains(&self.sync_role) {
+            self.note_first_role_use();
+            return Ok(());
+        }
+        tracing::warn!(
+            roles_on_this_client = roles.len(),
+            "refused an account without the sync role"
+        );
+        Err(StatusCode::FORBIDDEN)
     }
 }
 
@@ -167,5 +208,45 @@ impl FromRequestParts<Arc<AppState>> for Account {
             .and_then(|value| value.strip_prefix("Bearer "))
             .ok_or(StatusCode::UNAUTHORIZED)?;
         state.token_verifier.verify(token).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use axum::http::StatusCode;
+
+    use super::{AccessClaims, TokenVerifier};
+
+    fn verdict(token_body: &str) -> Result<(), StatusCode> {
+        let claims: AccessClaims = serde_json::from_str(token_body).expect("claims");
+        TokenVerifier::new(
+            "https://sign-in.test".to_owned(),
+            "meliodas".to_owned(),
+            "may-sync".to_owned(),
+        )
+        .check_role(&claims)
+    }
+
+    fn verdict_for(resource_access: &str) -> Result<(), StatusCode> {
+        verdict(&format!(
+            r#"{{"sub": "1", "realm_access": {{"roles": ["may-sync"]}}, "resource_access": {resource_access}}}"#
+        ))
+    }
+
+    #[test]
+    fn the_role_on_the_sync_client_is_enough() {
+        assert!(verdict_for(r#"{"meliodas": {"roles": ["other", "may-sync"]}}"#).is_ok());
+    }
+
+    #[test]
+    fn the_same_role_elsewhere_does_not_count() {
+        assert!(verdict_for(r#"{"account": {"roles": ["may-sync"]}}"#).is_err());
+    }
+
+    #[test]
+    fn only_the_exact_role_counts() {
+        assert!(verdict_for(r#"{"meliodas": {"roles": ["May-Sync", "may-sync-admin"]}}"#).is_err());
+        assert!(verdict_for(r#"{"meliodas": {}}"#).is_err());
+        assert!(verdict(r#"{"sub": "1"}"#).is_err());
     }
 }

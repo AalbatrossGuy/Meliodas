@@ -5,6 +5,7 @@ export class LibraryCollection {
     this.cipher = cipher;
     this.cursor = 0;
     this.records = new Map();
+    this.versions = new Map();
     this.unreadableIds = new Set();
     this.pendingPull = Promise.resolve();
   }
@@ -26,17 +27,22 @@ export class LibraryCollection {
     } while (page.more);
   }
 
-  async store({ id, payload, deleted }) {
-    this.unreadableIds.delete(id);
-    if (deleted) {
-      this.records.delete(id);
-      return;
-    }
-    const fields = await this.cipher.open(id, payload).catch(() => null);
-    if (fields === null || typeof fields !== "object") {
+  async store({ id, payload }) {
+    const content = await this.cipher.open(id, payload).catch(() => null);
+    if (content === null || typeof content !== "object") {
       this.unreadableIds.add(id);
       return;
     }
-    this.records.set(id, fields);
+    this.unreadableIds.delete(id);
+    const { version = 0, ...fields } = content;
+    if (version < (this.versions.get(id) ?? 0)) {
+      return;
+    }
+    this.versions.set(id, version);
+    if (fields.deleted) {
+      this.records.delete(id);
+    } else {
+      this.records.set(id, fields);
+    }
   }
 }

@@ -20,7 +20,7 @@ async function readEvents(signal, onChange) {
   }
 }
 
-export async function followChanges(signal, { onOpen, onChange, onSignedOut }) {
+export async function followChanges(signal, { onOpen, onChange, onSignedOut, onRefused }) {
   let retryDelay = FIRST_RETRY_MS;
   while (!signal.aborted) {
     try {
@@ -32,6 +32,10 @@ export async function followChanges(signal, { onOpen, onChange, onSignedOut }) {
     } catch (error) {
       if (error.message === "signed-out") {
         onSignedOut();
+        return;
+      }
+      if (error.message === "sync-server-403") {
+        onRefused();
         return;
       }
     }

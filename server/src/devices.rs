@@ -9,11 +9,13 @@ use crate::AppState;
 use crate::auth::Account;
 use crate::records::{internal_error, is_plain_text};
 
-const MAX_DEVICE_FIELD_LENGTH: usize = 128;
+const MAX_DEVICE_ID_LENGTH: usize = 128;
+const MAX_DEVICE_FIELD_LENGTH: usize = 2048;
 
 #[derive(Deserialize)]
 pub struct DeviceDetails {
     name: String,
+    #[serde(default)]
     platform: String,
 }
 
@@ -25,8 +27,16 @@ pub struct DeviceEntry {
     last_seen: String,
 }
 
-fn field_invalid(value: &str) -> bool {
-    value.is_empty() || value.len() > MAX_DEVICE_FIELD_LENGTH || !is_plain_text(value)
+fn text_invalid(value: &str, max_length: usize) -> bool {
+    value.len() > max_length || !is_plain_text(value)
+}
+
+fn device_invalid(device_id: &str, details: &DeviceDetails) -> bool {
+    device_id.is_empty()
+        || details.name.is_empty()
+        || text_invalid(device_id, MAX_DEVICE_ID_LENGTH)
+        || text_invalid(&details.name, MAX_DEVICE_FIELD_LENGTH)
+        || text_invalid(&details.platform, MAX_DEVICE_FIELD_LENGTH)
 }
 
 pub async fn register_device(
@@ -35,10 +45,7 @@ pub async fn register_device(
     Path(device_id): Path<String>,
     Json(details): Json<DeviceDetails>,
 ) -> Result<StatusCode, StatusCode> {
-    let invalid = [&device_id, &details.name, &details.platform]
-        .into_iter()
-        .any(|value| field_invalid(value));
-    if invalid {
+    if device_invalid(&device_id, &details) {
         return Err(StatusCode::UNPROCESSABLE_ENTITY);
     }
     sqlx::query(

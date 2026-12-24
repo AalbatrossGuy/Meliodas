@@ -117,6 +117,8 @@ services:
       DATABASE_URL: postgres://meliodas_sync:${SYNC_DATABASE_PASSWORD}@sync-database/meliodas_sync
       KEYCLOAK_ISSUER_URL: ${KEYCLOAK_ISSUER_URL}
       SYNC_CLIENT_ID: ${SYNC_CLIENT_ID}
+      SYNC_ROLE: ${SYNC_ROLE:-meliodas-sync}
+      SYNC_ACCOUNT_BYTES: ${SYNC_ACCOUNT_BYTES:-2147483648}
       RUST_LOG: info
     volumes:
       - ./updates:/srv/updates:ro
