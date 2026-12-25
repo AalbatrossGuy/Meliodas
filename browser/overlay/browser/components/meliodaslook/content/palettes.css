@@ -5,10 +5,10 @@
   --light-lift: 0.002;
   --light-accent: oklch(0.45 0.075 250);
 
-  --dark-hue: 155;
-  --dark-tint: 0.01;
-  --dark-lift: 0.004;
-  --dark-accent: oklch(0.86 0.065 95);
+  --dark-hue: 0;
+  --dark-tint: 0;
+  --dark-lift: -0.015;
+  --dark-accent: oklch(0.888 0 0);
 }
 
 @media -moz-pref("meliodas.colors.light", "oat-milk") {
@@ -268,6 +268,31 @@
     --dark-tint: 0.002;
     --dark-lift: 0.002;
     --dark-accent: oklch(0.88 0.018 85);
+  }
+}
+
+@media -moz-pref("meliodas.colors.dark", "carbon") {
+  :root,
+  :host {
+    --dark-hue: 0;
+    --dark-tint: 0;
+    --dark-lift: -0.015;
+    --dark-accent: oklch(0.888 0 0);
+    --dark-tab-raise: 0.014;
+    --dark-text: 0.946;
+  }
+}
+
+@media -moz-pref("meliodas.colors.dark", "ash") {
+  :root,
+  :host {
+    --dark-hue: 0;
+    --dark-tint: 0;
+    --dark-lift: 0.048;
+    --dark-accent: oklch(0.9 0 0);
+    --dark-tab-raise: 0.015;
+    --dark-text: 0.955;
+    --dark-muted: 0.77;
   }
 }
 

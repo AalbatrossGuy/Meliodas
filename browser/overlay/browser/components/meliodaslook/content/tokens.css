@@ -13,11 +13,11 @@
   );
   --meliodas-text: light-dark(
     oklch(0.285 min(0.018, var(--light-tint)) var(--light-hue)),
-    oklch(0.905 min(0.01, var(--dark-tint)) var(--dark-hue))
+    oklch(var(--dark-text, 0.905) min(0.01, var(--dark-tint)) var(--dark-hue))
   );
   --meliodas-muted: light-dark(
     oklch(0.465 min(0.022, var(--light-tint)) var(--light-hue)),
-    oklch(0.735 min(0.016, var(--dark-tint)) var(--dark-hue))
+    oklch(var(--dark-muted, 0.735) min(0.016, var(--dark-tint)) var(--dark-hue))
   );
   --meliodas-island: light-dark(
     oklch(min(0.992, calc(0.987 + var(--light-lift))) calc(var(--light-tint) * 0.45) var(--light-hue)),
@@ -25,11 +25,11 @@
   );
   --meliodas-active-tab: light-dark(
     oklch(calc(0.868 + var(--light-lift)) calc(var(--light-tint) * 1.5) var(--light-hue)),
-    oklch(calc(0.35 + var(--dark-lift)) calc(var(--dark-tint) * 1.3) var(--dark-hue))
+    oklch(calc(0.35 + var(--dark-lift) + var(--dark-tab-raise, 0)) calc(var(--dark-tint) * 1.3) var(--dark-hue))
   );
   --meliodas-frame-active-tab: light-dark(
     oklch(calc(0.845 + var(--light-lift)) calc(var(--light-tint) * 1.5) var(--light-hue)),
-    oklch(calc(0.33 + var(--dark-lift)) calc(var(--dark-tint) * 1.3) var(--dark-hue))
+    oklch(calc(0.33 + var(--dark-lift) + var(--dark-tab-raise, 0)) calc(var(--dark-tint) * 1.3) var(--dark-hue))
   );
   --meliodas-hover: color-mix(in srgb, var(--meliodas-text) 8%, transparent);
   --meliodas-pressed: color-mix(in srgb, var(--meliodas-text) 15%, transparent);
@@ -100,19 +100,36 @@
   --meliodas-island-shadow: 0 1px 3px light-dark(rgba(20, 24, 28, 0.14), rgba(0, 0, 0, 0.3));
   --meliodas-raised-shadow: 0 10px 28px light-dark(rgba(20, 24, 28, 0.14), rgba(0, 0, 0, 0.36));
   --meliodas-on-site-color: #fff;
+  --meliodas-group: light-dark(
+    color-mix(in srgb, var(--meliodas-island) 48%, var(--meliodas-frame)),
+    color-mix(in srgb, var(--meliodas-text) 4%, var(--meliodas-island))
+  );
+  --meliodas-hair: color-mix(in srgb, var(--meliodas-text) 11%, transparent);
+  --meliodas-mark: color-mix(in srgb, var(--meliodas-text) 20%, transparent);
+  --meliodas-tab-card: light-dark(
+    color-mix(in srgb, var(--meliodas-island) 22%, var(--meliodas-frame)),
+    color-mix(in srgb, var(--meliodas-island) 62%, var(--meliodas-frame))
+  );
+  --meliodas-active-card: light-dark(var(--meliodas-island), var(--meliodas-active-tab));
+  --meliodas-selected-text: color-mix(in srgb, var(--meliodas-accent) 32%, transparent);
+  --meliodas-tab-card-edge: color-mix(in srgb, var(--meliodas-text) 6%, transparent);
+  --meliodas-active-tab-edge: color-mix(in srgb, var(--meliodas-text) 17%, transparent);
   --meliodas-card-shadow: 0 1px 4px light-dark(rgba(20, 24, 28, 0.16), rgba(0, 0, 0, 0.35));
   --meliodas-card-radius: 12px;
   --meliodas-glass-radius: 18px;
   --meliodas-gap: 8px;
 
   --meliodas-fast: 120ms;
-  --meliodas-smooth: 260ms;
-  --meliodas-closing: 180ms;
+  --meliodas-smooth: 120ms;
+  --meliodas-closing: 100ms;
   --meliodas-ease: cubic-bezier(0.3, 0, 0.1, 1);
+  --meliodas-address-motion: 180ms;
+  --meliodas-address-ease: cubic-bezier(0.35, 0, 0.25, 1);
 
   @media (prefers-reduced-motion) {
     --meliodas-smooth: 0ms;
     --meliodas-closing: 0ms;
+    --meliodas-address-motion: 0ms;
   }
 
   @media (prefers-reduced-transparency) or (prefers-contrast) or (-moz-platform: linux) {

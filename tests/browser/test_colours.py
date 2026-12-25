@@ -3,7 +3,8 @@ from collections.abc import Iterator
 import pytest
 from browser_window import BrowserWindow
 
-CHOICES = {"light": "morning-mist", "dark": "pine-smoke"}
+CHOICES = {"light": "morning-mist", "dark": "carbon"}
+COUNTS = {"light": 15, "dark": 17}
 OFFERED = """
 return Object.fromEntries(["light", "dark"].map(side => [side,
   [...document.querySelectorAll(
@@ -34,7 +35,8 @@ const contrast = (first, second) => {
   return (light + 0.05) / (dark + 0.05);
 };
 const pairs = [["text", "active-tab"], ["muted", "page"],
-  ["muted", "surface"], ["muted", "frame"], ["accent", "page"],
+  ["muted", "surface"], ["muted", "frame"], ["muted", "group"],
+  ["muted", "sunken"], ["accent", "active-card"], ["accent", "page"],
   ["accent", "surface"], ["on-accent", "accent"],
   ["on-accent", "accent-hover"], ["warning", "surface"],
   ["danger", "surface"]];
@@ -77,12 +79,21 @@ def offered(browser: BrowserWindow) -> dict[str, list[str]]:
     )
 
 
+def test_the_usual_colours_are_mist_and_carbon(browser: BrowserWindow) -> None:
+    for side, palette in CHOICES.items():
+        assert browser.run(
+            "return Services.prefs.getDefaultBranch('')"
+            ".getStringPref(arguments[0])",
+            f"meliodas.colors.{side}",
+        ) == palette
+
+
 def test_every_palette_is_readable(browser: BrowserWindow) -> None:
     for side, ids in offered(browser).items():
-        assert len(ids) == 15
+        assert len(ids) == COUNTS[side]
         assert CHOICES[side] in ids
         lowest, accents = browser.run_async(LOWEST_CONTRAST, side, ids)
-        assert accents == 15
+        assert accents == COUNTS[side]
         assert {name for name, ratio in lowest.items() if ratio < 4.5} == set()
 
 

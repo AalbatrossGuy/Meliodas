@@ -43,6 +43,11 @@ class PalettePreview extends HTMLElement {
 }
 customElements.define("palette-preview", PalettePreview);
 
+const sidesInUseFirst = window.matchMedia("(prefers-color-scheme: dark)")
+  .matches
+  ? ["dark", "light"]
+  : ["light", "dark"];
+
 function chooser(side) {
   const pref = `meliodas.colors.${side}`;
   const id = `meliodasColors-${side}`;
@@ -71,6 +76,6 @@ SettingGroupManager.registerGroups({
   colors: {
     l10nId: "look-colors",
     headingLevel: 2,
-    items: [chooser("light"), chooser("dark")],
+    items: sidesInUseFirst.map(chooser),
   },
 });
