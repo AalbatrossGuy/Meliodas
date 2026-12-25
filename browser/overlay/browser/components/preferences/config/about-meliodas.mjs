@@ -5,20 +5,20 @@ const { BuiltInTools } = ChromeUtils.importESModule(
   "moz-src:///browser/components/meliodastools/BuiltInTools.sys.mjs"
 );
 
+const LOGOS = "chrome://browser/content/meliodaslook/logos";
 const LOGO = "chrome://branding/content/about-logo.svg";
-const REPOSITORY = "https://github.com/AalbatrossGuy/Meliodas";
-const SITE = "https://vargoseus.com";
+const REPOSITORY = "https://git.vargoseus.com/aalbatrossguy/Meliodas";
 const MAKER_LINKS = [
-  ["about-maker-website", SITE],
+  ["about-maker-website", "https://vargoseus.com"],
   ["about-maker-github", "https://github.com/AalbatrossGuy"],
   ["about-maker-page", "https://aalbatrossguy.vargoseus.com"],
   ["about-maker-socials", "https://socials.vargoseus.com"],
 ];
 const LINKS = [
-  ["about-link-source", REPOSITORY, "github.com"],
-  ["about-link-privacy", `${REPOSITORY}/blob/main/PRIVACY.md`, "PRIVACY.md"],
-  ["about-link-report", `${REPOSITORY}/issues`, "github.com"],
-  ["about-link-licences", "about:license", "about:license"],
+  ["about-link-source", REPOSITORY, "gitea"],
+  ["about-link-privacy", `${REPOSITORY}/src/branch/main/PRIVACY.md`, "privacy"],
+  ["about-link-report", `${REPOSITORY}/issues`, "bug"],
+  ["about-link-licences", "about:license", "licences"],
 ];
 const MAC_VERSION_FILE = "/System/Library/CoreServices/SystemVersion.plist";
 const MAC_VERSION = /<key>ProductVersion<\/key>\s*<string>([\d.]+)</;
@@ -60,7 +60,7 @@ function buildDate() {
   const [, year, month, day, hour, minute] =
     /^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/.exec(Services.appinfo.appBuildID);
   return new Date(year, month - 1, day, hour, minute).toLocaleString(
-    undefined,
+    "en-GB",
     { dateStyle: "long", timeStyle: "short" }
   );
 }
@@ -99,16 +99,13 @@ class AboutHero extends HTMLElement {
     const logo = create("img", "about-logo");
     logo.src = LOGO;
     logo.alt = "";
-    const site = link(SITE, "about-site", SITE);
     this.replaceChildren(
       logo,
       create(
         "div",
         "about-title",
         create("h2", "about-name", "Meliodas"),
-        text("p", "about-version", "about-version", { version: version() }),
-        text("p", "about-summary", "about-summary"),
-        site
+        text("p", "about-version", "about-version", { version: version() })
       )
     );
   }
@@ -143,36 +140,48 @@ class AboutDetails extends HTMLElement {
   }
 }
 
+function picture(address) {
+  const image = create("img");
+  image.src = address;
+  image.alt = "";
+  return image;
+}
+
 class AboutLinks extends HTMLElement {
   connectedCallback() {
     this.replaceChildren(
-      ...LINKS.map(([l10nId, address, shown]) =>
+      ...LINKS.map(([l10nId, address, logo]) =>
         link(
           address,
           "about-link",
-          text("strong", "", l10nId),
-          create("span", "", shown)
+          picture(`${LOGOS}/${logo}.svg`),
+          text("span", "", l10nId)
         )
       )
     );
   }
 }
 
+function part(name, icon, maker) {
+  return create(
+    "div",
+    "about-part",
+    picture(icon),
+    create("div", "", create("strong", "", name), maker)
+  );
+}
+
 class AboutParts extends HTMLElement {
   connectedCallback() {
     this.replaceChildren(
-      ...BuiltInTools.all.map(({ name, realName, credit, icon }) => {
-        const picture = create("img");
-        picture.src = icon;
-        picture.alt = "";
-        const maker = text("span", "", "about-part", { realName, credit });
-        return create(
-          "div",
-          "about-part",
-          picture,
-          create("div", "", create("strong", "", name), maker)
-        );
-      })
+      ...BuiltInTools.all.map(({ name, realName, credit, realLogo }) =>
+        part(
+          name,
+          realLogo,
+          text("span", "", "about-part", { realName, credit })
+        )
+      ),
+      part("Gecko", `${LOGOS}/gecko.svg`, text("span", "", "about-engine"))
     );
   }
 }

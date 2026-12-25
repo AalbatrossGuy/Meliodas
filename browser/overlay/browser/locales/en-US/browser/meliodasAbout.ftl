@@ -1,9 +1,7 @@
 about-version = Version { $version }
-about-summary = A private browser that works for you and explains what it does.
 
 about-details-group =
-    .label = This copy
-    .description = Handy when you report a problem.
+    .label = This build
 about-detail-version = Version
 about-detail-built = Built on
 about-detail-build = Build number
@@ -14,19 +12,20 @@ about-copy = Copy details
 about-copied = Copied
 
 about-links-group =
-    .label = Find out more
+    .label = Important Links
 about-link-source = Source code
 about-link-privacy = Privacy policy
 about-link-report = Report a problem
 about-link-licences = Licences
 
 about-parts-group =
-    .label = Built with
+    .label = Built On
     .description = Free and open source projects that work inside Meliodas.
-about-part = { $realName } by { $credit }
+about-part = Custom skin of { $realName }. { $realName } by { $credit }
+about-engine = Browser engine by Mozilla
 
 about-made = Made with ❤️ by AG
-about-maker-website = vargoseus.com
+about-maker-website = Vargo
 about-maker-github = GitHub
-about-maker-page = About AG
+about-maker-page = About
 about-maker-socials = Socials

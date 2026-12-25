@@ -73,9 +73,8 @@ def test_about_shows_the_meliodas_version(browser: BrowserWindow) -> None:
     )
     browser.run("openPreferences('paneAbout')")
     browser.wait_until(
-        """const bars = gBrowser.contentDocument
-          .querySelectorAll("moz-message-bar");
-        return [...bars].some(
-          ({ heading }) => heading === `Version ${arguments[0]}`);""",
+        """const shown = gBrowser.contentDocument
+          .querySelector(".about-version");
+        return shown?.textContent === `Version ${arguments[0]}`;""",
         version,
     )

@@ -32,11 +32,7 @@ about-hero {
   color: var(--meliodas-muted);
 }
 
-.about-title .about-summary {
-  margin-block: 10px 4px;
-}
-
-:is(about-hero, about-maker) a {
+about-maker a {
   color: var(--meliodas-accent);
   text-decoration: none;
 
@@ -83,18 +79,29 @@ about-details {
   background: var(--meliodas-sunken);
 }
 
+about-links {
+  grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));
+}
+
 .about-link {
   display: grid;
-  gap: 2px;
-  color: var(--meliodas-text);
+  justify-items: center;
+  gap: 8px;
+  padding-block: 16px 14px;
+  font-weight: 600;
+  text-align: center;
   text-decoration: none;
+
+  &:any-link {
+    color: var(--meliodas-text);
+  }
 
   &:hover {
     background: var(--meliodas-active-tab);
   }
 }
 
-:is(.about-link, .about-part) {
+.about-part {
   & strong {
     display: block;
     font-weight: 600;
@@ -108,17 +115,26 @@ about-details {
 
 .about-part {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
+  grid-template-columns: 30px minmax(0, 1fr);
+  justify-items: center;
   align-items: center;
   gap: 12px;
+}
 
-  & img {
-    width: 22px;
-    height: 22px;
-    color: var(--meliodas-text);
-    fill: currentColor;
-    -moz-context-properties: fill;
-  }
+.about-part img {
+  width: 30px;
+  height: 30px;
+}
+
+.about-part div {
+  justify-self: stretch;
+}
+
+.about-link img {
+  width: 26px;
+  height: 26px;
+  fill: var(--meliodas-text);
+  -moz-context-properties: fill;
 }
 
 about-maker {
@@ -134,7 +150,6 @@ about-maker {
 
 .about-made {
   font-size: 15px;
-  font-weight: 600;
 }
 
 .about-maker-links {
@@ -144,7 +159,7 @@ about-maker {
   gap: 4px 18px;
 }
 
-:is(.about-link, about-hero a, about-maker a):focus-visible {
+:is(.about-link, about-maker a):focus-visible {
   outline: 2px solid var(--meliodas-accent);
   outline-offset: 2px;
   border-radius: 6px;
@@ -155,11 +170,60 @@ about-maker {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  :is(about-links, about-parts) {
+  about-parts {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
 setting-control:has(> update-information) {
   display: none;
+}
+
+update-status {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 14px;
+
+  &[hidden] {
+    display: none;
+  }
+
+  &[data-tone="good"] {
+    --update-status-color: var(--meliodas-accent);
+  }
+
+  &[data-tone="problem"] {
+    --update-status-color: var(--meliodas-warning);
+  }
+}
+
+.update-status-icon {
+  width: 24px;
+  height: 24px;
+  -moz-context-properties: fill;
+  fill: var(--update-status-color, var(--meliodas-muted));
+}
+
+.update-status-text {
+  display: grid;
+  gap: 2px;
+}
+
+.update-status-label {
+  font-weight: 600;
+}
+
+.update-status-details {
+  min-height: 1lh;
+  color: var(--meliodas-muted);
+  font-size: 13px;
+}
+
+@media (max-width: 560px) {
+  .update-status-button {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 6px;
+  }
 }
