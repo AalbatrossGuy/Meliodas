@@ -1,3 +1,13 @@
+@media (-moz-platform: macos) {
+  :root:not([popup-window], [taskbartab], [mini-window]) body::before,
+  :root:not([popup-window], [taskbartab], [mini-window]) body::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+}
+
 @media -moz-pref("sidebar.verticalTabs") and -moz-pref("meliodas.sidebar.glass") and (-moz-platform: macos) and (not ((prefers-reduced-transparency) or (prefers-contrast) or (forced-colors))) {
   :root:is([theme-in-app], :not([lwtheme])):not([popup-window], [taskbartab], [mini-window], [customizing], [macOSNativeFullscreen], [inFullscreen]) {
     --meliodas-text: var(--meliodas-glass-frame-text);
@@ -11,19 +21,11 @@
     }
 
     & body::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
       appearance: auto;
       -moz-default-appearance: -moz-sidebar;
     }
 
     & body::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
       background: var(--meliodas-glass-frame);
     }
   }

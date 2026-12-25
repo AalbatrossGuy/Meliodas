@@ -1,9 +1,10 @@
 from collections.abc import Iterator
 
 import pytest
+from bar_scripts import COVERED_PARTS, DRAG_AREAS
 from browser_window import BrowserWindow
 
-LAYOUTS = ("row", "in-tab", "growing", "two-lines", "list")
+LAYOUTS = ("row", "in-tab", "growing", "two-lines", "list", "classic")
 EXTRA_TOOLS = ("save-page-button", "print-button", "find-button")
 ADD_TOOLS = """
 for (const id of arguments[0]) {
@@ -41,7 +42,9 @@ return problems;
 NAME_WIDTH = """
 const id = arguments[0] === "in-tab" ? "meliodas-tab-site"
   : "meliodas-site-name";
-return document.getElementById(id).getBoundingClientRect().width;
+const name = arguments[0] === "classic" ? gURLBar.inputField
+  : document.getElementById(id);
+return name.getBoundingClientRect().width;
 """
 
 
@@ -87,3 +90,142 @@ def test_one_tab_and_a_new_one_stay_in_reach(
         return isShown(".tabbrowser-tab, #meliodas-more-tabs")
           && isShown("#tabs-newtab-button, #new-tab-button");"""
     )
+
+
+@pytest.fixture
+def side_tabs(browser: BrowserWindow) -> Iterator[BrowserWindow]:
+    browser.set_preferences(sidebar__verticalTabs=True)
+    browser.wait_until("return SidebarController._state.launcherExpanded")
+    yield browser
+    browser.set_preference_map(
+        {
+            "sidebar.verticalTabs": False,
+            "meliodas.sidebar.shows": "always",
+            "meliodas.sidebar.opens": "beside",
+            "intl.l10n.pseudo": "",
+        }
+    )
+    browser.run("window.resizeTo(1280, 800)")
+
+
+def test_side_tabs_fit_a_short_window(side_tabs: BrowserWindow) -> None:
+    side_tabs.run("window.resizeTo(700, 250)")
+    side_tabs.wait_until("return innerHeight <= 250")
+    side_tabs.wait_until(
+        lambda: not side_tabs.run(COVERED_PARTS)["covered"]
+    )
+
+
+def test_bar_over_the_page_can_be_resized(side_tabs: BrowserWindow) -> None:
+    side_tabs.set_preference_map(
+        {"meliodas.sidebar.opens": "over", "meliodas.sidebar.shows": "peek"}
+    )
+    side_tabs.click("meliodas-peek")
+    side_tabs.wait_until(
+        "return document.querySelector("
+        "':root[meliodas-sidebar-state=open]')"
+    )
+    width = "return document.getElementById('nav-bar').clientWidth"
+    for wanted in (320, 230, 200):
+        side_tabs.run(
+            """const splitter =
+              document.getElementById("sidebar-launcher-splitter");
+            const from = splitter.getBoundingClientRect().left + 2;
+            const to = arguments[0];
+            const send = (type, across, buttons) =>
+              window.synthesizeMouseEvent(type, across, 200, { buttons }, {});
+            send("mousedown", from, 1);
+            send("mousemove", to, 1);
+            send("mouseup", to, 0);""",
+            wanted,
+        )
+        side_tabs.wait_until(f"{width} === {wanted}")
+
+
+DRAGGED_TAB_MOVES = """
+const tab = gBrowser.selectedTab;
+const top = () => tab.getBoundingClientRect().top;
+const before = top();
+tab.style.top =
+  `${before - gBrowser.tabContainer.getBoundingClientRect().top}px`;
+tab.setAttribute("dragtarget", "");
+const after = top();
+tab.removeAttribute("dragtarget");
+tab.style.top = "";
+return after - before;
+"""
+
+
+def test_a_dragged_side_tab_starts_where_it_was(
+    side_tabs: BrowserWindow,
+) -> None:
+    side_tabs.open("about:license", "about:support")
+    side_tabs.run("gBrowser.selectedTab = gBrowser.tabs.at(-1)")
+    assert side_tabs.run(DRAGGED_TAB_MOVES) == 0
+    side_tabs.close_other_tabs()
+
+
+def test_open_menu_survives_moving_the_tabs(
+    side_tabs: BrowserWindow,
+) -> None:
+    side_tabs.run("PanelUI.show()")
+    side_tabs.wait_until("return PanelUI.panel?.state === 'open'")
+    side_tabs.set_preferences(sidebar__verticalTabs=False)
+    side_tabs.wait_until("return !gBrowser.tabContainer.verticalMode")
+    side_tabs.run("document.documentElement.getBoundingClientRect()")
+    assert side_tabs.run("return PanelUI.panel.state") == "open"
+    side_tabs.run("PanelUI.hide()")
+    side_tabs.wait_until("return PanelUI.panel.state === 'closed'")
+
+
+def test_side_tabs_are_mirrored_right_to_left(
+    side_tabs: BrowserWindow,
+) -> None:
+    side_tabs.set_preferences(intl__l10n__pseudo="bidi")
+    side_tabs.wait_until(
+        "return document.documentElement.matches(':-moz-locale-dir(rtl)')"
+    )
+    for shows in ("always", "peek"):
+        side_tabs.set_preference_map({"meliodas.sidebar.shows": shows})
+        if shows == "peek":
+            side_tabs.click("meliodas-peek")
+            side_tabs.wait_until(
+                "return document.querySelector("
+                "':root[meliodas-sidebar-state=open]')"
+            )
+        assert not side_tabs.run(COVERED_PARTS)["covered"]
+        assert not side_tabs.run(DRAG_AREAS)["controls"]
+        assert side_tabs.run(
+            """return Math.abs(innerWidth - document
+              .getElementById("nav-bar").getBoundingClientRect().right) < 1"""
+        )
+
+
+@pytest.mark.parametrize("layout", ["row", "growing", "in-tab"])
+def test_pinned_tabs_stay_clear_of_the_buttons(
+    browser: BrowserWindow, layout: str
+) -> None:
+    browser.close_other_tabs()
+    browser.set_preferences(meliodas__tabs__layout=layout)
+    browser.run(
+        """for (let count = 0; count < 9; count++) {
+          gBrowser.addTrustedTab("about:license", { skipAnimation: true });
+        }
+        gBrowser.tabs.slice(0, 8).forEach(tab => gBrowser.pinTab(tab));
+        window.resizeTo(600, 600);"""
+    )
+    browser.wait_until("return innerWidth < 700")
+    browser.wait_until(
+        """const pinned = document.getElementById("pinned-tabs-container");
+        const button = document.getElementById("meliodas-more-tabs");
+        return button.checkVisibility()
+          && pinned.getBoundingClientRect().right
+            <= button.getBoundingClientRect().left;"""
+    )
+    browser.run(
+        """window.resizeTo(1280, 800);
+        gBrowser.tabs.filter(tab => tab.pinned)
+          .forEach(tab => gBrowser.unpinTab(tab));"""
+    )
+    browser.close_other_tabs()
+    browser.set_preferences(meliodas__tabs__layout="row")

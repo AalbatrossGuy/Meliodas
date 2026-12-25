@@ -16,6 +16,10 @@ panel[type="arrow"]:not(.autoscroller) {
   --panel-border-radius: 28px;
 }
 
+#tab-preview-panel {
+  --panel-background-color: var(--meliodas-glass-solid);
+}
+
 @media (-moz-platform: macos) and (not (prefers-reduced-transparency)) and (not (prefers-contrast)) and (not (forced-colors)) {
   panel[type="arrow"]:not(.autoscroller) {
     appearance: auto;
@@ -26,6 +30,11 @@ panel[type="arrow"]:not(.autoscroller) {
     --panel-border-radius: 12px;
     --panel-box-shadow: none;
     --panel-box-shadow-margin: 0px;
+  }
+
+  panel#tab-preview-panel {
+    --panel-background-color: var(--meliodas-glass-solid);
+    --panel-border-radius: 12px;
   }
 
   #customizationui-widget-panel:has([id*="ublock0_raymondhill_net"]) {

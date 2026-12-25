@@ -1,4 +1,4 @@
-:root[meliodas-tab-strip]:not([meliodas-tabs="two-lines"], [popup-window], [taskbartab], [mini-window], [customizing]) {
+:root[meliodas-tab-strip]:not([meliodas-tabs="two-lines"], [meliodas-tabs="classic"], [popup-window], [taskbartab], [mini-window], [customizing]) {
   --tab-buttons-width: 106px;
 
   @media (max-width: 1000px) {
@@ -24,7 +24,7 @@
   }
 }
 
-:root:not([meliodas-tabs="two-lines"], [popup-window], [taskbartab], [mini-window], [customizing]) {
+:root:not([meliodas-tabs="two-lines"], [meliodas-tabs="classic"], [popup-window], [taskbartab], [mini-window], [customizing]) {
   @media (max-width: 760px) {
     & #meliodas-reload {
       display: none;
@@ -98,6 +98,25 @@
   @media (max-width: 560px) {
     & #meliodas-tabs img {
       display: none;
+    }
+  }
+}
+
+:root[meliodas-tab-strip]:not([popup-window], [taskbartab], [mini-window], [customizing]) {
+  @media (max-width: 1000px) {
+    & #tabbrowser-tabs[overflow] #pinned-tabs-container {
+      flex: 0 1 auto;
+      min-width: 0;
+      max-width: 50%;
+      overflow: auto hidden;
+      scrollbar-width: none;
+
+      &::part(scrollbutton-up),
+      &::part(scrollbutton-down),
+      &::part(overflow-start-indicator),
+      &::part(overflow-end-indicator) {
+        display: none;
+      }
     }
   }
 }

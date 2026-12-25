@@ -1,6 +1,9 @@
+import { tabLayout } from "moz-src:///browser/components/meliodaslook/TabLayout.sys.mjs";
+
 const SMALLEST_ANCHOR_PX = 8;
 const TOOLBARS = "#navigator-toolbox";
 const ADDRESS = "#urlbar-container";
+const SIDEBAR_INSET_PX = 10;
 
 function isShown(element) {
   return (
@@ -21,7 +24,11 @@ export class PanelAnchors {
 
   #place(panel) {
     const anchor = panel.localName === "panel" && panel.anchorNode;
-    if (!anchor?.closest?.(TOOLBARS) || isShown(anchor)) {
+    if (!anchor?.closest?.(TOOLBARS)) {
+      return;
+    }
+    if (isShown(anchor)) {
+      this.#keepBesideSidebar(panel, anchor);
       return;
     }
     const [id, position] = anchor.closest(ADDRESS)
@@ -31,5 +38,18 @@ export class PanelAnchors {
     if (isShown(visible)) {
       panel.moveToAnchor(visible, position, 0, 0, false);
     }
+  }
+
+  #keepBesideSidebar(panel, anchor) {
+    const isAddress = anchor.closest(ADDRESS);
+    if (tabLayout() !== "side" || isAddress || panel.id === "tab-preview-panel") {
+      return;
+    }
+    const { RTL_UI, innerHeight, innerWidth } = anchor.documentGlobal;
+    const { left, right, top } = anchor.getBoundingClientRect();
+    const depth = RTL_UI ? innerWidth - right : left;
+    const isAtBottom = top > innerHeight / 2;
+    const position = isAtBottom ? "topleft bottomleft" : "bottomleft topleft";
+    panel.moveToAnchor(anchor, position, SIDEBAR_INSET_PX - depth, 0, false);
   }
 }
