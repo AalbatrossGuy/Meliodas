@@ -1,16 +1,21 @@
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
 
-const { NewTabPicture } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/meliodaslook/NewTabPicture.sys.mjs"
+const { DATE_PARTS, dateText } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/meliodaslook/NewTabClock.sys.mjs"
 );
-const { DESIGNS, LOGO_SIZES, NEW_TAB_BRANCH, SUBTITLE_LENGTH, TITLE_LENGTH } =
-  ChromeUtils.importESModule(
-    "moz-src:///browser/components/meliodaslook/NewTabSettings.sys.mjs"
-  );
-const DRAGON = "chrome://browser/content/meliodaslook/logos/dragon.webp";
-const PICTURE_SIDE = 1024;
-const SAVED_SIDE = 480;
+const {
+  CLOCK_HOURS,
+  CLOCK_PLACES,
+  DESIGNS,
+  NAME_LENGTH,
+  NEW_TAB_BRANCH,
+  NewTabSettings,
+} = ChromeUtils.importESModule(
+  "moz-src:///browser/components/meliodaslook/NewTabSettings.sys.mjs"
+);
+
+const DATE_BRANCH = `${NEW_TAB_BRANCH}date`;
 
 window.MozXULElement.insertFTLIfNeeded("browser/meliodasNewTab.ftl");
 
@@ -22,98 +27,6 @@ function addSetting(name, type) {
   return id;
 }
 
-async function smallerPng(bitmap) {
-  const canvas = new OffscreenCanvas(SAVED_SIDE, SAVED_SIDE);
-  const pen = canvas.getContext("2d");
-  pen.imageSmoothingQuality = "high";
-  pen.drawImage(bitmap, 0, 0, SAVED_SIDE, SAVED_SIDE);
-  const blob = await canvas.convertToBlob({ type: "image/png" });
-  return new Uint8Array(await blob.arrayBuffer());
-}
-
-class NewTabPictureChooser extends HTMLElement {
-  #preview = document.createElement("img");
-  #problem = document.createElement("p");
-  #input = document.createElement("input");
-  #reset = this.#button("new-tab-use-dragon", () => NewTabPicture.remove());
-
-  connectedCallback() {
-    if (this.contains(this.#preview)) {
-      return;
-    }
-    this.#preview.alt = "";
-    this.#input.type = "file";
-    this.#input.accept = "image/png,image/jpeg,image/webp";
-    this.#input.hidden = true;
-    this.#input.addEventListener("change", event => {
-      event.stopPropagation();
-      this.#use(this.#input.files[0]).catch(console.error);
-    });
-    this.#problem.className = "new-tab-picture-problem";
-    this.#problem.setAttribute("role", "alert");
-    const note = document.createElement("p");
-    document.l10n.setAttributes(note, "new-tab-picture-rule", {
-      side: PICTURE_SIDE,
-    });
-    const choose = this.#button("new-tab-choose-picture", () =>
-      this.#input.click()
-    );
-    const buttons = document.createElement("div");
-    buttons.append(choose, this.#reset);
-    const texts = document.createElement("div");
-    texts.append(buttons, note, this.#problem);
-    this.append(this.#preview, texts, this.#input);
-    this.#show().catch(console.error);
-  }
-
-  set value(_version) {
-    this.#show().catch(console.error);
-  }
-
-  get value() {
-    return null;
-  }
-
-  #button(l10nId, onClick) {
-    const button = document.createElement("moz-button");
-    document.l10n.setAttributes(button, l10nId);
-    button.addEventListener("click", () => {
-      this.#problem.textContent = "";
-      onClick();
-    });
-    return button;
-  }
-
-  async #show() {
-    const picture = await NewTabPicture.read();
-    this.#preview.src = picture || DRAGON;
-    this.#reset.hidden = !picture;
-  }
-
-  async #use(file) {
-    this.#input.value = "";
-    if (!file) {
-      return;
-    }
-    const bitmap = await createImageBitmap(file).catch(() => null);
-    if (!bitmap) {
-      document.l10n.setAttributes(this.#problem, "new-tab-not-a-picture");
-      return;
-    }
-    const { width, height } = bitmap;
-    if (width !== PICTURE_SIDE || height !== PICTURE_SIDE) {
-      document.l10n.setAttributes(this.#problem, "new-tab-wrong-size", {
-        width,
-        height,
-        side: PICTURE_SIDE,
-      });
-      return;
-    }
-    await NewTabPicture.save(await smallerPng(bitmap));
-  }
-}
-customElements.define("new-tab-picture", NewTabPictureChooser);
-
 function choice(name, values, l10nPrefix) {
   return {
     id: addSetting(name, "string"),
@@ -123,42 +36,78 @@ function choice(name, values, l10nPrefix) {
   };
 }
 
-function textWithSwitch(switchName, textName, maxLength) {
-  const l10nName = textName.toLowerCase();
+class NewTabDatePreview extends HTMLElement {
+  #show = () => {
+    this.textContent = dateText(new Date(), NewTabSettings.date);
+  };
+
+  #stop = () => {
+    window.removeEventListener("unload", this.#stop);
+    Services.prefs.removeObserver(DATE_BRANCH, this.#show);
+  };
+
+  connectedCallback() {
+    Services.prefs.addObserver(DATE_BRANCH, this.#show);
+    window.addEventListener("unload", this.#stop);
+    this.#show();
+  }
+
+  disconnectedCallback() {
+    this.#stop();
+  }
+}
+customElements.define("new-tab-date-preview", NewTabDatePreview);
+
+Preferences.addSetting({ id: "newTab-datePreview" });
+
+function resetButton(id, names) {
+  Preferences.addSetting({
+    id,
+    onUserClick: () =>
+      names.forEach(name =>
+        Services.prefs.clearUserPref(NEW_TAB_BRANCH + name)
+      ),
+  });
   return {
-    id: addSetting(switchName, "bool"),
-    l10nId: `new-tab-show-${l10nName}`,
-    control: "moz-toggle",
-    items: [
-      {
-        id: addSetting(textName, "string"),
-        l10nId: `new-tab-${l10nName}`,
-        control: "moz-input-text",
-        controlAttrs: { ".maxLength": maxLength },
-      },
-    ],
+    id,
+    l10nId: "new-tab-reset",
+    control: "moz-button",
+    iconSrc: "chrome://global/skin/icons/arrow-counterclockwise-16.svg",
   };
 }
 
+function dateChoice([name, values]) {
+  const part = name.replace("date", "").toLowerCase();
+  return choice(name, values, `new-tab-date-${part}`);
+}
+
 SettingGroupManager.registerGroups({
-  newTabLogo: {
-    l10nId: "new-tab-header-group",
+  newTabGreeting: {
+    l10nId: "new-tab-greeting-group",
     headingLevel: 2,
     items: [
       {
-        id: addSetting("showLogo", "bool"),
-        l10nId: "new-tab-show-logo",
-        control: "moz-toggle",
-        items: [
-          {
-            id: addSetting("pictureVersion", "int"),
-            control: "new-tab-picture",
-          },
-          choice("logoSize", LOGO_SIZES, "new-tab-size"),
-          textWithSwitch("showTitle", "title", TITLE_LENGTH),
-          textWithSwitch("showSubtitle", "subtitle", SUBTITLE_LENGTH),
-        ],
+        id: addSetting("greetingName", "string"),
+        l10nId: "new-tab-greeting-name",
+        control: "moz-input-text",
+        controlAttrs: { ".maxLength": NAME_LENGTH },
       },
+      choice("clockPlace", CLOCK_PLACES, "new-tab-clock-place"),
+      choice("clockHours", CLOCK_HOURS, "new-tab-clock-hours"),
+      resetButton("newTab-resetGreeting", [
+        "greetingName",
+        "clockPlace",
+        "clockHours",
+      ]),
+    ],
+  },
+  newTabDate: {
+    l10nId: "new-tab-date-group",
+    headingLevel: 2,
+    items: [
+      { id: "newTab-datePreview", control: "new-tab-date-preview" },
+      ...Object.entries(DATE_PARTS).map(dateChoice),
+      resetButton("newTab-resetDate", Object.keys(DATE_PARTS)),
     ],
   },
   newTabFavourites: {

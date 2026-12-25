@@ -1,8 +1,6 @@
+import { NewTabClock } from "moz-src:///browser/components/meliodaslook/NewTabClock.sys.mjs";
 import { NewTabMenu } from "moz-src:///browser/components/meliodaslook/NewTabMenu.sys.mjs";
-import {
-  createHeader,
-  createSites,
-} from "moz-src:///browser/components/meliodaslook/NewTabParts.sys.mjs";
+import { createSites } from "moz-src:///browser/components/meliodaslook/NewTabParts.sys.mjs";
 
 const RESOURCE = "browser/meliodasNewTab.ftl";
 
@@ -19,6 +17,7 @@ export class NewTabPage {
   #document;
   #ask;
   #menu;
+  #clock;
   #top;
   #sites;
   #shown = null;
@@ -34,6 +33,8 @@ export class NewTabPage {
     this.#sites = document.createElement("div");
     this.#sites.id = "meliodas-new-tab-sites";
     this.#menu = new NewTabMenu(document, this.translate, ask);
+    this.#clock = new NewTabClock(document, this.translate);
+    this.#top.append(this.#clock.greeting);
     const root = document.getElementById("root");
     root.before(this.#top);
     root.after(this.#sites);
@@ -50,29 +51,62 @@ export class NewTabPage {
       return;
     }
     this.#shown = shown;
+    this.#clock.show(shown);
     const hasNewSites =
       JSON.stringify(before?.sites) !== JSON.stringify(shown.sites);
     const hasNewDesign = before?.design !== shown.design;
+    const place = this.#focusedPlace();
     if (before?.icons && (hasNewSites || hasNewDesign)) {
       this.#menu.close();
       this.#glide(!hasNewDesign);
     } else {
       this.#render();
     }
+    this.#returnFocus(place);
+  }
+
+  get #items() {
+    return [...this.#document.querySelectorAll("[data-site]")];
+  }
+
+  #focusedPlace() {
+    const holder = this.#menu.opener ?? this.#document.activeElement;
+    const item = holder?.closest("[data-site]");
+    return (
+      item && {
+        id: item.dataset.site,
+        index: this.#items.indexOf(item),
+        part: holder.matches("[data-edit]") ? ".site-edit" : ".site-link",
+      }
+    );
+  }
+
+  #returnFocus(place) {
+    if (!place) {
+      return;
+    }
+    const items = this.#items;
+    const item =
+      items.find(({ dataset }) => dataset.site === place.id) ??
+      items[place.index] ??
+      items.at(-1);
+    const target = item?.querySelector(place.part) ?? item?.firstElementChild;
+    target?.focus({ preventScroll: true });
   }
 
   #render() {
-    const { header, design, showsSites } = this.#shown;
+    const { design, showsSites } = this.#shown;
     const { body } = this.#document;
     const isRing = design === "ring" && showsSites;
     const list = showsSites
       ? [createSites(this.#document, this.#shown, this.translate)]
       : [];
-    const top = header ? [createHeader(this.#document, this.#shown)] : [];
     body.setAttribute("meliodas-design", design);
-    body.setAttribute("meliodas-logo-size", header?.size ?? "none");
     body.toggleAttribute("meliodas-ring", isRing);
-    this.#top.replaceChildren(...top, ...(isRing ? list : []));
+    this.#top.replaceChildren(
+      this.#clock.greeting,
+      ...(isRing ? list : [])
+    );
     this.#sites.replaceChildren(...(isRing ? [] : list));
   }
 

@@ -17,20 +17,6 @@ function siteColor(url) {
   return `hsl(${sum % 360} 36% 42%)`;
 }
 
-export function createHeader(document, { header, picture }) {
-  const { hasOwnPicture, title, subtitle } = header;
-  const logo = create(document, "div", "logo-picture");
-  logo.classList.toggle("own", hasOwnPicture);
-  if (hasOwnPicture && picture) {
-    logo.style.backgroundImage = `url("${picture}")`;
-  }
-  const texts = [
-    title && create(document, "h1", "logo-title", title),
-    subtitle && create(document, "p", "logo-subtitle", subtitle),
-  ].filter(Boolean);
-  return create(document, "header", "logo-header", logo, ...texts);
-}
-
 function siteIcon(document, { id, name }, icons) {
   const box = create(document, "span", "site-icon");
   const icon = icons?.[id];

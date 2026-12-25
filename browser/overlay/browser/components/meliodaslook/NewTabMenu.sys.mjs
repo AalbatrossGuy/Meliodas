@@ -30,6 +30,10 @@ export class NewTabMenu {
     });
   }
 
+  get opener() {
+    return this.#opener;
+  }
+
   close() {
     const panel = this.#panel;
     this.#panel = null;

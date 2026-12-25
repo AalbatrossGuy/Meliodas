@@ -1,5 +1,7 @@
 @import url("chrome://browser/content/meliodaslook/tokens.css");
+@import url("chrome://browser/content/meliodaslook/key-caps.css");
 @import url("chrome://browser/content/meliodaslook/newtab-header.css");
+@import url("chrome://browser/content/meliodaslook/newtab-keys.css");
 @import url("chrome://browser/content/meliodaslook/newtab-sites.css");
 @import url("chrome://browser/content/meliodaslook/newtab-designs.css");
 
@@ -110,6 +112,8 @@ content-search-handoff-ui {
 }
 
 html.private body {
+  position: relative;
+
   & :is(.logo-and-wordmark, .nova-tagline, .nova-subheader, .promo, .nova-promo-wrapper, .search-banner) {
     display: none !important;
   }
@@ -120,7 +124,7 @@ html.private body {
     width: min(704px, 100%);
     min-height: 0;
     margin: 0 auto;
-    padding: clamp(24px, 33vh - 28px, 236px) 32px 32px;
+    padding: var(--page-start) 32px 32px;
   }
 
   & .search-inner-wrapper {
@@ -162,6 +166,21 @@ html.private body {
     & a {
       color: var(--meliodas-accent);
     }
+  }
+}
+
+:is(#meliodas-new-tab-top, #meliodas-new-tab-sites, .search-inner-wrapper, .content-full-width, .info-border) {
+  transition:
+    opacity var(--meliodas-address-motion) var(--meliodas-address-ease),
+    translate var(--meliodas-address-motion) var(--meliodas-address-ease),
+    visibility 0s;
+
+  body[meliodas-covered] & {
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 10px;
+    pointer-events: none;
+    transition-delay: 0s, 0s, var(--meliodas-address-motion);
   }
 }
 

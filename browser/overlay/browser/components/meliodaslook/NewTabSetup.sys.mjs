@@ -1,7 +1,22 @@
-import { NewTabSettings } from "moz-src:///browser/components/meliodaslook/NewTabSettings.sys.mjs";
+import {
+  NEW_TAB_BRANCH,
+  NewTabSettings,
+} from "moz-src:///browser/components/meliodaslook/NewTabSettings.sys.mjs";
 
 const PAGES = ["about:newtab", "about:home"];
 const DIGIT = /^Digit([1-9])$/;
+const OLD_LOGO_FILE = "meliodas-newtab-picture.png";
+const OLD_LOGO_PREF = `${NEW_TAB_BRANCH}pictureVersion`;
+const OLD_PREFS = [
+  "pictureVersion",
+  "showLogo",
+  "logoSize",
+  "showTitle",
+  "title",
+  "showSubtitle",
+  "subtitle",
+  "dateStyle",
+];
 const IS_MAC = Services.appinfo.OS === "Darwin";
 
 function pressedNumber({ code, altKey, ctrlKey, metaKey, shiftKey }) {
@@ -37,7 +52,19 @@ export function followNewTabKeys(window) {
   );
 }
 
+function forgetOldLogo() {
+  const hasOwnLogo = Services.prefs.prefHasUserValue(OLD_LOGO_PREF);
+  for (const name of OLD_PREFS) {
+    Services.prefs.clearUserPref(NEW_TAB_BRANCH + name);
+  }
+  if (hasOwnLogo) {
+    const path = PathUtils.join(PathUtils.profileDir, OLD_LOGO_FILE);
+    IOUtils.remove(path, { ignoreAbsent: true }).catch(console.error);
+  }
+}
+
 export function registerNewTabPage() {
+  forgetOldLogo();
   ChromeUtils.registerWindowActor("NewTabPage", {
     parent: {
       esModuleURI:
@@ -46,9 +73,13 @@ export function registerNewTabPage() {
     child: {
       esModuleURI:
         "moz-src:///browser/components/meliodaslook/NewTabPageChild.sys.mjs",
-      events: { DOMContentLoaded: {} },
+      events: {
+        DOMContentLoaded: {},
+        pageshow: {},
+        scroll: { capture: true, passive: true },
+      },
     },
-    matches: ["about:newtab*", "about:home*"],
+    matches: ["about:newtab*", "about:home*", "about:privatebrowsing*"],
     remoteTypes: ["parent", "privilegedabout"],
   });
 }

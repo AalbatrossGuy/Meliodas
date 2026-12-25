@@ -1,12 +1,28 @@
+import { DATE_PARTS } from "moz-src:///browser/components/meliodaslook/NewTabClock.sys.mjs";
+
 export const NEW_TAB_BRANCH = "meliodas.newTab.";
 export const DESIGNS = ["tiles", "dock", "cards", "ring", "lists", "keys"];
-export const LOGO_SIZES = ["small", "medium", "large"];
-export const TITLE_LENGTH = 40;
-export const SUBTITLE_LENGTH = 80;
+export const CLOCK_PLACES = [
+  "top-right",
+  "top-left",
+  "bottom-right",
+  "bottom-left",
+  "hidden",
+];
+export const CLOCK_HOURS = ["12", "24"];
+export const NAME_LENGTH = 40;
 export const MOST_SITES = 48;
 
 const SITES_PREF = `${NEW_TAB_BRANCH}favourites`;
-const PICTURE_PREF = `${NEW_TAB_BRANCH}pictureVersion`;
+const USUAL_NAME = "Human";
+const USUAL_DATE = {
+  dateWeekday: "long",
+  dateDay: "plain",
+  dateMonth: "long",
+  dateYear: "hidden",
+  dateOrder: "day-month-year",
+  dateSeparator: "space",
+};
 
 const readBool = name =>
   Services.prefs.getBoolPref(NEW_TAB_BRANCH + name, true);
@@ -50,37 +66,35 @@ export const NewTabSettings = {
     Services.prefs.setStringPref(SITES_PREF, JSON.stringify(sites));
   },
 
-  get pictureVersion() {
-    return Services.prefs.getIntPref(PICTURE_PREF, 0);
-  },
-
-  set pictureVersion(version) {
-    Services.prefs.setIntPref(PICTURE_PREF, version);
-  },
-
   get design() {
     return readChoice("design", DESIGNS, "tiles");
   },
 
-  get header() {
-    if (!readBool("showLogo")) {
-      return null;
-    }
+  get greetingName() {
+    return readText("greetingName").trim().slice(0, NAME_LENGTH) || USUAL_NAME;
+  },
+
+  get clock() {
     return {
-      size: readChoice("logoSize", LOGO_SIZES, "large"),
-      hasOwnPicture: this.pictureVersion > 0,
-      title: readBool("showTitle")
-        ? readText("title").slice(0, TITLE_LENGTH)
-        : "",
-      subtitle: readBool("showSubtitle")
-        ? readText("subtitle").slice(0, SUBTITLE_LENGTH)
-        : "",
+      place: readChoice("clockPlace", CLOCK_PLACES, "top-right"),
+      hours: readChoice("clockHours", CLOCK_HOURS, "12"),
+      date: this.date,
     };
+  },
+
+  get date() {
+    return Object.fromEntries(
+      Object.entries(DATE_PARTS).map(([name, choices]) => [
+        name,
+        readChoice(name, choices, USUAL_DATE[name]),
+      ])
+    );
   },
 
   get page() {
     return {
-      header: this.header,
+      greetingName: this.greetingName,
+      clock: this.clock,
       design: this.design,
       showsSites: readBool("showFavourites"),
       sites: this.sites,

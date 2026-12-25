@@ -34,6 +34,13 @@
     width: 100%;
   }
 
+  & .site-name {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
   & .site:hover .site-icon {
     transform: scale(1.1);
   }
@@ -101,22 +108,10 @@
     content: "";
   }
 
-  & .logo-header {
+  & .greeting {
     max-width: 210px;
-  }
-
-  & .logo-picture {
-    width: min(var(--logo-side), 120px);
-    height: min(var(--logo-side), 120px);
-  }
-
-  & .logo-title {
-    margin-top: 8px;
     font-size: 22px;
-  }
-
-  & .logo-subtitle {
-    font-size: 12px;
+    line-height: 1.25;
   }
 }
 
