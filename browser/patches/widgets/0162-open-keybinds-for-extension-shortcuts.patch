@@ -1,0 +1,13 @@
+--- a/toolkit/components/extensions/ExtensionShortcuts.sys.mjs
++++ b/toolkit/components/extensions/ExtensionShortcuts.sys.mjs
+@@ -259,9 +259,7 @@
+       throw new ExtensionError("No browser window available");
+     }
+ 
+-    let { extension } = this;
+-    const viewId = `addons://shortcuts/${encodeURIComponent(extension.id)}`;
+-    await window.BrowserAddonUI.openAddonsMgr(viewId);
++    await window.openPreferences("keybinds");
+   }
+ 
+   loadCommands() {

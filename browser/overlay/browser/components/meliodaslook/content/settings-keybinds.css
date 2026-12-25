@@ -1,0 +1,353 @@
+@import url("key-caps.css");
+
+setting-group[without-keybinds] {
+  display: none;
+}
+
+setting-group setting-control:not([hidden], [slot]):has(> :is(keybind-toolbar, keybind-list)) {
+  padding-block: 0;
+}
+
+keybind-toolbar {
+  display: block;
+}
+
+.keybind-toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.keybind-search {
+  --input-search-border-radius: 10px;
+  --input-min-height: 32px;
+  --input-text-min-height: 32px;
+
+  flex: 1;
+  min-width: 0;
+}
+
+.keybind-status {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  white-space: nowrap;
+  clip-path: inset(50%);
+
+  [without-results] > & {
+    position: static;
+    width: auto;
+    height: auto;
+    padding-block: 56px;
+    color: var(--meliodas-muted, GrayText);
+    text-align: center;
+    white-space: normal;
+    clip-path: none;
+  }
+}
+
+.keybind-reset-question,
+.keybind-question {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+
+  &[hidden] {
+    display: none;
+  }
+
+  & > p {
+    flex: 1 1 200px;
+    margin: 0;
+  }
+}
+
+.keybind-reset-question {
+  margin-block-start: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--meliodas-accent-soft, transparent);
+}
+
+keybind-list {
+  display: block;
+  margin-inline: -8px;
+}
+
+keybind-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  align-items: center;
+  min-height: 36px;
+  padding-inline: 8px 4px;
+  border-radius: 8px;
+
+  &:is(:hover, :focus-within, [state]) {
+    background: var(--meliodas-hover, transparent);
+  }
+
+  &:has(.keybind-fixed):hover {
+    background: none;
+  }
+
+  &[state="asking"] {
+    padding-block: 7px 0;
+  }
+}
+
+.keybind-label {
+  flex: 1 1 0;
+  overflow: hidden;
+  min-width: 64px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.keybind-note {
+  color: var(--meliodas-muted, GrayText);
+  font-size: 12px;
+}
+
+.keybind-label .keybind-note {
+  margin-inline-start: 4px;
+}
+
+.keybind-shared {
+  margin-inline-start: 4px;
+  color: var(--meliodas-warning, CanvasText);
+  font-size: 12px;
+}
+
+.keybind-caps {
+  direction: ltr;
+}
+
+.keybind-tools,
+.keybind-caps,
+.keybind-fixed {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+
+.keybind-fixed {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 10px;
+  padding-inline-end: 6px;
+  color: var(--meliodas-muted, GrayText);
+
+  & .keybind-caps {
+    gap: 0;
+  }
+
+  & .key-cap {
+    min-width: 0;
+    padding: 0 2px;
+    border: 0;
+    background: none;
+  }
+
+  & > .keybind-caps ~ .keybind-caps {
+    padding-inline-start: 8px;
+    border-inline-start: 1px solid var(--meliodas-line, GrayText);
+  }
+}
+
+.keybind-keys,
+.keybind-tool,
+.keybind-answer {
+  appearance: none;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: default;
+
+  &:focus-visible {
+    outline: 2px solid var(--meliodas-accent, SelectedItem);
+    outline-offset: 0;
+  }
+}
+
+.keybind-keys {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  height: 30px;
+  padding: 0 5px;
+
+  keybind-row &:enabled:hover {
+    border-color: var(--meliodas-divider, ButtonBorder);
+    background: var(--meliodas-surface, ButtonFace);
+  }
+}
+
+.keybind-icon {
+  width: 14px;
+  height: 14px;
+  margin-inline-end: 4px;
+  -moz-context-properties: fill;
+  fill: var(--meliodas-muted, currentColor);
+}
+
+.keybind-tool {
+  width: 26px;
+  height: 26px;
+  padding: 5px;
+
+  &::before {
+    content: "";
+    display: block;
+    width: 14px;
+    height: 14px;
+    background: center / contain no-repeat;
+    -moz-context-properties: fill;
+    fill: var(--meliodas-muted, currentColor);
+  }
+
+  &.clear::before {
+    background-image: url("icons/keybind-clear.svg");
+  }
+
+  &.reset::before {
+    background-image: url("icons/keybind-reset.svg");
+  }
+
+  &:hover {
+    background: var(--meliodas-pressed, ButtonFace);
+
+    &::before {
+      fill: var(--meliodas-text, currentColor);
+    }
+  }
+}
+
+keybind-row:not(:hover, :focus-within) :is(.keybind-icon, .keybind-tool.clear) {
+  opacity: 0;
+}
+
+.keybind-empty {
+  padding-inline: 4px;
+  color: var(--meliodas-muted, GrayText);
+  font-size: 12px;
+}
+
+keybind-row[changed] {
+  & .key-cap {
+    border-color: color-mix(in srgb, var(--meliodas-accent) 55%, transparent);
+    background: var(--meliodas-accent-soft, transparent);
+  }
+
+  & .keybind-tool.reset::before {
+    fill: var(--meliodas-accent, currentColor);
+  }
+}
+
+.keybind-recorder {
+  box-sizing: border-box;
+  width: 124px;
+  height: 28px;
+  margin: 3px 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  outline: 2px solid var(--meliodas-accent, SelectedItem);
+  background: var(--meliodas-surface, Field);
+  color: var(--meliodas-text, FieldText);
+  font: 500 13px/1 system-ui, sans-serif;
+  text-align: center;
+
+  &::placeholder {
+    color: var(--meliodas-accent, GrayText);
+    opacity: 1;
+  }
+}
+
+.keybind-message {
+  flex-basis: 100%;
+  margin: 0;
+  padding-block: 0 8px;
+  color: var(--meliodas-warning, CanvasText);
+  font-size: 12px;
+}
+
+.keybind-question {
+  flex-basis: 100%;
+  padding-block: 0 8px;
+
+  & > .keybind-message {
+    padding: 0;
+  }
+}
+
+.keybind-answer {
+  height: 28px;
+  padding: 0 12px;
+  background: var(--meliodas-sunken, ButtonFace);
+  font-weight: 500;
+
+  &:hover {
+    background: var(--meliodas-active-tab, ButtonFace);
+  }
+
+  &.primary {
+    background: var(--meliodas-accent, ButtonFace);
+    color: var(--meliodas-on-accent, ButtonText);
+
+    &:hover {
+      background: var(--meliodas-accent-hover, ButtonFace);
+    }
+  }
+}
+
+@media not (-moz-platform: macos) {
+  .keybind-fixed .key-cap + .key-cap::before {
+    content: "+";
+    padding-inline-end: 4px;
+  }
+
+  .keybind-fixed .key-cap {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+@media (max-width: 700px) {
+  .keybind-label {
+    padding-block: 5px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .keybind-icon {
+    display: none;
+  }
+
+  .keybind-fixed {
+    flex: 0 1 auto;
+    max-width: 65%;
+
+    & > .keybind-caps ~ .keybind-caps {
+      padding-inline-start: 0;
+      border: 0;
+    }
+  }
+}
+
+@media (forced-colors) {
+  .keybind-keys,
+  .keybind-tool,
+  .keybind-answer {
+    border-color: ButtonBorder;
+  }
+}

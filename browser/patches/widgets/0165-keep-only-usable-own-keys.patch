@@ -1,0 +1,57 @@
+--- a/browser/components/customkeys/CustomKeys.sys.mjs
++++ b/browser/components/customkeys/CustomKeys.sys.mjs
+@@ -51,6 +51,21 @@
+ // All the browser windows we are handling. Maps from a window to our
+ // MutationObserver for that window.
+ const windows = new Map();
++
++function withoutDamage(data) {
++  const isPlainObject = value =>
++    !!value && typeof value == "object" && !Array.isArray(value);
++  if (!isPlainObject(data)) {
++    return {};
++  }
++  return Object.fromEntries(
++    Object.entries(data).filter(
++      ([, shortcut]) =>
++        isPlainObject(shortcut) &&
++        Object.values(shortcut).every(value => typeof value == "string")
++    )
++  );
++}
+ 
+ // The configuration is an Object with the form:
+ // { "someKeyId": {
+@@ -63,6 +78,7 @@
+ // { "someKeyId": {} }
+ const config = new JSONFile({
+   path: PathUtils.join(PathUtils.profileDir, "customKeys.json"),
++  dataPostProcessor: withoutDamage,
+ });
+ 
+ function applyToKeyEl(window, keyId) {
+--- a/browser/components/customkeys/CustomKeysParent.sys.mjs
++++ b/browser/components/customkeys/CustomKeysParent.sys.mjs
+@@ -368,11 +368,18 @@
+       // together is how AltGr is emulated. So on Windows and Linux this path
+       // records a key only when another modifier is held along with AltGraph.
+       // AltGraph alone leaves modifiers empty and the check below rejects it.
+-      const alphanumericKey = event.getModifierState("AltGraph")
+-        ? getAlphanumericKey(event.keyCode, event.shiftKey)
+-        : "";
++      const isFromOtherScript =
++        event.key == "Dead" ||
++        (isSingleCharacter(event.key) && event.key > "\x7f");
++      const alphanumericKey =
++        isFromOtherScript || event.getModifierState("AltGraph")
++          ? getAlphanumericKey(event.keyCode, event.shiftKey)
++          : "";
+       if (alphanumericKey || isSingleCharacter(event.key)) {
+-        data.key = alphanumericKey || event.key.toUpperCase();
++        const upperCaseKey = event.key.toUpperCase();
++        data.key =
++          alphanumericKey ||
++          (upperCaseKey.length == 1 ? upperCaseKey : event.key);
+         if (!modifiers.length || (event.shiftKey && modifiers.length == 1)) {
+           // This is a printable character; e.g. a letter, number or punctuation
+           // mark. That's not a valid shortcut key.
