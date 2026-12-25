@@ -1,0 +1,36 @@
+--- a/browser/installer/windows/nsis/installer.nsi
++++ b/browser/installer/windows/nsis/installer.nsi
+@@ -105,7 +105,7 @@
+ !include installer_helpers.nsh
+ 
+ VIAddVersionKey "FileDescription" "${BrandShortName} Installer"
+-VIAddVersionKey "OriginalFilename" "setup.exe"
++VIAddVersionKey "OriginalFilename" "meliodas.exe"
+ 
+ ; Must be inserted before other macros that use logging
+ !insertmacro _LoggingCommon
+@@ -155,7 +155,6 @@
+ !insertmacro LeaveDirectoryCommon
+ !insertmacro LeaveOptionsCommon
+ !insertmacro OnEndCommon
+-!insertmacro PreDirectoryCommon
+ 
+ Name "${BrandFullName}"
+ OutFile "setup.exe"
+@@ -1232,16 +1231,10 @@
+   StrCpy $InstallType ${INSTALLTYPE_CUSTOM}
+ 
+   ${LeaveOptionsCommon}
+-
+-  ${If} $InstallType == ${INSTALLTYPE_BASIC}
+-    Call CheckExistingInstall
+-  ${EndIf}
+ FunctionEnd
+ 
+ Function preDirectory
+   StrCpy $PageName "Directory"
+-  ${PreDirectoryCommon}
+-
+   StrCpy $DefaultInstDir $INSTDIR
+ FunctionEnd
+ 

@@ -10,7 +10,7 @@
 !define BrandFullName         "Meliodas"
 !define CompanyName           "Meliodas"
 !define URLInfoAbout          "https://vargoseus.com"
-!define HelpLink              "https://github.com/AalbatrossGuy/Meliodas/issues"
+!define HelpLink              "https://git.vargoseus.com/aalbatrossguy/Meliodas/issues"
 
 !define URLManualDownload "https://vargoseus.com"
 !define URLSystemRequirements "https://vargoseus.com"

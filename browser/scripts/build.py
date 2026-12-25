@@ -9,6 +9,7 @@ from pathlib import Path
 
 from apply_defaults_to_firefox import copy_defaults, install_defaults
 from apply_patches import existing_source_tree
+from brand_installer_stub import brand_stub
 from fetch_speed_profile import MOZILLA_TARGETS, fetch_speed_profile
 from firefox_release import (
     APP_RESOURCES,
@@ -16,10 +17,14 @@ from firefox_release import (
     DIST_DIR,
     read_meliodas_version,
 )
+from make_update import build_details
 
 MOZCONFIG_DIR = BROWSER_DIR / "mozconfigs"
 GENERATED_MOZCONFIG_DIR = MOZCONFIG_DIR / "generated"
 INSTALLER_LOOK_DIR = BROWSER_DIR / "branding" / "installer"
+INSTALLER_ICON = BROWSER_DIR / "branding" / "meliodas" / "firefox.ico"
+INSTALLER_NAME = "meliodas.exe"
+INSTALLER_STUB = "other-licenses/7zstub/firefox/7zSD.Win32.sfx"
 LINUX_PACKAGE_PATTERN = "meliodas-*.linux-x86_64.tar.xz"
 WINDOWS_PACKAGE_PATTERN = "meliodas-*.win64.zip"
 EVERYDAY_ENTITLEMENTS = "meliodas"
@@ -120,6 +125,17 @@ def stage_mac_app(tree_dir: Path, target: BuildTarget) -> Path:
     return staged_app
 
 
+def require_matching_build_ids(staged_app: Path) -> None:
+    _, build_id = build_details(staged_app / "Contents" / "Resources")
+    program = staged_app / "Contents" / "MacOS" / "meliodas"
+    if build_id.encode() not in program.read_bytes():
+        raise SystemExit(
+            f"The program does not carry build ID {build_id}, so installed "
+            "copies would keep old cached files. "
+            "Run ./mach build binaries first."
+        )
+
+
 def write_shown_version(staged_app: Path) -> None:
     info_file = staged_app / "Contents" / "Info.plist"
     info = plistlib.loads(info_file.read_bytes())
@@ -152,6 +168,7 @@ def finish_macos(
     tree_dir: Path, target: BuildTarget, entitlements: str
 ) -> Path:
     staged_app = stage_mac_app(tree_dir, target)
+    require_matching_build_ids(staged_app)
     shrink_front_end(
         tree_dir, target, target.staging_dir / APP_RESOURCES
     )
@@ -159,6 +176,7 @@ def finish_macos(
     write_shown_version(staged_app)
     list_files_for_updates(tree_dir, target.staging_dir / APP_RESOURCES)
     sign_mac_app(tree_dir, target, staged_app, entitlements)
+    staged_app.touch()
     return create_dmg(read_meliodas_version(), target)
 
 
@@ -212,16 +230,29 @@ def finish_windows(tree_dir: Path, target: BuildTarget) -> Path:
                 str(DIST_DIR / f"{name}-portable"), "zip", folder, "meliodas"
             )
         )
-    run_mach(
-        tree_dir, target, "repackage", "installer",
-        "-o", str(installer),
-        "--package", str(portable),
-        "--package-name", "meliodas",
-        "--tag", "browser/installer/windows/app.tag",
-        "--setupexe",
-        str(target.objdir / "browser/installer/windows/instgen/setup.exe"),
-        "--sfx-stub", "other-licenses/7zstub/firefox/7zSD.Win32.sfx",
-    )
+        stub = Path(folder) / "installer-stub.sfx"
+        stub.write_bytes(
+            brand_stub(
+                (tree_dir / INSTALLER_STUB).read_bytes(),
+                INSTALLER_ICON.read_bytes(),
+                read_meliodas_version(),
+            )
+        )
+        setup_program = Path(folder) / INSTALLER_NAME
+        shutil.copy(
+            tree_dir / target.objdir
+            / "browser/installer/windows/instgen/setup.exe",
+            setup_program,
+        )
+        run_mach(
+            tree_dir, target, "repackage", "installer",
+            "-o", str(installer),
+            "--package", str(portable),
+            "--package-name", "meliodas",
+            "--tag", str(INSTALLER_LOOK_DIR / "app.tag"),
+            "--setupexe", str(setup_program),
+            "--sfx-stub", str(stub),
+        )
     return installer
 
 
