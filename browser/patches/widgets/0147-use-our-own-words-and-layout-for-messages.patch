@@ -1,0 +1,127 @@
+--- a/toolkit/content/widgets/notificationbox.js
++++ b/toolkit/content/widgets/notificationbox.js
+@@ -7,6 +7,17 @@
+ // This is loaded into chrome windows with the subscript loader. If you need to
+ // define globals, wrap in a block to prevent leaking onto `window`.
+ {
++  const lazy = {};
++  ChromeUtils.defineESModuleGetters(lazy, {
++    keepShape: "moz-src:///browser/components/meliodaslook/NoticeShape.sys.mjs",
++    NoticeWording:
++      "moz-src:///browser/components/meliodaslook/NoticeWording.sys.mjs",
++    addRareChoices:
++      "moz-src:///browser/components/meliodaslook/Notices.sys.mjs",
++    rewordNotice: "moz-src:///browser/components/meliodaslook/Notices.sys.mjs",
++    sortButtons: "moz-src:///browser/components/meliodaslook/Notices.sys.mjs",
++  });
++
+   MozElements.NotificationBox = class NotificationBox {
+     /**
+      * Creates a new class to handle a notification box, but does not add any
+@@ -184,7 +195,9 @@
+         this.stack.append(newitem);
+       }
+ 
+-      if (aNotification.label) {
++      newitem.setAttribute("value", aType);
++
++      if (aNotification.label || lazy.NoticeWording.has(aType)) {
+         newitem.label = aNotification.label;
+       } else if (newitem.messageText) {
+         // Can't use instanceof in case this was created from a different document:
+@@ -212,7 +225,6 @@
+           newitem.messageText.textContent = aNotification.label;
+         }
+       }
+-      newitem.setAttribute("value", aType);
+ 
+       newitem.eventCallback = aNotification.eventCallback;
+ 
+@@ -221,7 +233,9 @@
+       }
+ 
+       newitem.priority = aNotification.priority;
+-      if (aNotification.priority == this.PRIORITY_SYSTEM) {
++      if (newitem.ownWording) {
++        newitem.setAttribute("type", "info");
++      } else if (aNotification.priority == this.PRIORITY_SYSTEM) {
+         newitem.setAttribute("type", "system");
+       } else if (aNotification.priority >= this.PRIORITY_CRITICAL_LOW) {
+         newitem.setAttribute("type", "critical");
+@@ -458,6 +472,7 @@
+         this.buttonContainer.classList.add("notification-button-container");
+         this.buttonContainer.setAttribute("slot", "actions");
+         this.appendChild(this.buttonContainer);
++        lazy.keepShape(this);
+       }
+ 
+       disconnectedCallback() {
+@@ -567,7 +582,9 @@
+        * @param {string | { "l10n-id": string, "l10n-args"?: string }} value
+        */
+       set label(value) {
+-        if (value && typeof value == "object" && "l10n-id" in value) {
++        if (lazy.rewordNotice(this, value)) {
++          this.setAlertRole();
++        } else if (value && typeof value == "object" && "l10n-id" in value) {
+           this.messageL10nId = value["l10n-id"];
+           this.messageL10nArgs = value["l10n-args"];
+         } else {
+@@ -578,7 +595,8 @@
+ 
+       setButtons(buttons) {
+         this._buttons = [];
+-        for (let button of buttons) {
++        const { usual, rare } = lazy.sortButtons(this, buttons);
++        for (let button of usual) {
+           let link = button.link || button.supportPage;
+           let localeId = button["l10n-id"];
+ 
+@@ -631,6 +649,7 @@
+           buttonElem.buttonInfo = button;
+           this._buttons.push(buttonElem);
+         }
++        lazy.addRareChoices(this, rare);
+       }
+ 
+       dismiss() {
+--- a/browser/components/asrouter/modules/InfoBar.sys.mjs
++++ b/browser/components/asrouter/modules/InfoBar.sys.mjs
+@@ -244,7 +244,9 @@
+     const messageSlot = doc.createElement("span");
+     messageSlot.setAttribute("slot", "message");
+     messageSlot.appendChild(labelNode);
+-    this.notification.appendChild(messageSlot);
++    if (!this.notification.ownWording) {
++      this.notification.appendChild(messageSlot);
++    }
+ 
+     // A replacement can take ownership while appendNotification() is pending.
+     // Remove this bar if it completed after being superseded.
+--- a/browser/components/protocolhandler/WebProtocolHandlerRegistrar.sys.mjs
++++ b/browser/components/protocolhandler/WebProtocolHandlerRegistrar.sys.mjs
+@@ -688,9 +688,10 @@
+ 
+               if (this._canSetOSDefault(aProtocol)) {
+                 if (this._setOSDefault(aProtocol)) {
+-                  newitem.messageL10nId =
+-                    "protocolhandler-mailto-handler-confirm";
+-                  newitem.removeChild(newitem.buttonContainer);
++                  newitem.label = {
++                    "l10n-id": "protocolhandler-mailto-handler-confirm",
++                    "l10n-args": { url: aURI.host },
++                  };
+                   newitem.setAttribute("type", "success"); // from moz-message-bar.css
+                   newitem.eventCallback = null; // disable show only once per day for success
+                   return true; // `true` does not hide the bar
+@@ -741,7 +742,9 @@
+       // remove the icon from the infobar, which is automatically assigned
+       // after its priority, because the priority is also an indicator which
+       // type of bar it is, e.g. a warning or error:
+-      notification.setAttribute("type", "system");
++      if (!notification.ownWording) {
++        notification.setAttribute("type", "system");
++      }
+     }
+   },
+ 

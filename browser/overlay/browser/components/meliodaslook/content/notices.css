@@ -25,6 +25,12 @@
   overflow: visible !important;
 }
 
+#notifications-toolbar .notificationbox-stack:has(> :nth-child(4)) {
+  max-height: calc(100vh - var(--meliodas-toolbar-height, 54px) - 24px);
+  overflow: clip auto !important;
+  scrollbar-width: thin;
+}
+
 #tabbrowser-tabpanels .browserContainer > .notificationbox-stack {
   position: absolute;
   z-index: 3;
@@ -37,10 +43,10 @@
   box-sizing: border-box;
   align-self: center;
   width: fit-content;
-  max-width: min(520px, 100% - 24px);
+  max-width: min(80ch, 100% - 24px);
   margin: 0 auto 8px;
   border: none;
-  border-radius: 24px;
+  border-radius: 26px;
   color: var(--meliodas-glass-text);
   background: var(--meliodas-glass);
   backdrop-filter: var(--meliodas-glass-blur);
@@ -54,7 +60,7 @@
 notification-message .notification-button-container {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px;
 }
 
 notification-message .notification-button {
@@ -71,18 +77,24 @@ notification-message .notification-button[type="primary"] {
   --meliodas-button-text: var(--meliodas-on-accent);
 }
 
+notification-message:is([tone="critical"], [type="critical"]:not([tone])) .notification-button[type="primary"] {
+  --meliodas-button-rest: var(--meliodas-danger);
+  --meliodas-button-hover: color-mix(in srgb, var(--meliodas-danger) 88%, var(--meliodas-text));
+  --meliodas-button-pressed: color-mix(in srgb, var(--meliodas-danger) 78%, var(--meliodas-text));
+}
+
 notification-message .notice-more {
   --meliodas-button-rest: transparent;
 }
 
 notification-message .notification-button::part(button) {
   box-sizing: border-box;
-  height: 32px;
-  min-height: 32px;
+  height: 36px;
+  min-height: 36px;
   margin: 0;
-  padding: 0 14px;
+  padding: 0 15px;
   border: none;
-  border-radius: 16px;
+  border-radius: 18px;
   color: var(--meliodas-button-text, var(--meliodas-glass-text));
   background: var(--meliodas-button-rest);
   font-size: 13px;
@@ -91,8 +103,8 @@ notification-message .notification-button::part(button) {
 }
 
 notification-message .notice-more::part(button) {
-  width: 32px;
-  min-width: 32px;
+  width: 36px;
+  min-width: 36px;
   padding: 0;
 }
 

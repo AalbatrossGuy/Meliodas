@@ -1,72 +1,112 @@
 :host(.infobar[message-bar-type="infobar"]) {
-  --meliodas-pill-row: 40px;
+  --meliodas-pill-row: 36px;
+  --meliodas-pill-tone: var(--meliodas-accent);
+}
+
+:host(.infobar[type="warning"]) {
+  --meliodas-pill-tone: var(--meliodas-warning);
+}
+
+:host(.infobar[type="critical"]) {
+  --meliodas-pill-tone: var(--meliodas-danger);
+}
+
+:host(.infobar[tone="info"]) {
+  --meliodas-pill-tone: var(--meliodas-accent);
+}
+
+:host(.infobar[tone="warning"]) {
+  --meliodas-pill-tone: var(--meliodas-warning);
+}
+
+:host(.infobar[tone="critical"]) {
+  --meliodas-pill-tone: var(--meliodas-danger);
 }
 
 :host(.infobar[message-bar-type="infobar"]) .container {
   position: relative;
   display: flex;
-  gap: 10px;
+  gap: 11px;
   align-items: flex-start;
   min-height: 0;
-  padding: 5px 7px 5px 14px;
+  padding: 8px;
 }
 
 :host(.infobar[message-bar-type="infobar"]) .icon-container {
   display: grid;
   flex: none;
   place-items: center;
+  width: var(--meliodas-pill-row);
   height: var(--meliodas-pill-row);
   margin: 0;
   padding: 0;
   border: none;
-  background: none;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--meliodas-pill-tone) 15%, transparent);
 }
 
 :host(.infobar[message-bar-type="infobar"]) .icon {
-  content: url("chrome://browser/content/meliodaslook/icons/notice-info.svg");
+  content: var(--notice-icon, url("chrome://browser/content/meliodaslook/icons/notice-info.svg"));
   width: 17px;
   height: 17px;
-  color: var(--meliodas-accent);
+  color: var(--meliodas-pill-tone);
   -moz-context-properties: fill;
   fill: currentColor;
 }
 
-:host(.infobar[type="warning"]) .icon {
-  content: url("chrome://browser/content/meliodaslook/icons/notice-warning.svg");
-  color: var(--meliodas-warning);
+:host(.infobar:is([type="warning"], [type="critical"])) {
+  --notice-icon: url("chrome://browser/content/meliodaslook/icons/notice-warning.svg");
 }
 
-:host(.infobar[type="critical"]) .icon {
-  content: url("chrome://browser/content/meliodaslook/icons/notice-warning.svg");
-  color: var(--meliodas-danger);
+:host(.infobar[value="meliodas-site-fixer"]) {
+  --notice-icon: url("chrome://browser/content/meliodaslook/icons/notice-fix.svg");
 }
 
-:host(.infobar[value="meliodas-site-fixer"]) .icon {
-  content: url("chrome://browser/content/meliodaslook/icons/notice-fix.svg");
+:host(.infobar:is([value="meliodas-leak-guard"], [value="meliodas-handover"])) {
+  --notice-icon: url("chrome://browser/content/meliodaslook/icons/notice-shield.svg");
 }
 
-:host(.infobar[value="meliodas-leak-guard"]) .icon,
-:host(.infobar[value="meliodas-handover"]) .icon {
-  content: url("chrome://browser/content/meliodaslook/icons/notice-shield.svg");
+:host(.infobar[value^="meliodas-forms"]) {
+  --notice-icon: url("chrome://browser/content/meliodaslook/icons/notice-form.svg");
 }
 
-:host(.infobar[value^="meliodas-parking"]) .icon {
-  content: url("chrome://browser/content/meliodaslook/icons/notice-park.svg");
+:host(.infobar[value="meliodas-photo-location"]) {
+  --notice-icon: url("chrome://browser/content/meliodaslook/icons/notice-photo.svg");
 }
 
-:host(.infobar[value^="meliodas-paperwork"]) .icon {
-  content: url("chrome://browser/content/meliodaslook/logos/paperless.svg");
+:host(.infobar[value^="meliodas-parking"]) {
+  --notice-icon: url("chrome://browser/content/meliodaslook/icons/notice-park.svg");
 }
 
-:host(.infobar[value^="meliodas-page-"]) .icon {
-  content: url("chrome://browser/content/meliodaslook/icons/notice-saved.svg");
+:host(.infobar[value^="meliodas-parking-reminder"]) {
+  --notice-icon: url("chrome://browser/content/meliodaslook/icons/notice-clock.svg");
+}
+
+:host(.infobar[value^="meliodas-paperwork"]) {
+  --notice-icon: url("chrome://browser/content/meliodaslook/icons/notice-paper.svg");
+}
+
+:host(.infobar[value^="meliodas-page-"]) {
+  --notice-icon: url("chrome://browser/content/meliodaslook/icons/notice-saved.svg");
+}
+
+:host(.infobar[value="meliodas-search-suggestion"]) {
+  --notice-icon: url("chrome://browser/content/meliodaslook/icons/notice-search.svg");
+}
+
+:host(.infobar[value="meliodas-history-cleared"]) {
+  --notice-icon: url("chrome://browser/content/meliodaslook/icons/notice-sync.svg");
+}
+
+:host(.infobar[value="meliodas-update-available"]) {
+  --notice-icon: url("chrome://browser/content/meliodaslook/icons/notice-download.svg");
 }
 
 :host(.infobar[message-bar-type="infobar"]) .content {
   display: flex;
   flex: 1;
   flex-wrap: wrap;
-  gap: 0 14px;
+  gap: 8px 16px;
   align-items: center;
   min-width: 0;
   height: auto;
@@ -74,11 +114,17 @@
   padding: 0;
 }
 
+:host(.infobar[stacked]) .content {
+  flex-flow: column nowrap;
+  align-items: flex-start;
+}
+
 :host(.infobar[message-bar-type="infobar"]) .text-container {
   display: flex;
   flex: 0 1 auto;
   align-items: center;
   min-width: 0;
+  max-width: 100%;
   min-height: var(--meliodas-pill-row);
   margin: 0;
   padding: 0;
@@ -89,7 +135,7 @@
   min-width: 0;
   margin: 0;
   padding: 0;
-  line-height: 19px;
+  line-height: 18px;
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
@@ -98,34 +144,41 @@
   display: block;
   margin: 0;
   font-size: inherit;
-  font-weight: 600;
+  font-weight: 650;
   line-height: inherit;
 }
 
 :host(.infobar[message-bar-type="infobar"]) .heading + div {
-  color: color-mix(in srgb, var(--meliodas-glass-text) 78%, transparent);
+  color: var(--meliodas-glass-muted);
+}
+
+:host(.infobar[no-detail]) .heading + div {
+  display: none;
 }
 
 :host(.infobar[message-bar-type="infobar"]) .actions {
   flex: none;
   max-width: 100%;
   margin: 0;
-  padding: 4px 0;
+  padding: 0;
+}
+
+:host(.infobar[no-choices]) .actions {
+  display: none;
 }
 
 :host(.infobar[message-bar-type="infobar"]) .close {
   display: grid;
   flex: none;
   place-items: center;
-  align-self: flex-start;
   height: var(--meliodas-pill-row);
   margin: 0;
 }
 
 .close::part(button) {
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
-  min-height: 32px;
-  border-radius: 16px;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 18px;
 }
