@@ -146,7 +146,7 @@ def write_notice(
 
 def upload(files: list[Path], destination: str) -> None:
     subprocess.run(
-        ["rsync", "-a", "--chmod=F644", *map(str, files), destination],
+        ["rsync", "-a", "--chmod=u=rw,go=r", *map(str, files), destination],
         check=True,
     )
 

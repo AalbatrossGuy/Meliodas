@@ -6,6 +6,7 @@ SECRET_PATTERNS = {
     "private key": r"-----BEGIN [A-Z ]*PRIVATE KEY-----\s*[A-Za-z0-9+/]{20}",
     "cloud access key": r"\bAKIA[0-9A-Z]{16}\b",
     "Google API key": r"\bAIza[0-9A-Za-z_-]{35}\b",
+    "Google client secret": r"\bGOCSPX-[0-9A-Za-z_-]{28}",
     "GitHub token": r"\b(?:gh[pousr]_[0-9A-Za-z]{36}|github_pat_\w{40,})",
     "chat token": r"\bxox[abprs]-[0-9A-Za-z-]{10,}",
     "API secret key": r"\bsk-[A-Za-z0-9_-]{32,}",

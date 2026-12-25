@@ -9,7 +9,9 @@ from firefox_release import BROWSER_DIR, read_meliodas_version
 POLICIES_FILE = BROWSER_DIR / "distribution" / "policies.json"
 AUTOCONFIG_FILE = BROWSER_DIR / "prefs" / "autoconfig.js"
 MELIODAS_CFG_FILE = BROWSER_DIR / "prefs" / "meliodas.cfg"
-GOOGLE_REGISTRATION_DIR = BROWSER_DIR / "gdrive"
+GOOGLE_REGISTRATION_DIR = (
+    Path.home() / ".config" / "meliodas" / "google-drive"
+)
 DEFAULT_SOURCE_APP = Path("/Applications/Firefox.app")
 DEFAULT_TEST_DIR = BROWSER_DIR / "stock-test"
 
@@ -41,6 +43,17 @@ def google_preferences() -> str:
     )
 
 
+def meliodas_settings() -> str:
+    version_preference = (
+        f'lockPref("meliodas.version", "{read_meliodas_version()}");\n'
+    )
+    return (
+        MELIODAS_CFG_FILE.read_text()
+        + google_preferences()
+        + version_preference
+    )
+
+
 def copy_defaults(resources_dir: Path) -> None:
     distribution_dir = resources_dir / "distribution"
     pref_dir = resources_dir / "defaults" / "pref"
@@ -48,14 +61,7 @@ def copy_defaults(resources_dir: Path) -> None:
     pref_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy2(POLICIES_FILE, distribution_dir / "policies.json")
     shutil.copy2(AUTOCONFIG_FILE, pref_dir / "autoconfig.js")
-    version_preference = (
-        f'lockPref("meliodas.version", "{read_meliodas_version()}");\n'
-    )
-    (resources_dir / "meliodas.cfg").write_text(
-        MELIODAS_CFG_FILE.read_text()
-        + google_preferences()
-        + version_preference
-    )
+    (resources_dir / "meliodas.cfg").write_text(meliodas_settings())
 
 
 def ad_hoc_sign(app_bundle: Path) -> None:
