@@ -25,6 +25,7 @@ const ENABLED_PREF = "meliodas.tabs.sleep";
 const UNUSED_MINUTES_PREF = "meliodas.tabs.sleepAfterMinutes";
 const MINUTE_MS = 60 * 1000;
 const CHECK_EVERY_MS = 10 * MINUTE_MS;
+const DEFAULT_UNUSED_MINUTES = 30;
 const pagesKeptAwake = new WeakSet();
 
 function maySendNotifications({ contentPrincipal }) {
@@ -108,7 +109,8 @@ export const SleepingTabs = {
 
   async sleepUnusedTabs() {
     const unusedMs =
-      Services.prefs.getIntPref(UNUSED_MINUTES_PREF, 120) * MINUTE_MS;
+      Services.prefs.getIntPref(UNUSED_MINUTES_PREF, DEFAULT_UNUSED_MINUTES) *
+      MINUTE_MS;
     const unused = await TabUnloader.getSortedTabs(unusedMs);
     for (const { tab, gBrowser, weight } of unused) {
       if (TabUnloader.isDiscardable({ weight }) && isQuietPage(tab)) {

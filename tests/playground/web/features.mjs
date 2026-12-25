@@ -248,7 +248,7 @@ export const FEATURES = [
     title: "Sleeping tabs",
     steps: [
       "Open the letter and type something, then open the article.",
-      "Come back to this tab and leave both alone for over two hours.",
+      "Come back to this tab and leave both alone for 40 minutes.",
     ],
     expected: "the article went to sleep. The letter is still as you left it.",
     live: "letter",
