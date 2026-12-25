@@ -5,6 +5,7 @@ export const SETTINGS_PAGES = {
   appearance: ["settings-page-look", "settings-appearance"],
   tabLayout: ["settings-page-tab-layout", "settings-tabs"],
   home: ["settings-page-home", "settings-home"],
+  keybinds: ["settings-page-keybinds", "settings-keybinds"],
   extensions: ["settings-page-extensions", "settings-extensions"],
   tabsBrowsing: ["settings-page-browsing", "settings-languages"],
   search: ["settings-page-search", "settings-search"],
@@ -18,7 +19,7 @@ export const SETTINGS_PAGES = {
 };
 
 const HEADINGS = [
-  ["settings-heading-yours", ["appearance", "tabLayout", "home", "extensions"]],
+  ["settings-heading-yours", ["appearance", "tabLayout", "home", "keybinds", "extensions"]],
   ["settings-heading-everyday", ["tabsBrowsing", "search", "downloads"]],
   ["settings-heading-safety", ["privacy", "permissionsData", "passwordsAutofill"]],
   ["settings-heading-computer", ["sync", "system", "about"]],

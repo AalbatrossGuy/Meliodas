@@ -3,6 +3,7 @@ import {
   navigationEntries,
   SETTINGS_PAGES,
 } from "chrome://browser/content/meliodaslook/settingsNavigation.mjs";
+import { KEYBIND_GROUP_IDS } from "chrome://browser/content/meliodaslook/keybindGroupIds.mjs";
 import { followNewNames } from "chrome://browser/content/preferences/config/settings-names.mjs";
 
 const CONFIG = "chrome://browser/content/preferences/config";
@@ -26,6 +27,7 @@ const PAGES = {
     [
       "appearance",
       "colors",
+      "extensionLook",
       "browserIconEntry",
       "windowDensity",
       "fonts",
@@ -42,8 +44,9 @@ const PAGES = {
   home: page(
     "home",
     ["home-startup", "new-tab"],
-    ["homepage", "newTabLogo", "newTabFavourites", "home"]
+    ["homepage", "newTabGreeting", "newTabDate", "newTabFavourites", "home"]
   ),
+  keybinds: page("keybinds", ["keybinds"], KEYBIND_GROUP_IDS),
   tabsBrowsing: page(
     "tabsBrowsing",
     ["tabs-browsing", "accessibility", "languages"],
@@ -51,7 +54,6 @@ const PAGES = {
       "tabs",
       "pageNavigation",
       "keyboardAndScrolling",
-      "keyboardShortcuts",
       "media",
       "browserLanguage",
       "websiteLanguage",
@@ -67,7 +69,6 @@ const PAGES = {
       "searchShortcuts",
       "searchSuggestions",
       "firefoxSuggest",
-      "addressBarNavigation",
       "searchTuning",
     ]
   ),
@@ -119,12 +120,11 @@ const PAGES = {
   ),
   system: page(
     "system",
-    ["home-startup", "tabs-browsing", "system-page", "editor"],
+    ["home-startup", "tabs-browsing", "editor"],
     [
       "startupHome",
       "defaultBrowserHome",
       "performance",
-      "smartFeatures",
       "meliodasEditor",
     ]
   ),
@@ -143,12 +143,12 @@ const PAGES = {
 };
 
 const NEW_PARENTS = {
-  ai: "system",
   translations: "tabsBrowsing",
 };
 
 const MOVED_PAGES = {
   accessibility: "appearance",
+  ai: "system",
   languages: "tabsBrowsing",
 };
 
@@ -158,7 +158,12 @@ const MOVED_SECTIONS = {
   "tabsBrowsing-performance": "system",
 };
 
-const WITHOUT_PAGE = ["moreFromMozilla", ...Object.keys(MOVED_PAGES)];
+const WITHOUT_PAGE = [
+  "moreFromMozilla",
+  "manageMemories",
+  "personalizeSmartWindow",
+  ...Object.keys(MOVED_PAGES),
+];
 
 export const REMOVED_GROUPS = [
   "dataCollection",
@@ -170,6 +175,8 @@ export const REMOVED_GROUPS = [
   "accountDisabled",
   "sync",
   "ipprotection",
+  "addressBarNavigation",
+  "keyboardShortcuts",
 ];
 
 function openExtensions() {

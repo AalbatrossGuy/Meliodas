@@ -33,9 +33,19 @@ const NEW_NAMES = {
   "permissions-local-network2": "settings-name-network-devices",
   "permissions-block-popups2": "settings-name-pop-ups",
   "accounts-group": "settings-name-your-accounts",
+  "update-application-heading": "updates-group",
 };
 
-const REMOVED_ITEMS = new Set(["alwaysCheckDefault"]);
+const REMOVED_ITEMS = new Set([
+  "alwaysCheckDefault",
+  "addressBarNavigationLink",
+  "keyboardCustomkeysLink",
+  "keyboardLinksBoxGroup",
+  "linkPreviewEnabled",
+  "spellCheckPromo",
+  "topSitesSuggestion",
+  "xrSettingsButton",
+]);
 
 const FORMER_PAGE_NAMES = {
   fonts: "preferences-accessibility-header.heading",
@@ -64,9 +74,16 @@ function renameItems(config) {
   }
 }
 
+function removeItems(config) {
+  if (config.items) {
+    config.items = config.items.filter(({ id }) => !REMOVED_ITEMS.has(id));
+    config.items.forEach(removeItems);
+  }
+}
+
 function simplifyGroup(groupId) {
   const group = SettingGroupManager.get(groupId);
-  group.items = group.items?.filter(({ id }) => !REMOVED_ITEMS.has(id));
+  removeItems(group);
   const [firstItem] = group.items ?? [];
   renameItems(group);
   rename(group, firstItem);

@@ -1,0 +1,10 @@
+--- a/browser/components/preferences/jar.mn
++++ b/browser/components/preferences/jar.mn
+@@ -52,7 +52,6 @@
+    content/browser/preferences/config/editor.mjs                        (config/editor.mjs)
+    content/browser/preferences/config/settings-names.mjs                (config/settings-names.mjs)
+    content/browser/preferences/config/settings-pages.mjs                (config/settings-pages.mjs)
+-   content/browser/preferences/config/system-page.mjs                   (config/system-page.mjs)
+    content/browser/preferences/config/own-passwords.mjs                 (config/own-passwords.mjs)
+    content/browser/preferences/config/passwords-autofill.mjs            (config/passwords-autofill.mjs)
+    content/browser/preferences/config/block-ai-confirmation-dialog.css  (config/block-ai-confirmation-dialog.css)

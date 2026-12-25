@@ -3,6 +3,7 @@
 @import url("settings-side.css");
 @import url("settings-cards.css");
 @import url("settings-about.css");
+@import url("settings-keybinds.css");
 
 :root {
   --meliodas-field-edge: var(--meliodas-art-line);

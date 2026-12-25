@@ -1,0 +1,26 @@
+--- a/browser/locales/en-US/browser/browser.ftl
++++ b/browser/locales/en-US/browser/browser.ftl
+@@ -1388,18 +1388,18 @@
+ ##  $uriHost (String): URI host for which the popup was allowed or blocked.
+ 
+ popups-infobar-allow2 =
+-    .label = Allow pop-ups and third-party redirects for { $uriHost }
+-    .accesskey = p
++    .label = Always allow on this site
++    .accesskey = A
+ 
+ ##
+ 
+ popups-infobar-dont-show-message2 =
+-    .label = Don’t show this message when pop-ups or third-party redirects are blocked
++    .label = Don’t tell me about pop-ups
+     .accesskey = D
+ 
+ edit-popup-settings2 =
+-    .label = Manage pop-up and third-party redirect settings…
+-    .accesskey = M
++    .label = Pop-up settings
++    .accesskey = s
+ 
+ picture-in-picture-hide-toggle =
+     .label = Hide Picture-in-Picture Toggle
