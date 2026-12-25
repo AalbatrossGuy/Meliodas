@@ -1,89 +1,122 @@
 :root:not([popup-window], [taskbartab], [mini-window], [customizing]) {
-  & #urlbar:is([focused], [open], [meliodas-closing]) {
-    position: fixed;
-    z-index: 10;
-    inset: calc(var(--meliodas-toolbar-height) + 16px) auto auto 50%;
-    display: block;
-    width: min(640px, 100vw - 32px);
-    padding: 8px;
-    translate: -50%;
-    color: var(--meliodas-glass-text);
-    background: var(--meliodas-glass);
-    backdrop-filter: var(--meliodas-glass-blur);
-    border-radius: var(--meliodas-glass-radius);
-    box-shadow: var(--meliodas-glass-shadow);
-    animation: meliodas-search-opens var(--meliodas-smooth) var(--meliodas-ease);
-    -moz-window-dragging: no-drag;
+  &:where(:not([meliodas-tabs="classic"])) {
+    & #urlbar:not([meliodas-in-field]):is([focused], [open], [meliodas-closing]) {
+      position: fixed;
+      z-index: 10;
+      inset: calc(var(--meliodas-toolbar-height) + 16px) auto auto 50%;
+      display: block;
+      width: min(640px, 100vw - 32px);
+      padding: 8px;
+      translate: -50%;
+      color: var(--meliodas-glass-text);
+      background: var(--meliodas-surface);
+      border-radius: var(--meliodas-glass-radius);
+      box-shadow: var(--meliodas-glass-shadow);
+      -moz-window-dragging: no-drag;
 
-    & .urlbar-background,
-    & .urlbarView-background {
-      display: none;
+      & .urlbar-background,
+      & .urlbarView-background {
+        display: none;
+      }
+
+      & > .urlbar-input-container {
+        display: flex;
+        align-items: center;
+        gap: 17px;
+        height: 48px;
+        padding-block: 0;
+        padding-inline: 9px 14px;
+        border: none;
+        outline: none;
+        background: none;
+        box-shadow: none;
+
+        &::before {
+          content: "";
+          flex: none;
+          width: 20px;
+          height: 20px;
+          background: url("chrome://browser/content/meliodaslook/icons/search.svg") center / contain no-repeat;
+          -moz-context-properties: fill, stroke;
+          fill: var(--meliodas-accent);
+          stroke: var(--meliodas-accent);
+        }
+      }
+
+      & :is(#trust-icon-container, #tracking-protection-icon-container, #identity-box, #page-action-buttons, .searchmode-switcher:not([searchmode]), .urlbar-go-button) {
+        display: none;
+      }
+
+      & .urlbar-input-box {
+        flex: 1;
+        height: 100%;
+      }
+
+      & .urlbar-input {
+        height: 100%;
+        font-size: 19px;
+        color: inherit;
+
+        &::selection {
+          color: inherit;
+          background: var(--meliodas-selected-text);
+        }
+
+        &::placeholder {
+          color: var(--meliodas-glass-muted);
+          opacity: 1;
+        }
+      }
     }
 
-    & > .urlbar-input-container {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      height: 48px;
-      padding: 0 14px;
-      border: none;
-      outline: none;
+    & #urlbar[meliodas-closing] {
+      pointer-events: none;
+
+      &:not([meliodas-in-field]) {
+        --meliodas-address-growth: 0;
+        opacity: 0;
+      }
+    }
+
+    & #urlbar[meliodas-in-page]:is([focused], [open], [meliodas-closing]) {
+      --head-height: 56px;
+      inset: var(--box-top) auto auto var(--box-left);
+      width: var(--box-width);
+      padding-block: 4px;
+      translate: none;
       background: none;
       box-shadow: none;
+      opacity: var(--meliodas-address-growth);
 
-      &::before {
-        content: "";
-        flex: none;
-        width: 20px;
-        height: 20px;
-        background: url("chrome://browser/content/meliodaslook/icons/search.svg") center / contain no-repeat;
-        -moz-context-properties: fill, stroke;
-        fill: var(--meliodas-accent);
-        stroke: var(--meliodas-accent);
+      & .urlbar-background {
+        position: absolute;
+        z-index: -1;
+        inset: 0 0 calc((1 - var(--meliodas-address-growth)) * (100% - var(--head-height)));
+        display: block;
+        margin: 0;
+        border: none;
+        border-radius: inherit;
+        background: var(--meliodas-surface);
+        box-shadow: 0 0 0 2px var(--meliodas-accent), var(--meliodas-raised-shadow);
+        clip-path: none;
+      }
+
+      & > .urlbarView {
+        clip-path: inset(0 0 calc((1 - var(--meliodas-address-growth)) * 100%));
       }
     }
 
-    & :is(#trust-icon-container, #tracking-protection-icon-container, #identity-box, #page-action-buttons, .searchmode-switcher:not([searchmode]), .urlbar-go-button) {
-      display: none;
-    }
-
-    & .urlbar-input-box {
-      flex: 1;
-      height: 100%;
-    }
-
-    & .urlbar-input {
-      height: 100%;
-      font-size: 19px;
+    & #urlbar:not([meliodas-in-field]):is([open], [meliodas-closing="with-results"]) > .urlbarView {
+      display: block;
+      position: static;
+      width: auto;
+      margin: 0;
+      padding: 6px 0 0;
+      border: none;
+      border-top: 1px solid var(--meliodas-glass-line);
       color: inherit;
-
-      &::selection {
-        color: inherit;
-        background: var(--meliodas-glass-row);
-      }
-
-      &::placeholder {
-        color: var(--meliodas-glass-muted);
-        opacity: 1;
-      }
+      background: none;
     }
-  }
-
-  & #urlbar[meliodas-closing] {
-    animation: none;
-    pointer-events: none;
-  }
-
-  & #urlbar:is([open], [meliodas-closing]) > .urlbarView {
-    display: block;
-    position: static;
-    width: auto;
-    margin: 0;
-    padding: 6px 0 0;
-    border: none;
-    border-top: 1px solid var(--meliodas-glass-line);
-    color: inherit;
-    background: none;
   }
 
   & #urlbar .urlbarView-results {
@@ -104,7 +137,8 @@
       transition: background-color var(--meliodas-fast) ease-out;
       align-items: center;
       min-height: 40px;
-      padding: 0 12px;
+      padding-block: 0;
+      padding-inline: 3px 12px;
       border: none;
       border-radius: 8px;
       outline: none;
@@ -166,33 +200,6 @@
       font-size: 13px;
       white-space: nowrap;
     }
-  }
-}
-
-#meliodas-search-footer {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 6px;
-  padding: 9px 12px 3px;
-  border-top: 1px solid var(--meliodas-glass-line);
-  color: var(--meliodas-glass-muted);
-  font-size: 12px;
-
-  & > [data-action] {
-    display: none;
-  }
-
-  .urlbarView-results:has([type="switchtab"][selected], [type="switchtab"] > [selected]) ~ & > [data-action="switch"],
-  .urlbarView-results:has([type^="search"][selected], [type^="search"] > [selected]) ~ & > [data-action="search"],
-  .urlbarView-results:not(:has(:is([type="switchtab"], [type^="search"])[selected], :is([type="switchtab"], [type^="search"]) > [selected])) ~ & > [data-action="open"] {
-    display: inline;
-  }
-}
-
-@keyframes meliodas-search-opens {
-  from {
-    opacity: 0;
-    transform: translateY(-8px) scale(0.98);
   }
 }
 

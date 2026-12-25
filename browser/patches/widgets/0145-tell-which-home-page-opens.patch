@@ -1,0 +1,12 @@
+--- a/browser/base/content/browser-commands.js
++++ b/browser/base/content/browser-commands.js
+@@ -174,7 +174,9 @@
+         }
+         loadOneOrMoreURIs(homePage);
+         if (isBlankPageURL(homePage)) {
++          gBrowser.selectedBrowser.openingHomePage = homePage;
+           gURLBar.select();
++          delete gBrowser.selectedBrowser.openingHomePage;
+         } else {
+           gBrowser.selectedBrowser.focus();
+         }

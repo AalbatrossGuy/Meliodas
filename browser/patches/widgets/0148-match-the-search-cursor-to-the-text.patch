@@ -1,0 +1,26 @@
+--- a/browser/components/search/content/contentSearchHandoffUI.css
++++ b/browser/components/search/content/contentSearchHandoffUI.css
+@@ -81,13 +81,17 @@
+   background: var(--content-search-handoff-ui-caret-color);
+   display: none;
+   inset-inline-start: calc(2 * var(--space-xlarge));
++  position: absolute;
++  top: 50%;
++  translate: 0 -50%;
+   width: 1px;
+-  /**
+-   * We use the negative margin trick here to overlap the same area as the
+-   * fake-textbox.
+-   */
+-  height: 17px;
+-  margin-top: -17px;
++  height: 1lh;
++  font-size: var(--font-size-root);
++  line-height: normal;
++
++  @media (-moz-platform: linux) {
++    width: 2px;
++  }
+ }
+ 
+ :host([fakefocus]:not([disabled])) .search-handoff-button {

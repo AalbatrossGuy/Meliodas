@@ -1,0 +1,45 @@
+--- a/browser/actors/ContentSearchParent.sys.mjs
++++ b/browser/actors/ContentSearchParent.sys.mjs
+@@ -509,19 +509,37 @@
+   },
+ 
+   _onMessagePageShown({ browser, actor }) {
+-    const { gBrowser, gURLBar } = browser.documentGlobal;
++    const { document, gBrowser, gURLBar } = browser.documentGlobal;
++    const isClassic =
++      document.documentElement.getAttribute("meliodas-tabs") === "classic";
+     if (
+-      browser !== gBrowser.selectedBrowser ||
+-      !gURLBar.focused ||
+-      gURLBar.value ||
+-      gURLBar.view.isOpen
++      isClassic ||
++      browser !== gBrowser.selectedBrowser ||
++      !gURLBar.focused
+     ) {
++      return;
++    }
++    if (gURLBar.value || gURLBar.view.isOpen) {
++      this._hidePageSearchWhileTyping(gURLBar, actor);
+       return;
+     }
+     this._onMessageSearchHandoff({ browser, data: { text: "" }, actor });
+     actor.sendAsyncMessage("FakeFocus");
+   },
+ 
++  _hidePageSearchWhileTyping({ inputField }, actor) {
++    actor.sendAsyncMessage("DisableSearch");
++    inputField.addEventListener(
++      "blur",
++      () => {
++        if (actor.manager?.isCurrentGlobal) {
++          actor.sendAsyncMessage("ShowSearch");
++        }
++      },
++      { once: true }
++    );
++  },
++
+   _onMessageSearchHandoff({ browser, data, actor }) {
+     let win = browser.documentGlobal;
+     let text = data.text;
