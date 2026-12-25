@@ -2,13 +2,25 @@
   :root:not([popup-window], [taskbartab], [mini-window], [customizing], [inDOMFullscreen], [fullscreenNavToolboxHidden]) {
     --tab-min-height: 34px;
     --meliodas-toolbar-height: 40px;
+    --meliodas-bar-top: 12px;
+    --meliodas-bar-end: 10px;
+    --meliodas-drag-start: 0px;
+    --meliodas-side: 1;
     --meliodas-card-margin: var(--meliodas-gap) var(--meliodas-gap) var(--meliodas-gap) 0;
+
+    &:-moz-locale-dir(rtl) {
+      --meliodas-side: -1;
+    }
+
+    & #tabbrowser-tabbox {
+      margin-inline: 0 var(--meliodas-gap) !important;
+    }
 
     & #sidebar-container {
       box-sizing: border-box;
       min-width: 200px;
       max-width: 360px;
-      padding: 96px 0 50px;
+      padding: calc(84px + var(--meliodas-bar-top)) 0 50px;
       anchor-name: --meliodas-sidebar;
       background: none;
 
@@ -20,7 +32,7 @@
     & #navigator-toolbox {
       position: absolute;
       inset-block: 0;
-      left: anchor(left);
+      inset-inline-start: anchor(start);
       width: anchor-size(width);
       height: auto;
       position-anchor: --meliodas-sidebar;
@@ -29,7 +41,7 @@
       background: none;
       pointer-events: none;
 
-      & > * {
+      & > :where(:not(#nav-bar, #notifications-toolbar)) {
         pointer-events: auto;
       }
     }
@@ -38,16 +50,41 @@
       display: none;
     }
 
+    & #PersonalToolbar {
+      position: absolute;
+      inset-inline: 10px var(--meliodas-bar-end);
+      bottom: 46px;
+      height: 30px;
+      min-height: 0;
+      padding: 0;
+      background: none;
+      -moz-window-dragging: default;
+    }
+
+    & #navigator-toolbox:has(> #PersonalToolbar:not([collapsed="true"])) ~ #browser #sidebar-container {
+      padding-bottom: 86px;
+    }
+
     & #nav-bar {
       position: static;
       height: 100%;
       padding: 0;
       pointer-events: none;
+      -moz-window-dragging: default;
+
+      &::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        inset-inline: var(--meliodas-drag-start) var(--meliodas-bar-end);
+        height: var(--meliodas-bar-top);
+        -moz-window-dragging: drag;
+      }
 
       & > .titlebar-buttonbox-container {
         position: absolute;
-        top: 12px;
-        left: 0;
+        top: var(--meliodas-bar-top);
+        inset-inline-start: 0;
         display: flex;
         height: 30px;
         margin: 0;
@@ -57,7 +94,8 @@
 
     & #nav-bar-customization-target {
       position: absolute;
-      inset: 12px 10px 10px;
+      inset-block: var(--meliodas-bar-top) 10px;
+      inset-inline: 10px var(--meliodas-bar-end);
       display: grid;
       grid-template: 30px 34px minmax(0, 1fr) 30px / repeat(auto-fill, 30px);
       row-gap: 10px;
@@ -72,6 +110,20 @@
 
       & > #urlbar-container ~ * {
         grid-row: 4;
+      }
+
+      & > [meliodas-tool]:has([badge]:not([badge=""])) {
+        grid-column-end: span 2;
+        justify-self: start;
+      }
+
+      &::after {
+        content: "";
+        position: absolute;
+        grid-area: 1 / 1 / 2 / -4;
+        inset-block: 0;
+        inset-inline: calc(var(--meliodas-drag-start) - 10px) 0;
+        -moz-window-dragging: drag;
       }
     }
 
@@ -108,12 +160,13 @@
       border-radius: 9px;
       background: var(--meliodas-side-field);
       box-shadow: none;
+      -moz-window-dragging: default;
     }
 
     & #PanelUI-button {
       position: absolute;
       bottom: 10px;
-      right: 10px;
+      inset-inline-end: var(--meliodas-bar-end);
       height: 30px;
       margin: 0;
       pointer-events: auto;
@@ -122,26 +175,31 @@
     & #nav-bar-overflow-button {
       position: absolute;
       bottom: 10px;
-      right: 44px;
+      inset-inline-end: calc(var(--meliodas-bar-end) + 34px);
       height: 30px;
       pointer-events: auto;
     }
 
     & #nav-bar > :is(.private-browsing-indicator-with-label, .private-browsing-indicator-button) {
       position: absolute;
-      top: 12px;
-      left: 84px;
+      top: var(--meliodas-bar-top);
+      inset-inline-start: 84px;
       height: 30px;
       margin: 0;
       pointer-events: auto;
     }
 
     & #sidebar-launcher-splitter {
-      margin: 0 -4px 0 0;
+      margin: 0;
+      margin-inline-end: -4px;
+    }
+
+    & #tabbrowser-arrowscrollbox {
+      min-height: var(--tab-min-height);
     }
 
     & #vertical-tabs {
-      padding-inline: 10px;
+      padding-inline: 10px var(--meliodas-bar-end);
     }
 
     & #tabbrowser-tabs {
@@ -152,6 +210,7 @@
       --tab-padding-block-start: 0px;
       --tab-padding-block-end: 3px;
       --tab-container-margin-inline-pinned-expanded: 0px;
+      position: relative;
       gap: 10px;
       font-size: 13px;
     }
@@ -212,32 +271,63 @@
   }
 }
 
-@media -moz-pref("sidebar.verticalTabs") and (not (-moz-platform: macos)) {
+@media -moz-pref("sidebar.verticalTabs") and ((-moz-platform: windows) or (-moz-gtk-csd-minimize-button) or (-moz-gtk-csd-maximize-button) or (-moz-gtk-csd-close-button)) {
   :root[customtitlebar]:not([popup-window], [taskbartab], [mini-window], [customizing], [inDOMFullscreen], [fullscreenNavToolboxHidden]) {
     --meliodas-window-line: 36px;
     --meliodas-card-margin: var(--meliodas-window-line) var(--meliodas-gap) var(--meliodas-gap) 0;
 
+    & #navigator-toolbox::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      inset-inline-start: 100%;
+      width: 100vw;
+      height: var(--meliodas-window-line);
+      pointer-events: none;
+      -moz-window-dragging: drag;
+    }
+
     & #nav-bar > .titlebar-buttonbox-container {
       position: fixed;
       top: 0;
-      right: 0;
-      left: auto;
+      inset-inline: auto 0;
       height: var(--meliodas-window-line);
     }
 
     @media (-moz-gtk-csd-reversed-placement) {
       & #nav-bar > .titlebar-buttonbox-container {
-        right: auto;
-        left: 0;
+        inset-inline: 0 auto;
       }
 
       & #sidebar-container {
-        padding-block-start: calc(96px + var(--meliodas-window-line));
+        padding-block-start: calc(84px + var(--meliodas-bar-top) + var(--meliodas-window-line));
       }
 
       & #nav-bar-customization-target {
-        top: calc(12px + var(--meliodas-window-line));
+        top: calc(var(--meliodas-bar-top) + var(--meliodas-window-line));
       }
+    }
+  }
+}
+
+@media -moz-pref("sidebar.verticalTabs") and (not (-moz-platform: macos)) {
+  :root:not([popup-window], [taskbartab], [mini-window], [customizing], [inDOMFullscreen], [fullscreenNavToolboxHidden]):has(#toolbar-menubar:not([inactive])) {
+    --meliodas-window-line: 36px;
+    --meliodas-bar-top: 36px;
+    --meliodas-card-margin: var(--meliodas-window-line) var(--meliodas-gap) var(--meliodas-gap) 0;
+
+    --meliodas-row-text: transparent;
+
+    &[meliodas-peek-button="corner"] {
+      --meliodas-row: 76px;
+
+      &:is([meliodas-sidebar-opens="over"], :not([meliodas-sidebar-state="open"])) {
+        --meliodas-card-margin: var(--meliodas-row) var(--meliodas-gap) var(--meliodas-gap) 0;
+      }
+    }
+
+    & #nav-bar::before {
+      -moz-window-dragging: default;
     }
   }
 }

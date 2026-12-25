@@ -24,6 +24,9 @@ async function hideStripTools(window) {
 
 export function setUpSidebar(window) {
   const expand = () => expandStrip(window);
+  new window.MutationObserver(expand).observe(window.gBrowser.tabContainer, {
+    attributeFilter: ["expanded"],
+  });
   Services.prefs.addObserver(VERTICAL_TABS_PREF, expand);
   window.addEventListener(
     "unload",

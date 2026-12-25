@@ -1,66 +1,147 @@
-const HIDING_PREF = "meliodas.sidebar.autoHide";
-const VERTICAL_TABS_PREF = "sidebar.verticalTabs";
-const SHOWN = "meliodas-sidebar-shown";
-const EDGE_WIDTH = 10;
-const LEAVE_MARGIN = 24;
+import { takeOverSidebarButton } from "moz-src:///browser/components/meliodaslook/SidebarButton.sys.mjs";
+import {
+  moveOldChoice,
+  SIDEBAR_PREFS,
+  sidebarChoices,
+} from "moz-src:///browser/components/meliodaslook/SidebarChoices.sys.mjs";
+import { keepPanelsInsideWindow } from "moz-src:///browser/components/meliodaslook/SidebarPanels.sys.mjs";
+import { SidebarPeek } from "moz-src:///browser/components/meliodaslook/SidebarPeek.sys.mjs";
+import { SidebarPointer } from "moz-src:///browser/components/meliodaslook/SidebarPointer.sys.mjs";
+import { SidebarSlide } from "moz-src:///browser/components/meliodaslook/SidebarSlide.sys.mjs";
+import { dragWidthOverPage } from "moz-src:///browser/components/meliodaslook/SidebarWidth.sys.mjs";
 
-function isHidingOn() {
-  return (
-    Services.prefs.getBoolPref(HIDING_PREF, false) &&
-    Services.prefs.getBoolPref(VERTICAL_TABS_PREF, false)
-  );
-}
+const REMEMBERED = "meliodas-sidebar-open";
+const RESTORED = "SSWindowRestored";
+
+moveOldChoice();
 
 export class SidebarHiding {
   #window;
+  #slide;
+  #peek;
+  #pointer;
+  #shows;
 
   constructor(window) {
     this.#window = window;
-    for (const type of ["mousemove", "focusin", "keydown"]) {
-      window.addEventListener(type, this, { capture: true, passive: true });
+    this.#slide = new SidebarSlide(window, () => this.#announce());
+    this.#peek = new SidebarPeek(window, () => this.#toggle());
+    this.#pointer = new SidebarPointer(window, this.#slide);
+    takeOverSidebarButton(window, this.#slide, () => this.#toggle());
+    keepPanelsInsideWindow(window, this.#slide);
+    dragWidthOverPage(window, this.#slide);
+    window.addEventListener(RESTORED, () => this.#bringBack());
+    for (const pref of SIDEBAR_PREFS) {
+      Services.prefs.addObserver(pref, this);
     }
-    window.document.documentElement.addEventListener("mouseleave", this);
+    window.addEventListener("unload", () => this.#stop(), { once: true });
+    this.#follow();
   }
 
-  handleEvent(event) {
-    if (!isHidingOn()) {
-      return;
-    }
-    if (event.type === "mousemove") {
-      this.#onPointer(event.clientX);
-    } else if (event.type === "mouseleave") {
-      this.#show(event.clientX <= 0 || this.#isInUse());
-    } else {
-      this.#show(this.#isInUse());
-    }
+  observe() {
+    this.#follow();
   }
 
   get #root() {
     return this.#window.document.documentElement;
   }
 
-  #onPointer(x) {
-    const isShown = this.#root.hasAttribute(SHOWN);
-    const { width } = this.#window.document
-      .getElementById("sidebar-container")
-      .getBoundingClientRect();
-    const limit = isShown ? width + LEAVE_MARGIN : EDGE_WIDTH;
-    this.#show(x <= limit || (isShown && this.#isInUse()));
+  #follow() {
+    const choices = sidebarChoices();
+    const { shows } = choices;
+    const wasShown = this.#shows;
+    this.#shows = shows;
+    this.#pointer.isOn = shows === "hidden";
+    this.#markChoices(choices);
+    if (shows === "always") {
+      this.#slide.stopUsing();
+    } else if (wasShown === "always") {
+      this.#slide.rest(true);
+      this.#slide.move(false);
+    } else {
+      this.#slide.rest(shows === wasShown && this.#slide.isOpen);
+    }
   }
 
-  #isInUse() {
-    const { document } = this.#window;
-    const sidebar = document.getElementById("sidebar-container");
-    const toolbox = document.getElementById("navigator-toolbox");
-    const focused = document.activeElement;
-    return (
-      sidebar.contains(focused) ||
-      (toolbox.contains(focused) && !this.#window.gURLBar.contains(focused)) ||
-      Boolean(toolbox.querySelector("[open], [aria-expanded='true']"))
+  #markChoices({ shows, opens, button }) {
+    this.#mark("meliodas-sidebar-shows", shows === "always" ? null : shows);
+    this.#mark("meliodas-sidebar-opens", opens);
+    this.#mark("meliodas-peek-button", button);
+  }
+
+  #mark(name, value) {
+    if (value) {
+      this.#root.setAttribute(name, value);
+    } else {
+      this.#root.removeAttribute(name);
+    }
+  }
+
+  #announce() {
+    const { isOpen } = this.#slide;
+    this.#peek.show(isOpen);
+    this.#window.SidebarController.updateToolbarButton();
+  }
+
+  async #toggleUntilNextPress() {
+    if (!this.#slide.isUsed) {
+      this.#markChoices({ ...sidebarChoices("peek"), shows: "peek" });
+      this.#slide.rest(true);
+    }
+    const willOpen = !this.#slide.isOpen;
+    if (!willOpen) {
+      this.#returnFocus();
+    }
+    await this.#slide.move(willOpen);
+    if (this.#shows === "always" && this.#slide.isOpen) {
+      this.#follow();
+    }
+  }
+
+  #toggle() {
+    if (this.#shows === "always") {
+      this.#toggleUntilNextPress().catch(console.error);
+      return;
+    }
+    const willOpen = !this.#slide.isOpen;
+    if (!willOpen) {
+      this.#returnFocus();
+    }
+    this.#slide.move(willOpen);
+    if (this.#shows === "peek") {
+      this.#remember(willOpen);
+    } else if (willOpen) {
+      this.#window.gBrowser.selectedTab.focus();
+    }
+  }
+
+  #remember(isOpen) {
+    this.#window.SessionStore.setCustomWindowValue(
+      this.#window,
+      REMEMBERED,
+      String(isOpen)
     );
   }
 
-  #show(isShown) {
-    this.#root.toggleAttribute(SHOWN, isShown);
+  #bringBack() {
+    const remembered = this.#window.SessionStore.getCustomWindowValue(
+      this.#window,
+      REMEMBERED
+    );
+    if (this.#shows === "peek" && remembered === "true") {
+      this.#slide.rest(true);
+    }
+  }
+
+  #returnFocus() {
+    if (this.#pointer.holdsFocus) {
+      this.#window.gBrowser.selectedBrowser.focus();
+    }
+  }
+
+  #stop() {
+    for (const pref of SIDEBAR_PREFS) {
+      Services.prefs.removeObserver(pref, this);
+    }
   }
 }

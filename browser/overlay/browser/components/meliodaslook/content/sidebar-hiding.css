@@ -2,69 +2,169 @@
   display: none;
 }
 
-@media -moz-pref("sidebar.verticalTabs") and -moz-pref("meliodas.sidebar.autoHide") {
-  :root:not([popup-window], [taskbartab], [mini-window], [customizing], [inDOMFullscreen], [fullscreenNavToolboxHidden]) {
-    --meliodas-card-margin: 36px var(--meliodas-gap) var(--meliodas-gap);
+:root[meliodas-sidebar-state]:not([popup-window], [taskbartab], [mini-window], [customizing], [inDOMFullscreen], [fullscreenNavToolboxHidden]) {
+  --meliodas-slide: 200ms;
+  --meliodas-page-start: var(--meliodas-gap);
+  --meliodas-page-top: var(--meliodas-window-line, var(--meliodas-gap));
+  --meliodas-row: var(--meliodas-page-top);
+  --meliodas-row-text: transparent;
+  --meliodas-row-start: var(--meliodas-drag-start);
+  --meliodas-page-down: calc(var(--meliodas-page-top) - var(--meliodas-row));
+  --meliodas-lights-away: calc(-1 * var(--meliodas-bar-width, 400px));
+  --meliodas-bar-away: calc(-1 * var(--meliodas-side) * var(--meliodas-bar-width, 400px));
+
+  @media (prefers-reduced-motion: reduce) {
+    --meliodas-slide: 0ms;
+  }
+
+  &:is([meliodas-sidebar-opens="over"], :not([meliodas-sidebar-state="open"])) {
+    --meliodas-card-margin: var(--meliodas-row) var(--meliodas-gap) var(--meliodas-gap) 0;
+
+    & #browser {
+      padding-inline-start: var(--meliodas-page-start);
+    }
 
     & #sidebar-container {
       position: absolute;
       inset-block: 0;
-      left: 0;
+      inset-inline: 0 auto;
       z-index: 6;
       height: 100%;
-      background: var(--meliodas-glass-solid);
-      border-radius: 0 var(--meliodas-glass-radius) var(--meliodas-glass-radius) 0;
-      box-shadow: var(--meliodas-glass-shadow);
-      transition: translate 160ms ease-out, visibility 160ms;
     }
 
     & #navigator-toolbox {
       z-index: 7;
-      transition: translate 160ms ease-out;
     }
 
-    & #sidebar-launcher-splitter {
+    &:not([meliodas-sidebar-opens="over"][meliodas-sidebar-state="open"]) #sidebar-launcher-splitter {
       display: none;
     }
 
-    &:not([meliodas-sidebar-shown]) {
-      & #sidebar-container {
-        translate: calc(-100% - 60px);
-        visibility: hidden;
-      }
-
-      & #navigator-toolbox:not(:has(#urlbar:is([focused], [open]))) {
-        translate: calc(-100% - 60px);
-      }
-
-      & #urlbar-container {
-        background: none;
-      }
-
-      & #navigator-toolbox:has(#urlbar:is([focused], [open])) #nav-bar :is(.titlebar-buttonbox-container, .toolbarbutton-1, #meliodas-site, #PanelUI-button) {
-        visibility: hidden;
-      }
+    & #sidebar-box {
+      padding-block-start: var(--meliodas-row);
     }
 
     & #meliodas-name-strip {
       position: absolute;
-      top: 0;
-      inset-inline: 80px;
+      inset: 0 0 auto;
       display: flex;
       gap: 6px;
       align-items: center;
       justify-content: center;
-      height: 36px;
-      color: var(--meliodas-text);
+      height: var(--meliodas-row);
+      padding-inline: min(200px, 25%);
+      overflow: clip;
+      color: var(--meliodas-row-text);
       font-size: 13px;
-      font-weight: 600;
-      -moz-window-dragging: drag;
-    }
 
-    @media (prefers-reduced-motion: reduce) {
-      & :is(#sidebar-container, #navigator-toolbox) {
-        transition: none;
+      &::after {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        inset-inline: var(--meliodas-row-start) 0;
+        -moz-window-dragging: drag;
       }
     }
+  }
+
+  &:not([meliodas-sidebar-state="closed"]) {
+    --meliodas-row-start: var(--meliodas-bar-width, 360px);
+  }
+
+  &[meliodas-sidebar-opens="beside"]:is([meliodas-sidebar-state="lifted"], [meliodas-sidebar-state="opening"], [meliodas-sidebar-state="closing"]) {
+    --meliodas-card-margin: var(--meliodas-row) var(--meliodas-gap) calc(var(--meliodas-gap) + var(--meliodas-page-down)) 0;
+  }
+
+  &[meliodas-sidebar-opens="beside"]:is([meliodas-sidebar-state="lifted"], [meliodas-sidebar-state="opening"]) {
+    & #browser > :is(#sidebar-box, #sidebar-splitter, #tabbrowser-tabbox) {
+      translate: calc(var(--meliodas-side) * (var(--meliodas-bar-width) - var(--meliodas-page-start))) var(--meliodas-page-down);
+    }
+  }
+
+  &[meliodas-sidebar-opens="over"] {
+    & #sidebar-launcher-splitter {
+      position: absolute;
+      z-index: 8;
+      inset-inline-start: calc(anchor(--meliodas-sidebar end) - 4px);
+      width: 4px;
+      height: 100%;
+      margin: 0;
+    }
+
+    & #sidebar-container {
+      background: var(--meliodas-frame);
+      border-radius: 0;
+      border-start-end-radius: var(--meliodas-glass-radius);
+      border-end-end-radius: var(--meliodas-glass-radius);
+    }
+
+    &:not([meliodas-sidebar-state="closing"], [meliodas-sidebar-state="closed"]) {
+      & #sidebar-container {
+        box-shadow: var(--meliodas-glass-shadow);
+      }
+
+      @media (max-width: 1060px) {
+        & #notifications-toolbar {
+          inset-inline-start: anchor(--meliodas-sidebar end);
+        }
+      }
+    }
+  }
+
+  &:is([meliodas-sidebar-state="closing"], [meliodas-sidebar-state="closed"]) {
+    & #sidebar-container,
+    & #PersonalToolbar,
+    & #nav-bar > :not(.titlebar-buttonbox-container) {
+      translate: var(--meliodas-bar-away);
+    }
+
+    @media (-moz-platform: macos) {
+      & #nav-bar > .titlebar-buttonbox-container {
+        inset-inline-start: var(--meliodas-lights-away);
+      }
+    }
+
+    & #nav-bar-customization-target:has(#urlbar:is([focused], [open], [meliodas-closing])) > :not(#urlbar-container) {
+      visibility: hidden;
+    }
+  }
+
+  &:is([meliodas-sidebar-state="opening"], [meliodas-sidebar-state="closing"]) {
+    & #sidebar-container,
+    & #PersonalToolbar,
+    & #nav-bar > *,
+    & #browser > :is(#sidebar-box, #sidebar-splitter, #tabbrowser-tabbox) {
+      transition: translate var(--meliodas-slide) var(--meliodas-ease), inset-inline-start var(--meliodas-slide) var(--meliodas-ease), box-shadow var(--meliodas-slide);
+    }
+  }
+
+  &[meliodas-sidebar-state="closed"] {
+    & #sidebar-container,
+    & #PersonalToolbar,
+    & #nav-bar > :not(#nav-bar-customization-target, .titlebar-buttonbox-container),
+    & #nav-bar-customization-target > :not(#urlbar-container),
+    & :is(#meliodas-site, #trust-icon-container, #identity-box) {
+      visibility: hidden;
+    }
+
+    & #urlbar-container {
+      background: none;
+    }
+
+    & #nav-bar::before,
+    & #nav-bar-customization-target::after {
+      -moz-window-dragging: default;
+    }
+  }
+
+  & #nav-bar > #nav-bar-customization-target:has(#urlbar:is([focused], [open], [meliodas-closing])) {
+    translate: none;
+    transition: none;
+  }
+}
+
+@media -moz-pref("sidebar.verticalTabs") and ((-moz-platform: windows) or (-moz-gtk-csd-minimize-button) or (-moz-gtk-csd-maximize-button) or (-moz-gtk-csd-close-button)) {
+  :root[customtitlebar][meliodas-sidebar-state]:not([popup-window], [taskbartab], [mini-window], [customizing], [inDOMFullscreen], [fullscreenNavToolboxHidden]) {
+    --meliodas-row-text: var(--meliodas-muted);
   }
 }
