@@ -190,17 +190,25 @@ def test_toolbar_keeps_clear_of_the_window_buttons(
           .getBoundingClientRect();
         if (["two-lines", "classic"].includes(arguments[0])) {
           const buttons = box("#TabsToolbar > .titlebar-buttonbox-container");
+          if (!buttons.width) {
+            return null;
+          }
           return buttons.left < innerWidth / 2
             ? box(".tabbrowser-tab").left - buttons.right
             : buttons.left - box("#new-tab-button").right;
         }
         const buttons = box("#nav-bar > .titlebar-buttonbox-container");
+        if (!buttons.width) {
+          return null;
+        }
         const isAtStart = buttons.left < innerWidth / 2;
         return isAtStart
           ? box("#back-button").left - buttons.right
           : buttons.left - box("#PanelUI-button").right;""",
         layout,
     )
+    if gap is None:
+        pytest.skip("this desktop draws the window buttons itself")
     assert gap >= 12
 
 

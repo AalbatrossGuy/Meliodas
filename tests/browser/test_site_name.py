@@ -8,6 +8,8 @@ HOSTS = (
     "wrong.test",
     "xn--pple-43d.test",
     "bank.example.login.verify.session.update.a-long-name.evil.test",
+    "www.go.test",
+    "go.test",
 )
 LOAD_AS_A_WEBSITE = """
 gBrowser.selectedBrowser.fixupAndLoadURIString(arguments[0], {
@@ -39,8 +41,8 @@ def visit(browser: BrowserWindow, address: str) -> None:
 
 
 def test_plain_site(browser: BrowserWindow, site: LocalSite) -> None:
-    visit(browser, f"http://www.shop.test:{site.port}/")
-    browser.wait_until(NAME_IS, f"shop.test:{site.port}")
+    visit(browser, f"http://www.go.test:{site.port}/")
+    browser.wait_until(NAME_IS, f"go.test:{site.port}")
     browser.wait_until(lambda: browser.is_shown("#trust-label"))
 
 
@@ -164,8 +166,8 @@ def test_the_tab_list_layout_shows_one_icon(
 def test_the_name_comes_before_the_words_in_a_narrow_window(
     browser: BrowserWindow, site: LocalSite
 ) -> None:
-    visit(browser, f"http://shop.test:{site.port}/")
-    browser.wait_until(NAME_IS, f"shop.test:{site.port}")
+    visit(browser, f"http://go.test:{site.port}/")
+    browser.wait_until(NAME_IS, f"go.test:{site.port}")
     size = browser.run("return [outerWidth, outerHeight]")
     browser.run("window.resizeTo(620, 700)")
     browser.wait_until(lambda: not browser.is_shown("#trust-label"))

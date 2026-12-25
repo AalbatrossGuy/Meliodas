@@ -96,6 +96,7 @@ def test_details_offer_removal(browser: BrowserWindow, sample: str) -> None:
 def test_video_helper_can_be_switched_off(
     browser: BrowserWindow, name: str, helper: str
 ) -> None:
+    browser.set_preferences(media__eme__enabled=True)
     browser.open("about:addons")
     toggle = f"#{helper}"
     browser.wait_until(SHOWN, toggle)

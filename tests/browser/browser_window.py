@@ -13,8 +13,8 @@ const processor = Cc["@mozilla.org/text-input-processor;1"]
   .createInstance(Ci.nsITextInputProcessor);
 processor.beginInputTransactionForTests(window);
 const isMac = Services.appinfo.OS === "Darwin";
-const names = modifiers.map(name =>
-  name === "Meta" && !isMac ? "Control" : name);
+const KEYS = { Meta: isMac ? "Meta" : "Control", OS: "Meta" };
+const names = modifiers.map(name => KEYS[name] ?? name);
 const held = names.map(name =>
   new KeyboardEvent("", { key: name, code: `${name}Left` }));
 held.forEach(modifier => processor.keydown(modifier));

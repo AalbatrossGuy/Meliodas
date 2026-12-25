@@ -271,9 +271,17 @@ def test_switching_it_off_and_on_works(browser: BrowserWindow) -> None:
     assert browser.own_errors() == []
 
 
+HAS_LOUDSPEAKER = """
+return window.windowUtils
+  .audioDevices(Ci.nsIDOMWindowUtils.AUDIO_OUTPUT).length > 0;
+"""
+
+
 def test_unused_memory_is_freed_unless_something_plays(
     browser: BrowserWindow, site: LocalSite
 ) -> None:
+    if not browser.run(HAS_LOUDSPEAKER):
+        pytest.skip("this computer has no sound output")
     site.pages["/song.wav"] = Answer(
         humming_recording(90), content_type="audio/wav"
     )

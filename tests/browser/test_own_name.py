@@ -66,6 +66,9 @@ def test_window_and_menus(browser: BrowserWindow) -> None:
 def test_page(browser: BrowserWindow, address: str) -> None:
     browser.open(address)
     browser.wait_until("return !gBrowser.selectedTab.hasAttribute('busy')")
+    browser.wait_until(
+        lambda: isinstance(browser.run_in_page(READ_WORDS), list)
+    )
     found = browser.run_in_page(READ_WORDS)
     assert [text for text in found if not SERVER_NAME.search(text)] == []
 

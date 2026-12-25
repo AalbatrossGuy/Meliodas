@@ -66,7 +66,9 @@
 
   & #nav-bar::after {
     inset-inline: calc(anchor(--meliodas-address-and-tabs outside) + 8px) var(--meliodas-gap);
+  }
 
+  &[customtitlebar] #nav-bar::after {
     @media not ((-moz-platform: macos) or (-moz-gtk-csd-reversed-placement)) {
       inset-inline-end: calc(anchor(--meliodas-window-buttons outside, -8px) + 16px);
     }

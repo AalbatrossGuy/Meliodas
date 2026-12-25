@@ -142,7 +142,8 @@ def test_search_index_follows_changes_and_is_dropped(
         const steps = [await count()];
         const id = await PageStore.add({
           address: "https://herbs.test/", site: "herbs.test", title: "Herbs",
-          byline: "", article: "", body: "windowsill basil ".repeat(50000),
+          byline: "", article: "",
+          body: `windowsill ${"basil thyme ".repeat(70000)}`,
           savedAt: Date.now(), addressKeys: [],
         }, []);
         steps.push(await count());

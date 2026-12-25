@@ -15,6 +15,10 @@ const engine = await SearchService.addUserEngine(
   { name: "Local search", url: arguments[0] });
 await SearchService.setDefault(engine, SearchService.CHANGE_REASON.UNKNOWN);
 """
+IS_USUAL_ENGINE_SET = """
+return Services.prefs.prefHasUserValue(
+  "browser.policies.runOncePerModification.setDefaultPrivateSearchEngine");
+"""
 MODULES = """
 const load = name => ChromeUtils.importESModule(
   `moz-src:///browser/components/meliodassearch/${name}.sys.mjs`)[name];
@@ -47,6 +51,7 @@ def engine_site(browser: BrowserWindow) -> Iterator[LocalSite]:
         '<!doctype html><meta name="generator" content="searxng/2026.1">'
         f'<title>Results</title><div id="urls">{listed}</div>'
     )
+    browser.wait_until(IS_USUAL_ENGINE_SET, seconds=30)
     browser.run_async(
         USE_LOCAL_ENGINE,
         f"http://search.test:{local_site.port}/search?q={{searchTerms}}",

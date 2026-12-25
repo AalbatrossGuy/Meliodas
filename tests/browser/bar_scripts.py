@@ -48,7 +48,8 @@ const add = (element, pseudo = "") => {
     return;
   }
   const { left, top, right, bottom } = drawn.getBoundingClientRect();
-  if (right > left && bottom > top) {
+  const isFoldedAway = element.closest("toolbar[inactive]");
+  if (right > left && bottom > top && !isFoldedAway) {
     const name = `${element.id || element.className}${pseudo}`;
     areas[kind].push({ name, left, top, right, bottom });
   }

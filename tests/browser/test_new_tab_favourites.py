@@ -373,6 +373,8 @@ def test_the_cursor_blinks_without_a_running_animation(
 ) -> None:
     open_with(browser)
     browser.run("gURLBar.select()")
+    browser.wait_until(lambda: browser.run_in_page(CURSOR_AT_WORK)[0])
+    does_blink = browser.run("return Services.appinfo.caretBlinkTime > 0")
     seen = set()
     for _ in range(15):
         is_focused, visibility, animations = browser.run_in_page(
@@ -382,7 +384,7 @@ def test_the_cursor_blinks_without_a_running_animation(
         assert animations == 0
         seen.add(visibility)
         time.sleep(0.15)
-    assert seen == {"visible", "hidden"}
+    assert seen == ({"visible", "hidden"} if does_blink else {"visible"})
 
 
 FOCUSED_SITE = """

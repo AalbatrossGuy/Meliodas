@@ -94,7 +94,7 @@ def test_following_the_system_again_drops_the_choice(
 
 def test_shortcut_opens_the_address_bar(browser: BrowserWindow) -> None:
     browser.open("about:license")
-    browser.press("f", "Meta", "Alt")
+    browser.press("f", "OS", "Alt")
     browser.wait_until(SHOWS_BOX)
     assert not browser.run("return gURLBar.searchMode")
 
