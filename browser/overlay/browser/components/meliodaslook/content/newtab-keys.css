@@ -1,0 +1,24 @@
+.search-inner-wrapper {
+  position: relative !important;
+}
+
+.search-keys {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 18px;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  direction: ltr;
+  color: var(--meliodas-muted);
+  pointer-events: none;
+
+  &[hidden],
+  content-search-handoff-ui[disabled] + & {
+    display: none;
+  }
+
+  @media (max-width: 560px) {
+    display: none;
+  }
+}

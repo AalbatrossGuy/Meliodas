@@ -1,0 +1,16 @@
+.key-cap {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0 6px;
+  border: 1px solid var(--meliodas-line, GrayText);
+  border-block-end-width: 2px;
+  border-radius: 6px;
+  background: var(--meliodas-page, Canvas);
+  color: inherit;
+  font: 500 12px/1 system-ui, sans-serif;
+  white-space: nowrap;
+}
