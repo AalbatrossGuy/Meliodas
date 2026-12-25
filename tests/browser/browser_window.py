@@ -223,6 +223,16 @@ class BrowserWindow:
         self.follow_selected_tab()
         return outcome
 
+    def leave_and_return(self) -> None:
+        self.run(
+            """window.otherWindow = window.openDialog(
+              "about:blank", "_blank", "chrome,width=300,height=200");"""
+        )
+        self.wait_until("return Services.focus.activeWindow === otherWindow")
+        self.run("window.focus()")
+        self.wait_until("return Services.focus.activeWindow === window")
+        self.run("otherWindow.close()")
+
     def click(self, element_id: str) -> None:
         self.run("document.getElementById(arguments[0]).click()", element_id)
 

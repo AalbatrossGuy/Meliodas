@@ -1,10 +1,16 @@
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+  addKeybindActions:
+    "moz-src:///browser/components/meliodaslook/KeybindActions.sys.mjs",
+  followAddressKeybind:
+    "moz-src:///browser/components/meliodaslook/AddressKeybind.sys.mjs",
   hidePreviewsInTheWay:
     "moz-src:///browser/components/meliodaslook/TabPreviews.sys.mjs",
   followNewTabKeys:
     "moz-src:///browser/components/meliodaslook/NewTabSetup.sys.mjs",
+  NewTabFocus:
+    "moz-src:///browser/components/meliodaslook/NewTabFocus.sys.mjs",
   PanelAnchors:
     "moz-src:///browser/components/meliodaslook/PanelAnchors.sys.mjs",
   registerNewTabPage:
@@ -19,6 +25,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///browser/components/meliodaslook/SidebarHiding.sys.mjs",
   TabCycling: "moz-src:///browser/components/meliodaslook/TabCycling.sys.mjs",
   TabLayout: "moz-src:///browser/components/meliodaslook/TabLayout.sys.mjs",
+  tabLayout: "moz-src:///browser/components/meliodaslook/TabLayout.sys.mjs",
   TabList: "moz-src:///browser/components/meliodaslook/TabList.sys.mjs",
   TabsButton: "moz-src:///browser/components/meliodaslook/TabsButton.sys.mjs",
   ToolAttention:
@@ -31,7 +38,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 const HTML = "http://www.w3.org/1999/xhtml";
-const PAGE_BUTTONS = "#page-action-buttons :is([role='button'], toolbarbutton)";
+const ORIENTATION_TOPIC = "tabstrip-orientation-change";
+const OWN_BUTTONS = "#meliodas-site-open, .meliodas-tool";
 
 function addTabButtons(window, tabList) {
   const { document } = window;
@@ -52,7 +60,23 @@ function addTabButtons(window, tabList) {
     onClick: showList,
   });
   overflowButton.element.addEventListener("mousedown", notePress);
-  document.getElementById("new-tab-button").before(overflowButton.element);
+  keepAfterTabs(window, overflowButton.element);
+}
+
+function keepAfterTabs(window, button) {
+  const { tabContainer } = window.gBrowser;
+  const place = () => {
+    if (lazy.tabLayout() !== "side") {
+      tabContainer.after(button);
+    }
+  };
+  Services.obs.addObserver(place, ORIENTATION_TOPIC);
+  window.addEventListener(
+    "unload",
+    () => Services.obs.removeObserver(place, ORIENTATION_TOPIC),
+    { once: true }
+  );
+  place();
 }
 
 function addNewTabButton(window) {
@@ -71,9 +95,9 @@ function addNewTabButton(window) {
   document.getElementById("PanelUI-button").before(button);
 }
 
-function skipPageButtonsWhenTabbing({ document }) {
-  for (const button of document.querySelectorAll(PAGE_BUTTONS)) {
-    button.setAttribute("keyNav", "false");
+function groupOwnButtons({ document }) {
+  for (const button of document.querySelectorAll(OWN_BUTTONS)) {
+    button.tabIndex = -1;
   }
 }
 
@@ -94,15 +118,18 @@ export const MeliodasLook = {
       return;
     }
     arrangeToolbar();
+    lazy.addKeybindActions(window);
+    lazy.followAddressKeybind(window);
     new lazy.TabLayout(window);
     new lazy.SiteChip(window);
+    new lazy.NewTabFocus(window);
     new lazy.SearchBox(window);
     new lazy.SearchBoxMotion(window);
     const tabList = new lazy.TabList(window);
     new lazy.TabCycling(window, tabList);
     addTabButtons(window, tabList);
     addNewTabButton(window);
-    skipPageButtonsWhenTabbing(window);
+    groupOwnButtons(window);
     lazy.setUpSidebar(window);
     new lazy.SidebarHiding(window);
     new lazy.ToolAttention(window);

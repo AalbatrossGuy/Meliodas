@@ -50,8 +50,8 @@ function placeTools() {
   const tools = CustomizableUI.getWidgetIdsInArea(
     CustomizableUI.AREA_ADDONS
   ).filter(widgetId => BuiltInTools.isToolWidget(widgetId));
-  const { provider } = CustomizableUI.getWidget(SYNC_BUTTON);
-  if (provider === CustomizableUI.PROVIDER_API) {
+  const syncButton = CustomizableUI.getWidget(SYNC_BUTTON);
+  if (syncButton?.provider === CustomizableUI.PROVIDER_API) {
     tools.push(SYNC_BUTTON);
   }
   for (const widgetId of tools) {
