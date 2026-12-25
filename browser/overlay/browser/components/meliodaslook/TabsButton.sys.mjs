@@ -1,3 +1,5 @@
+import { listedTabs } from "moz-src:///browser/components/meliodaslook/TabListRows.sys.mjs";
+
 const HTML = "http://www.w3.org/1999/xhtml";
 const ICONS = "chrome://browser/content/meliodaslook/icons";
 
@@ -20,7 +22,6 @@ export class TabsButton {
     this.#button = this.#build(id, icon);
     this.#button.addEventListener("click", () => onClick(this.#button));
     for (const type of TAB_COUNT_EVENTS) {
-      window.gBrowser.tabContainer.addEventListener(type, this);
       window.addEventListener(type, this);
     }
     this.#update();
@@ -51,7 +52,7 @@ export class TabsButton {
 
   #update() {
     const { gBrowser, document } = this.#window;
-    const count = gBrowser.visibleTabs.length;
+    const count = listedTabs(gBrowser).length;
     document.l10n.setAttributes(this.#count, this.l10nId, { count });
     document.l10n.setAttributes(this.#button, "look-show-tabs", { count });
   }

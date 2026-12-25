@@ -18,6 +18,7 @@ export class TabList {
   #isCycling = false;
   #wasOpenAtPress = false;
   #hadFocus = false;
+  #isRefreshing = false;
   #wasTabChosen = false;
 
   constructor(window) {
@@ -94,7 +95,16 @@ export class TabList {
   }
 
   handleEvent() {
-    this.#refresh();
+    if (this.#isRefreshing) {
+      return;
+    }
+    this.#isRefreshing = true;
+    this.#window.requestAnimationFrame(() => {
+      this.#isRefreshing = false;
+      if (this.isOpen) {
+        this.#refresh();
+      }
+    });
   }
 
   #refresh() {

@@ -109,6 +109,16 @@
   }
 }
 
+.meliodas-tab-list-row[class*="identity-color-"] .meliodas-tab-list-title::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 8px;
+  border-radius: 50%;
+  background: var(--identity-color);
+}
+
 .meliodas-tab-list-title {
   flex: 1;
   min-width: 0;

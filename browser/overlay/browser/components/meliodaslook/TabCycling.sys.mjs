@@ -1,3 +1,4 @@
+import { listedTabs } from "moz-src:///browser/components/meliodaslook/TabListRows.sys.mjs";
 import { tabLayout } from "moz-src:///browser/components/meliodaslook/TabLayout.sys.mjs";
 
 function isTabKey(event) {
@@ -29,8 +30,10 @@ export class TabCycling {
   }
 
   #onKeyDown(event) {
-    const hasOneTab = this.window.gBrowser.visibleTabs.length < 2;
-    if (!isTabKey(event) || tabLayout() !== "list" || hasOneTab) {
+    if (!isTabKey(event) || tabLayout() !== "list") {
+      return;
+    }
+    if (listedTabs(this.window.gBrowser).length < 2) {
       return;
     }
     event.preventDefault();
