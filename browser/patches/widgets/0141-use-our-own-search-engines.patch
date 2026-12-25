@@ -1,0 +1,54 @@
+--- a/toolkit/components/search/SearchEngineSelector.sys.mjs
++++ b/toolkit/components/search/SearchEngineSelector.sys.mjs
+@@ -31,6 +31,8 @@
+   SearchUpdateChannel:
+     "moz-src:///toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustSearch.sys.mjs",
+   SearchUtils: "moz-src:///toolkit/components/search/SearchUtils.sys.mjs",
++  withOwnEngines:
++    "moz-src:///browser/components/meliodassearch/OwnEngines.sys.mjs",
+   logConsole: () =>
+     console.createInstance({
+       logModule: "SearchEngineSelector",
+@@ -95,7 +97,9 @@
+     }
+ 
+     this.#getConfigurationPromise = this.#getConfiguration();
+-    this.#configuration = await this.#getConfigurationPromise;
++    this.#configuration = lazy.withOwnEngines(
++      await this.#getConfigurationPromise
++    );
+     this.#getConfigurationPromise = null;
+ 
+     if (!this.#configuration?.length) {
+@@ -396,7 +400,7 @@
+    *   The new configuration object
+    */
+   _onConfigurationUpdated({ data: { current } }) {
+-    this.#configuration = current;
++    this.#configuration = lazy.withOwnEngines(current);
+ 
+     if (lazy.SearchUtils.configV3FeatureGate) {
+       this.#selector.setSearchConfigV3(
+--- a/toolkit/components/search/ConfigSearchEngine.sys.mjs
++++ b/toolkit/components/search/ConfigSearchEngine.sys.mjs
+@@ -33,6 +33,8 @@
+     service: "@mozilla.org/widget/useridleservice;1",
+     iid: Ci.nsIUserIdleService,
+   },
++  ownEngineIcon:
++    "moz-src:///browser/components/meliodassearch/OwnEngines.sys.mjs",
+   logConsole: () =>
+     console.createInstance({
+       logModule: "SearchEngine",
+@@ -580,6 +582,11 @@
+     // XPCOM interfaces pass optional number parameters as 0.
+     preferredWidth ||= 16;
+ 
++    const ownIcon = lazy.ownEngineIcon(this.id);
++    if (ownIcon) {
++      return ownIcon;
++    }
++
+     let availableRecords =
+       await ConfigSearchEngine.iconHandler.getAvailableRecords(this.id);
+     if (!availableRecords.length) {

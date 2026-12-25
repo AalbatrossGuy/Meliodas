@@ -1,4 +1,5 @@
 MOZ_SRC_FILES += [
+    "OwnEngines.sys.mjs",
     "ResultsPage.sys.mjs",
     "SearchCounts.sys.mjs",
     "SearchLearner.sys.mjs",

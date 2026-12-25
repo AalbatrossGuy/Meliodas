@@ -59,12 +59,6 @@
       ],
       "Default": "VargoXNG",
       "DefaultPrivate": "VargoXNG",
-      "Remove": [
-        "Google",
-        "Bing",
-        "eBay",
-        "Perplexity"
-      ],
       "PreventInstalls": false
     },
     "ExtensionSettings": {
@@ -112,7 +106,7 @@
     "DisableRemoteImprovements": true,
     "DNSOverHTTPS": {
       "Enabled": true,
-      "ProviderURL": "https://dns.quad9.net/dns-query",
+      "ProviderURL": "https://cloudflare-dns.com/dns-query",
       "ExcludedDomains": [
         "ts.net"
       ],

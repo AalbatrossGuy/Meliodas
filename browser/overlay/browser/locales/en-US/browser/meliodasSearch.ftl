@@ -1,9 +1,9 @@
 search-suggestion =
     { $reason ->
-        [exit] Lower { $site } in your search results?
-        [skip] Lower { $site } in your search results?
-        [reach] Raise { $site } in your search results?
-       *[recheck] Keep { $site } lowered in your search results?
+        [exit] Lower { $site } in your results?
+        [skip] Lower { $site } in your results?
+        [reach] Raise { $site } in your results?
+       *[recheck] Keep { $site } lowered?
     }
     .detail =
         { $reason ->
@@ -15,7 +15,7 @@ search-suggestion =
 search-lower = Lower
 search-raise = Raise
 search-never = Never suggest this site
-search-keep-lowered = Keep it lowered
+search-keep-lowered = Keep lowered
 search-stop-lowering = Stop lowering
 
 search-show-hidden =

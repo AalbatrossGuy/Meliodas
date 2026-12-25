@@ -11,6 +11,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
+  showOwnEnginesOnce:
+    "moz-src:///browser/components/meliodassearch/OwnEngines.sys.mjs",
   suggest:
     "moz-src:///browser/components/meliodassearch/SearchSuggestions.sys.mjs",
 });
@@ -55,7 +57,11 @@ export const SearchTuning = {
           .catch(console.error);
       }
     });
-    Promise.all([SiteRules.init(), SearchCounts.init()]).catch(console.error);
+    Promise.all([
+      SiteRules.init(),
+      SearchCounts.init(),
+      lazy.showOwnEnginesOnce(lazy.SearchService),
+    ]).catch(console.error);
   },
 
   observe(subject, topic, message) {

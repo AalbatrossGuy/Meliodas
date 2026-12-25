@@ -150,3 +150,46 @@ def test_learned_suggestion_changes_nothing_until_accepted(
 
     browser.press_bar(BAR, browser.text("meliodasSearch", "search-lower"))
     browser.wait_until(lambda: with_rules(browser, level) == "lowered")
+
+
+OFFERED_ENGINES = """
+const { SearchService } = ChromeUtils.importESModule(
+  "moz-src:///toolkit/components/search/SearchService.sys.mjs");
+await SearchService.init();
+const engines = await SearchService.getEngines();
+return Promise.all(engines.map(async engine => ({
+  name: engine.name,
+  address: engine.getSubmission("blue whale").uri.spec,
+  icon: await engine.getIconURL(16),
+})));
+"""
+ADDRESSES = {
+    "DuckDuckGo": "https://duckduckgo.com/?q=blue+whale",
+    "Google": "https://www.google.com/search?q=blue+whale",
+    "Bing": "https://www.bing.com/search?q=blue+whale",
+    "Brave Search": "https://search.brave.com/search?q=blue+whale",
+    "Startpage": "https://www.startpage.com/sp/search?query=blue+whale",
+    "Ecosia": "https://www.ecosia.org/search?q=blue+whale",
+    "Qwant": "https://www.qwant.com/?q=blue+whale",
+}
+
+
+@pytest.fixture(scope="module")
+def offered_engines(browser: BrowserWindow) -> dict[str, dict[str, str]]:
+    offered = browser.run_async(OFFERED_ENGINES)
+    return {engine["name"]: engine for engine in offered}
+
+
+@pytest.mark.parametrize(("name", "address"), ADDRESSES.items())
+def test_engine_carries_no_partner_code_and_brings_its_icon(
+    offered_engines: dict[str, dict[str, str]], name: str, address: str
+) -> None:
+    assert offered_engines[name]["address"] == address
+    assert offered_engines[name]["icon"].startswith(("blob:", "chrome:"))
+
+
+def test_no_other_engine_is_added(
+    offered_engines: dict[str, dict[str, str]],
+) -> None:
+    others = set(offered_engines) - {*ADDRESSES, "VargoXNG", "Local search"}
+    assert all(name.startswith("Wikipedia") for name in others)
