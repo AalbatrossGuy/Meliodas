@@ -19,7 +19,7 @@ The connection log in the main menu under More shows the servers the browser con
 
 ## Who is responsible
 
-AG is responsible for the data that reaches AG's servers. You can reach AG through [GitHub](https://github.com/AalbatrossGuy) or the contact links on [socials.vargoseus.com](https://socials.vargoseus.com). Please don't put private details in a public message.
+AG is responsible for the data that reaches AG's servers. You can reach AG through [Gitea](https://git.vargoseus.com/aalbatrossguy/Meliodas) or the contact links on [socials.vargoseus.com](https://socials.vargoseus.com). Please don't put private details in a public message.
 
 ## What stays on your device
 
@@ -43,6 +43,8 @@ Every internet connection reveals your IP address to the server that answers it.
 The default search engine is VargoXNG at search.vargoseus.com. It receives your search words. While you type in a normal window it also receives what you have typed so far so it can suggest searches. Private windows don't send suggestions. When you first start the browser it downloads the engine's icon from this server.
 
 VargoXNG passes your words to other search engines and collects their answers. Those engines see the server and not your device. Suggestions come from Kagi. When an engine reports an error the server's log can contain the search words.
+
+The list also offers DuckDuckGo, Google, Bing, Brave Search, Startpage, Ecosia, Qwant and Wikipedia. Meliodas contacts one of them only when you search with it. That company then receives your search words and your IP address, and in a normal window most of them also receive what you type for suggestions. Meliodas adds no partner codes to these searches. Their icons come with the browser.
 
 Choose another engine or turn off suggestions in Settings, Search.
 
@@ -72,7 +74,7 @@ You can keep synced data in a folder on your computer or with a storage provider
 
 | Who | What they receive | Why | Your choice |
 |---|---|---|---|
-| Quad9 | names of the websites you look up | private address lookup | Settings, Privacy and safety |
+| Cloudflare | names of the websites you look up | private address lookup | Settings, Privacy and safety |
 | Google Safe Browsing | parts of scrambled web addresses when a page looks risky | warnings about dangerous sites | Settings, Privacy and safety |
 | Mozilla | requests for security lists, add-on updates, push messages and video parts | protection and add-ons | some can be turned off in Settings |
 | Google and Cisco | requests for video parts | playing some video formats | no setting yet |
@@ -127,4 +129,4 @@ Meliodas sends the Global Privacy Control signal to websites. AG's servers do no
 
 ## Changes
 
-The history of this file on GitHub shows every change. If a change affects what leaves your device the release notes will say so before it takes effect.
+The history of this file on Gitea shows every change. If a change affects what leaves your device the release notes will say so before it takes effect.

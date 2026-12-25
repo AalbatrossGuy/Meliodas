@@ -19,7 +19,6 @@ __pycache__/
 *.pyc
 browser/mozconfigs/generated/
 deploy/allowed-emails.txt
-questions.md
 node_modules/
 .venv/
 browser/gdrive/
