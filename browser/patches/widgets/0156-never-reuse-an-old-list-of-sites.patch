@@ -1,0 +1,15 @@
+--- a/browser/components/urlbar/content/UrlbarView.mjs
++++ b/browser/components/urlbar/content/UrlbarView.mjs
+@@ -847,12 +847,6 @@
+       this.input.getAttribute("pageproxystate") == "valid"
+     ) {
+       if (!this.isOpen && ["mousedown", "command"].includes(event.type)) {
+-        // Try to reuse the cached top-sites context. If it's not cached, then
+-        // there will be a gap of time between when the input is focused and
+-        // when the view opens that can be perceived as flicker.
+-        if (!this.input.searchMode && this.queryContextCache.topSitesContext) {
+-          this.onQueryResults(this.queryContextCache.topSitesContext);
+-        }
+         this.input.startQuery(queryOptions);
+         if (suppressFocusBorder) {
+           this.input.toggleAttribute("suppress-focus-border", true);

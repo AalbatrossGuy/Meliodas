@@ -1,0 +1,63 @@
+--- a/browser/components/urlbar/UrlbarProviderTopSites.sys.mjs
++++ b/browser/components/urlbar/UrlbarProviderTopSites.sys.mjs
+@@ -14,10 +14,9 @@
+ } from "moz-src:///browser/components/urlbar/UrlbarUtils.sys.mjs";
+ 
+ const lazy = XPCOMUtils.declareLazy({
+-  AboutNewTab: "resource:///modules/AboutNewTab.sys.mjs",
+-  NewTabUtils: "resource://gre/modules/NewTabUtils.sys.mjs",
+   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
+-  TopSites: "moz-src:///browser/components/topsites/TopSites.sys.mjs",
++  recentSites:
++    "moz-src:///browser/components/meliodaslook/RecentSites.sys.mjs",
+   TOP_SITES_DEFAULT_ROWS:
+     "moz-src:///browser/components/topsites/constants.mjs",
+   TOP_SITES_MAX_SITES_PER_ROW:
+@@ -117,14 +116,14 @@
+       return;
+     }
+ 
+-    let sites;
+-    if (Services.prefs.getBoolPref("browser.topsites.component.enabled")) {
+-      sites = await lazy.TopSites.getSites();
+-    } else {
+-      sites = lazy.AboutNewTab.getTopSites();
+-    }
+-
+     let instance = this.queryInstance;
++    let sites = await lazy.recentSites(
++      queryContext.maxResults,
++      queryContext.currentPage
++    );
++    if (instance != this.queryInstance) {
++      return;
++    }
+ 
+     // Filter out empty values. Site is empty when there's a gap between tiles
+     // on about:newtab.
+@@ -382,13 +381,7 @@
+     }
+ 
+     switch (selType) {
+-      case "dismiss": {
+-        lazy.NewTabUtils.activityStreamLinks.blockURL({
+-          url: result.payload.url,
+-        });
+-        controller.removeResult(result);
+-        break;
+-      }
++      case "dismiss":
+       case "remove_history": {
+         await lazy.PlacesUtils.history.remove(result.payload.url);
+         controller.removeResult(result);
+@@ -408,10 +401,6 @@
+ 
+     return [
+       {
+-        name: "dismiss",
+-        l10n: { id: "urlbar-result-menu-remove-top-site" },
+-      },
+-      {
+         name: "remove_history",
+         l10n: { id: "urlbar-result-menu-remove-from-history2" },
+       },

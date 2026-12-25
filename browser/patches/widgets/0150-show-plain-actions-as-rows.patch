@@ -1,0 +1,183 @@
+--- a/browser/components/urlbar/UrlbarProviderGlobalActions.sys.mjs
++++ b/browser/components/urlbar/UrlbarProviderGlobalActions.sys.mjs
+@@ -34,14 +34,8 @@
+ const TIMES_SHOWN_PREF = "quickactions.timesShownOnboardingLabel";
+ 
+ import { ActionsProviderQuickActions } from "moz-src:///browser/components/urlbar/ActionsProviderQuickActions.sys.mjs";
+-import { ActionsProviderContextualSearch } from "moz-src:///browser/components/urlbar/ActionsProviderContextualSearch.sys.mjs";
+-import { ActionsProviderTabGroups } from "moz-src:///browser/components/urlbar/ActionsProviderTabGroups.sys.mjs";
+ 
+-let globalActionsProviders = [
+-  ActionsProviderContextualSearch,
+-  ActionsProviderQuickActions,
+-  ActionsProviderTabGroups,
+-];
++let globalActionsProviders = [ActionsProviderQuickActions];
+ 
+ /**
+  * A provider that lets the user view all available global actions for a query.
+@@ -105,25 +99,26 @@
+       ? ""
+       : queryContext.searchString;
+ 
+-    let payload = {
+-      actionsResults,
+-      dynamicType: DYNAMIC_TYPE_NAME,
+-      inputLength: queryContext.searchString.length,
+-      input: query,
+-      showOnboardingLabel,
+-      query,
+-    };
+-
+-    let result = new lazy.UrlbarResult({
+-      type: lazy.UrlbarShared.RESULT_TYPE.DYNAMIC,
+-      source: lazy.UrlbarShared.RESULT_SOURCE.ACTIONS,
+-      suggestedIndex:
+-        queryContext.restrictSource == lazy.UrlbarShared.RESULT_SOURCE.TABS
+-          ? SUGGESTED_INDEX_TABS_MODE
+-          : SUGGESTED_INDEX,
+-      payload,
++    let firstIndex =
++      queryContext.restrictSource == lazy.UrlbarShared.RESULT_SOURCE.TABS
++        ? SUGGESTED_INDEX_TABS_MODE
++        : SUGGESTED_INDEX;
++    actionsResults.forEach((action, index) => {
++      let result = new lazy.UrlbarResult({
++        type: lazy.UrlbarShared.RESULT_TYPE.DYNAMIC,
++        source: lazy.UrlbarShared.RESULT_SOURCE.ACTIONS,
++        suggestedIndex: firstIndex + index,
++        payload: {
++          actionsResults: [action],
++          dynamicType: DYNAMIC_TYPE_NAME,
++          inputLength: queryContext.searchString.length,
++          input: query,
++          showOnboardingLabel,
++          query,
++        },
++      });
++      addCallback(this, result);
+     });
+-    addCallback(this, result);
+   }
+ 
+   /**
+@@ -185,6 +180,11 @@
+             tag: "span",
+             classList: ["urlbarView-action-btn-label"],
+           },
++          {
++            name: `shortcut-${i}`,
++            tag: "kbd",
++            classList: ["urlbarView-action-btn-shortcut"],
++          },
+         ],
+       };
+ 
+@@ -223,6 +223,7 @@
+       };
+     }
+     result.payload.actionsResults.forEach((action, i) => {
++      viewUpdate[`shortcut-${i}`] = { textContent: action.shortcut };
+       viewUpdate[`label-${i}`] = action.l10nId
+         ? { l10n: { id: action.l10nId, args: action.l10nArgs } }
+         : { textContent: action.labelText ?? "" };
+--- a/browser/components/urlbar/QuickActionsLoaderDefault.sys.mjs
++++ b/browser/components/urlbar/QuickActionsLoaderDefault.sys.mjs
+@@ -11,6 +11,8 @@
+   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
+   DevToolsShim: "chrome://devtools-startup/content/DevToolsShim.sys.mjs",
+   ExperimentAPI: "resource://nimbus/ExperimentAPI.sys.mjs",
++  PlainActions:
++    "moz-src:///browser/components/meliodaslook/PlainActions.sys.mjs",
+   PasswordChoice:
+     "moz-src:///browser/components/meliodastools/PasswordChoice.sys.mjs",
+   ResetProfile: "resource://gre/modules/ResetProfile.sys.mjs",
+@@ -27,6 +29,7 @@
+       [
+         "branding/brand.ftl",
+         "browser/browser.ftl",
++        "browser/meliodasLook.ftl",
+         "toolkit/branding/brandings.ftl",
+       ],
+       true
+@@ -388,9 +391,8 @@
+   static #loadedPromise = null;
+ 
+   static async load() {
+-    let keys = Object.keys(DEFAULT_ACTIONS);
+-    for (const key of keys) {
+-      let actionData = DEFAULT_ACTIONS[key];
++    let actions = lazy.PlainActions.choose(DEFAULT_ACTIONS);
++    for (const [key, actionData] of Object.entries(actions)) {
+       let messages = await lazy.gFluentStrings.formatMessages(
+         actionData.l10nCommands.map(id => ({ id }))
+       );
+--- a/browser/components/urlbar/content/UrlbarView.mjs
++++ b/browser/components/urlbar/content/UrlbarView.mjs
+@@ -3523,12 +3523,6 @@
+    */
+   #isRowArrowSelectable(index) {
+     let row = this.#rows.children[index];
+-    if (
+-      row.result?.providerName == "UrlbarProviderGlobalActions" &&
+-      this.#rows.children.length > 2
+-    ) {
+-      return false;
+-    }
+     let element = this.#getNextSelectableElement(row);
+     return !!element && this.#getRowFromElement(element) == row;
+   }
+--- a/browser/components/urlbar/ActionsProviderQuickActions.sys.mjs
++++ b/browser/components/urlbar/ActionsProviderQuickActions.sys.mjs
+@@ -79,7 +79,7 @@
+    */
+   async queryActions(queryContext, _controller) {
+     let input = queryContext.trimmedLowerCaseSearchString;
+-    let results = await this.getActions({ input });
++    let results = await this.getActions({ input, includesExactMatch: true });
+ 
+     if (lazy.UrlbarPrefs.get(MATCH_IN_PHRASE_PREF)) {
+       for (let [keyword, keys] of this.#keywords) {
+@@ -108,6 +108,7 @@
+         key,
+         l10nId: action.label,
+         labelText: action.labelText,
++        shortcut: action.shortcut,
+         icon: action.icon,
+         dataset: {
+           action: key,
+--- a/browser/components/urlbar/content/UrlbarShared.mjs
++++ b/browser/components/urlbar/content/UrlbarShared.mjs
+@@ -205,7 +205,6 @@
+     TAG: "+",
+     OPENPAGE: "%",
+     SEARCH: "?",
+-    ACTION: ">",
+   }),
+ 
+   // Defines UrlbarResult types.
+@@ -476,14 +475,6 @@
+         pref: "shortcuts.history",
+         telemetryLabel: "history",
+         uiLabel: "urlbar-searchmode-history4",
+-      },
+-      {
+-        source: this.RESULT_SOURCE.ACTIONS,
+-        restrict: this.RESTRICT_TOKENS.ACTION,
+-        icon: "chrome://browser/skin/lightning-bolt.svg",
+-        pref: "shortcuts.actions",
+-        telemetryLabel: "actions",
+-        uiLabel: "urlbar-searchmode-actions4",
+       },
+     ]);
+   },
+@@ -499,9 +490,6 @@
+       this.RESTRICT_TOKENS.OPENPAGE,
+       this.RESTRICT_TOKENS.SEARCH,
+     ];
+-    if (UrlbarPrefs.get("scotchBonnet.enableOverride")) {
+-      keys.push(this.RESTRICT_TOKENS.ACTION);
+-    }
+     return new Set(keys);
+   },
+ 

@@ -1,0 +1,74 @@
+#urlbar .urlbarView-results > .urlbarView-row[dynamicType="actions"] {
+  & > .urlbarView-row-inner {
+    padding: 0;
+  }
+
+  & .urlbarView-action-btn {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    height: 40px;
+    margin: 0;
+    padding-block: 0;
+    padding-inline: 9px 12px;
+    border: none;
+    border-radius: 8px;
+    outline: none;
+    color: inherit;
+    background: none;
+    font-size: 14px;
+    font-weight: 400;
+    transition: background-color var(--meliodas-fast) ease-out;
+
+    & > img {
+      flex: none;
+      width: 20px;
+      height: 20px;
+      margin: 0;
+      padding: 2px;
+      box-sizing: border-box;
+      fill: currentColor;
+      stroke: currentColor;
+      -moz-context-properties: fill, fill-opacity, stroke;
+    }
+
+    &:is(:hover, [selected]) {
+      outline: none;
+      background-color: var(--meliodas-glass-row);
+    }
+
+    &[selected] {
+      font-weight: 600;
+    }
+  }
+
+  & .urlbarView-action-btn-label {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  & .urlbarView-action-btn-shortcut {
+    margin-inline-start: auto;
+    padding: 1px 6px;
+    border: 1px solid var(--meliodas-hair);
+    border-radius: 5px;
+    color: var(--meliodas-glass-muted);
+    font: 12.5px system-ui;
+    white-space: nowrap;
+
+    &:empty {
+      display: none;
+    }
+  }
+}
+
+@media (forced-colors) {
+  #urlbar .urlbarView-action-btn[selected] {
+    outline: 2px solid SelectedItem;
+    outline-offset: -2px;
+  }
+}
