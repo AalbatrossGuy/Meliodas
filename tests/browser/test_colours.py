@@ -54,6 +54,25 @@ Services.prefs.clearUserPref(pref);
 sample.remove();
 return [lowest, accents.size];
 """
+ICONS_WITHOUT_COLOUR = """
+for (let frame = 0; frame < 3; frame++) {
+  await new Promise(resolve => requestAnimationFrame(resolve));
+}
+const root = getComputedStyle(document.documentElement);
+const blank = [...root].filter(name =>
+  name.startsWith("--meliodas-") && !root.getPropertyValue(name).trim());
+const plain = document.createElementNS(
+  "http://www.w3.org/1999/xhtml", "span");
+plain.style.color = "var(--meliodas-text)";
+document.documentElement.append(plain);
+const { color } = getComputedStyle(plain);
+plain.remove();
+const buttons = document.querySelectorAll(
+  "#nav-bar .toolbarbutton-1:not([hidden], [disabled])");
+return [...blank, ...[...buttons]
+  .filter(button => getComputedStyle(button).fill !== color)
+  .map(({ id }) => id)];
+"""
 ACCENT_OF_PAGE = """
 return getComputedStyle(document.documentElement)
   .getPropertyValue("--light-accent");
@@ -130,3 +149,35 @@ def test_choosing_in_settings_changes_the_window(
     assert browser.run(
         "return Services.prefs.getStringPref('meliodas.colors.light')"
     ) == "linen"
+
+
+@pytest.mark.parametrize("side", ["light", "dark"])
+@pytest.mark.parametrize("is_vertical", [False, True])
+@pytest.mark.parametrize("has_glass", [False, True])
+def test_toolbar_icons_have_the_colour_of_the_text(
+    browser: BrowserWindow, side: str, is_vertical: bool, has_glass: bool
+) -> None:
+    is_dark = side == "dark"
+    browser.set_preference_map(
+        {
+            "layout.css.prefers-color-scheme.content-override": int(
+                not is_dark
+            ),
+            "sidebar.verticalTabs": is_vertical,
+            "meliodas.sidebar.glass": has_glass,
+        }
+    )
+    browser.wait_until(
+        "return matchMedia('(prefers-color-scheme: dark)').matches"
+        f" === {str(is_dark).lower()}"
+    )
+    try:
+        assert browser.run_async(ICONS_WITHOUT_COLOUR) == []
+    finally:
+        browser.set_preference_map(
+            {
+                "layout.css.prefers-color-scheme.content-override": 2,
+                "sidebar.verticalTabs": False,
+                "meliodas.sidebar.glass": True,
+            }
+        )

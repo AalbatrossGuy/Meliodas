@@ -92,7 +92,6 @@
   --meliodas-side-field: var(--meliodas-sunken);
   --meliodas-side-active-tab: light-dark(var(--meliodas-surface), var(--meliodas-frame-active-tab));
   --meliodas-glass-frame: color-mix(in srgb, var(--meliodas-frame) 64%, transparent);
-  --meliodas-glass-frame-text: var(--meliodas-text);
   --meliodas-glass-frame-muted: var(--meliodas-glass-muted);
   --meliodas-glass-frame-field: light-dark(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.1));
   --meliodas-glass-frame-active-tab: light-dark(rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.18));
