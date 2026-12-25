@@ -275,7 +275,7 @@ Sync is off until you choose a place for your data. Your device encrypts everyth
 3. On your first device, choose Create recovery key and keep the key somewhere safe. Meliodas shows it once.
 4. On every other device, choose the same place and enter that key.
 
-Your own server passes changes on within seconds. The other places are checked every few minutes.
+The sync server passes changes on within seconds. The other places get checked every few minutes.
 
 <details>
 <summary>Your own server</summary>
