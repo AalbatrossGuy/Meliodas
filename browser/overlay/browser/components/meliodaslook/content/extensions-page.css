@@ -237,4 +237,29 @@ find-extensions {
   :root {
     --sidebar-width: 176px;
   }
+
+  #content {
+    padding-inline: 14px;
+  }
+}
+
+@media (max-width: 460px) {
+  .main-heading {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .meliodas-card > header,
+  .meliodas-row,
+  .meliodas-card addon-card .addon-card-collapsed {
+    padding-inline: 12px;
+  }
+
+  .meliodas-row > img {
+    align-self: start;
+  }
+
+  find-extensions {
+    margin-inline: 12px;
+  }
 }

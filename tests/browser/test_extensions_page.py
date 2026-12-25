@@ -177,3 +177,29 @@ def test_old_lists_lead_to_extensions(
     )
     browser.open("about:addons")
     browser.wait_until(SHOWN, "#extensions-yours")
+
+
+def test_heading_and_menu_fit_beside_side_tabs(
+    browser: BrowserWindow,
+) -> None:
+    browser.set_preferences(sidebar__verticalTabs=True)
+    browser.run("window.resizeTo(620, 800)")
+    browser.close_other_tabs()
+    browser.follow_selected_tab()
+    browser.open("about:addons")
+    browser.wait_until(
+        lambda: browser.run_in_page(
+            """const heading = document.querySelector(".main-heading h1");
+            const menu = document.querySelector(".page-options-menu");
+            if (!heading || !menu) {
+              return false;
+            }
+            const [one, other] = [heading, menu]
+              .map(part => part.getBoundingClientRect());
+            const isApart = one.right <= other.left || one.bottom <= other.top;
+            return isApart && other.right <= innerWidth
+              && document.documentElement.scrollWidth <= innerWidth;"""
+        )
+    )
+    browser.set_preferences(sidebar__verticalTabs=False)
+    browser.run("window.resizeTo(1280, 800)")

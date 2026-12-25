@@ -45,16 +45,21 @@ async function turn(id, on) {
 class VideoHelpers extends HTMLElement {
   #toggles = [];
   #followSettings = () => this.#refresh();
+  #stop = () => {
+    window.removeEventListener("unload", this.#stop);
+    AddonManagerListenerHandler.removeListener(this);
+    Services.prefs.removeObserver(PROTECTED_VIDEO_PREF, this.#followSettings);
+  };
 
   connectedCallback() {
     AddonManagerListenerHandler.addListener(this);
     Services.prefs.addObserver(PROTECTED_VIDEO_PREF, this.#followSettings);
+    window.addEventListener("unload", this.#stop);
     this.#showAll().catch(console.error);
   }
 
   disconnectedCallback() {
-    AddonManagerListenerHandler.removeListener(this);
-    Services.prefs.removeObserver(PROTECTED_VIDEO_PREF, this.#followSettings);
+    this.#stop();
   }
 
   onPropertyChanged() {
