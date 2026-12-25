@@ -1,4 +1,5 @@
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+import { NoticeWording } from "moz-src:///browser/components/meliodaslook/NoticeWording.sys.mjs";
 import { showNotice } from "moz-src:///browser/components/meliodaslook/Notices.sys.mjs";
 import {
   feedFileUrl,
@@ -19,9 +20,12 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 const DISMISSED_PREF = "meliodas.update.dismissedBuildID";
 const AWAITED_DOWNLOADS_PREF = "meliodas.update.awaitedDownloads";
+const LAST_CHECK_PREF = "meliodas.update.lastCheck";
+const CHECKED_TOPIC = "meliodas-update-checked";
 const NOTIFICATION_ID = "meliodas-update-available";
 const FIRST_CHECK_DELAY_MS = 60 * 1000;
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const SHORTEST_CHECK_MS = 700;
 const BUILD_ID_PATTERN = /^\d{14}$/;
 const VERSION_PATTERN = /^\d+(\.\d+){1,3}$/;
 const SHA256_PATTERN = /^[0-9a-f]{64}$/;
@@ -45,22 +49,37 @@ function isCurrentNotice(manifest) {
 }
 
 function isNewer(manifest) {
-  const dismissed = Services.prefs.getStringPref(DISMISSED_PREF, "");
   return (
-    isCurrentNotice(manifest) &&
     typeof manifest.buildId === "string" &&
     typeof manifest.version === "string" &&
     BUILD_ID_PATTERN.test(manifest.buildId) &&
     VERSION_PATTERN.test(manifest.version) &&
     SHA256_PATTERN.test(manifest.sha256) &&
-    manifest.buildId > Services.appinfo.appBuildID &&
-    manifest.buildId !== dismissed
+    manifest.buildId > Services.appinfo.appBuildID
   );
 }
 
 function trustedDownloadUrl(manifest) {
   const download = new URL(manifest.url, manifestUrl());
   return download.origin === new URL(manifestUrl()).origin ? download.href : "";
+}
+
+function isDismissed({ buildId }) {
+  return buildId === Services.prefs.getStringPref(DISMISSED_PREF, "");
+}
+
+function openDownloadPage(win, { sha256 }, downloadUrl) {
+  lazy.UpdateDownload.expect(downloadUrl, sha256).catch(console.error);
+  win.openTrustedLinkIn(downloadUrl, "tab");
+}
+
+async function findUpdate() {
+  const manifest = await fetchSignedNotice(`${platformName()}.json`);
+  if (!manifest || !isCurrentNotice(manifest)) {
+    throw new Error("there is no current update notice");
+  }
+  const downloadUrl = trustedDownloadUrl(manifest);
+  return downloadUrl && isNewer(manifest) ? { manifest, downloadUrl } : null;
 }
 
 async function showNotification(manifest, downloadUrl) {
@@ -70,7 +89,10 @@ async function showNotification(manifest, downloadUrl) {
   }
   await showNotice(win.gNotificationBox, {
     id: NOTIFICATION_ID,
-    text: { title: `Meliodas ${manifest.version} is available` },
+    text: NoticeWording.textOf("update", {
+      newVersion: manifest.version,
+      version: Services.prefs.getStringPref("meliodas.version", ""),
+    }),
     priority: win.gNotificationBox.PRIORITY_INFO_HIGH,
     eventCallback: event => {
       if (event === "dismissed") {
@@ -79,20 +101,18 @@ async function showNotification(manifest, downloadUrl) {
     },
     buttons: [
       {
-        label: "Download",
+        label: NoticeWording.buttonText("download"),
         primary: true,
-        callback: () => {
-          lazy.UpdateDownload.expect(downloadUrl, manifest.sha256).catch(
-            console.error
-          );
-          win.openTrustedLinkIn(downloadUrl, "tab");
-        },
+        callback: () => openDownloadPage(win, manifest, downloadUrl),
       },
     ],
   });
 }
 
 export const UpdateChecker = {
+  topic: CHECKED_TOPIC,
+  state: "checkForUpdates",
+  found: null,
   intervalTimer: null,
   firstTimer: null,
 
@@ -112,18 +132,62 @@ export const UpdateChecker = {
     lazy.clearInterval(this.intervalTimer);
   },
 
-  async check() {
+  get newVersion() {
+    return this.found?.manifest.version ?? "";
+  },
+
+  get lastCheck() {
+    return Services.prefs.getIntPref(LAST_CHECK_PREF, 0) * 1000;
+  },
+
+  isKnownLatest() {
+    return Date.now() - this.lastCheck < CHECK_INTERVAL_MS;
+  },
+
+  rememberLatest() {
+    Services.prefs.setIntPref(LAST_CHECK_PREF, Math.floor(Date.now() / 1000));
+  },
+
+  show(state) {
+    this.state = state;
+    Services.obs.notifyObservers(null, CHECKED_TOPIC);
+  },
+
+  async look() {
     try {
-      const manifest = await fetchSignedNotice(`${platformName()}.json`);
-      if (!manifest) {
-        return;
-      }
-      const downloadUrl = trustedDownloadUrl(manifest);
-      if (downloadUrl && isNewer(manifest)) {
-        await showNotification(manifest, downloadUrl);
-      }
+      this.found = await findUpdate();
     } catch (error) {
       console.warn("Meliodas update check failed", error);
+      return "checkingFailed";
     }
+    if (this.found) {
+      Services.prefs.clearUserPref(LAST_CHECK_PREF);
+      return "packageAvailable";
+    }
+    this.rememberLatest();
+    return "noUpdatesFound";
+  },
+
+  async check() {
+    this.show(await this.look());
+    if (this.found && !isDismissed(this.found.manifest)) {
+      await showNotification(this.found.manifest, this.found.downloadUrl);
+    }
+  },
+
+  async checkNow() {
+    if (this.state === "checkingForUpdates") {
+      return;
+    }
+    this.show("checkingForUpdates");
+    const [state] = await Promise.all([
+      this.look(),
+      new Promise(resolve => lazy.setTimeout(resolve, SHORTEST_CHECK_MS)),
+    ]);
+    this.show(state);
+  },
+
+  openDownload(win) {
+    openDownloadPage(win, this.found.manifest, this.found.downloadUrl);
   },
 };
