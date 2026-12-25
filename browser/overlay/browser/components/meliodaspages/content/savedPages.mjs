@@ -38,7 +38,7 @@ function pageRow({ id, site, title, savedAt, excerpt }) {
   row.querySelector(".title").title = title;
   document.l10n.setAttributes(row.querySelector(".details"), "pages-row", {
     site,
-    date: new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(
+    date: new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(
       savedAt
     ),
   });

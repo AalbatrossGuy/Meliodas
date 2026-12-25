@@ -1,3 +1,5 @@
+import { localDay } from "moz-src:///browser/components/meliodasdashboard/LocalDay.sys.mjs";
+
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   JSONFile: "resource://gre/modules/JSONFile.sys.mjs",
@@ -12,10 +14,6 @@ export const BROWSER_OWNER = "browser";
 export const CERTIFICATE_CHECK = "certificate-check";
 export const OPEN_SITE = "open-site";
 export const SAVED_FILE = "saved-file";
-
-function dayName(time) {
-  return new Date(time).toISOString().slice(0, 10);
-}
 
 function emptyTotals() {
   return { requests: 0, bytesSent: 0 };
@@ -47,7 +45,7 @@ export const ConnectionLog = {
   },
 
   dropOldDays() {
-    const oldest = dayName(Date.now() - (KEPT_DAYS - 1) * DAY_MS);
+    const oldest = localDay(Date.now() - (KEPT_DAYS - 1) * DAY_MS);
     const { days } = this.file.data;
     for (const day of Object.keys(days)) {
       if (day < oldest) {
@@ -58,7 +56,7 @@ export const ConnectionLog = {
 
   add(host, owner, bytesSent) {
     const { days } = this.file.data;
-    const today = dayName(Date.now());
+    const today = localDay(Date.now());
     if (!days[today]) {
       this.dropOldDays();
     }

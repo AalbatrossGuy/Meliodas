@@ -1,11 +1,11 @@
 handover-changed = { $site } may have a new owner
-    .detail = It was registered again on { $date }, after you first used it. { $passwordManager }, its permissions and its old data are paused here.
+    .detail = It was registered again on { $date }. { $passwordManager }, permissions and old data are paused here.
 handover-built-in-manager = The password manager
 handover-keep-paused = Keep paused
 handover-trust = I trust it
 handover-clear-data = Clear its old data
-handover-ending = { $site } will soon be free for anyone to register
-    .detail = Its registration has lapsed. If you have an account there, move or close it soon.
+handover-ending = { $site } will soon be free for anyone
+    .detail = If you have an account there, move or close it soon.
 
 handover-group =
     .label = Changed hands

@@ -18,16 +18,7 @@ async function blockedByHawk() {
   return stored[STATS_KEY]?.blockedCount;
 }
 
-function showFooter() {
-  document.l10n.setAttributes(
-    document.querySelector("footer"),
-    "dashboard-footer",
-    { tool: HAWK.name }
-  );
-}
-
 export async function showHawkTotal() {
-  showFooter();
   let count = 0;
   try {
     count = await blockedByHawk();

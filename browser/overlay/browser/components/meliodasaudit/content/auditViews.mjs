@@ -6,11 +6,11 @@ const { BROWSER_OWNER, CERTIFICATE_CHECK, OPEN_SITE, SAVED_FILE } =
     "moz-src:///browser/components/meliodasaudit/ConnectionLog.sys.mjs"
   );
 
-const dayFormat = new Intl.DateTimeFormat(undefined, {
+const dayFormat = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
   timeZone: "UTC",
 });
-const timeFormat = new Intl.DateTimeFormat(undefined, {
+const timeFormat = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
   timeStyle: "short",
 });

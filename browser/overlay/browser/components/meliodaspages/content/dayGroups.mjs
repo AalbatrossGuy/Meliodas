@@ -1,6 +1,6 @@
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NAMED_DAYS = 7;
-const weekdayFormat = new Intl.DateTimeFormat(undefined, {
+const weekdayFormat = new Intl.DateTimeFormat("en-GB", {
   weekday: "long",
   day: "numeric",
   month: "long",

@@ -14,7 +14,7 @@ const element = id => document.getElementById(id);
 const browserWindow = () => window.browsingContext.topChromeWindow;
 
 function dateText(time, options) {
-  return new Intl.DateTimeFormat(undefined, options).format(time);
+  return new Intl.DateTimeFormat("en-GB", options).format(time);
 }
 
 async function confirmDelete() {

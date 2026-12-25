@@ -58,9 +58,15 @@ function showSourcePage() {
   showConnection(page.connection);
 }
 
+const DNS_PROVIDERS = {
+  "cloudflare-dns.com": "Cloudflare",
+  "quad9.net": "Quad9",
+};
+
 function providerName(address) {
   const host = URL.parse(address)?.hostname ?? address;
-  return host.endsWith("quad9.net") ? "Quad9" : host;
+  const domain = Object.keys(DNS_PROVIDERS).find(name => host.endsWith(name));
+  return DNS_PROVIDERS[domain] ?? host;
 }
 
 function showDns() {

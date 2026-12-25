@@ -18,7 +18,7 @@ function passwordManagerName() {
 }
 
 function longDate(time) {
-  return new Services.intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat("en-GB", {
     dateStyle: "long",
   }).format(new Date(time));
 }

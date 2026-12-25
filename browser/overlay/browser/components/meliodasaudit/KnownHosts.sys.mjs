@@ -27,7 +27,7 @@ const BROWSER_HOSTS = [
   [/^aus5\.mozilla\.org$/, "video-codecs"],
   [/^ciscobinary\.openh264\.org$/, "video-codecs"],
   [/^([\w-]+\.)*gvt1\.com$/, "video-codecs"],
-  [/^update\.googleapis\.com$/, "video-codecs"],
+  [/^(update\.googleapis|www\.google)\.com$/, "video-codecs"],
   [/^push\.services\.mozilla\.com$/, "push"],
   [/^detectportal\.firefox\.com$/, "network-check"],
   [/^location\.services\.mozilla\.com$/, "region"],

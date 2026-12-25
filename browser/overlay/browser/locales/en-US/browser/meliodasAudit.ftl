@@ -125,6 +125,6 @@ audit-collection =
 audit-footer = The log shows what the browser’s own network code sent. Separate programs, such as the crash reporter, and direct video-call connections don’t appear. Private windows are never recorded.
 
 audit-update-mismatch = Don’t open the update you downloaded
-    .detail = It doesn’t match the signed notice for this Meliodas version.
+    .detail = It doesn’t match the signed notice for this version.
 audit-update-delete = Delete file
 audit-update-keep = Keep file

@@ -2,8 +2,8 @@ const { deletionGuide } = ChromeUtils.importESModule(
   "moz-src:///browser/components/meliodasaccounts/DeletionGuides.sys.mjs"
 );
 
-const signInDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
-const visitDate = new Intl.DateTimeFormat(undefined, {
+const signInDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
+const visitDate = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
   timeZone: "UTC",
 });

@@ -82,5 +82,3 @@ dashboard-other-companies = Other companies
 
 dashboard-hawk-total = Requests blocked by { $tool }
 dashboard-all-time = All time, including private windows
-
-dashboard-footer = Everything here stays on this device. Private windows are never counted, except in { $tool }’s all-time total.

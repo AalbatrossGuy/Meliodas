@@ -145,7 +145,7 @@ function suggestionItem({ site, lastVisit }) {
   const visited = document.createElement("span");
   visited.className = "muted";
   document.l10n.setAttributes(visited, "accounts-last-seen", {
-    date: new Date(lastVisit).toLocaleDateString(undefined, {
+    date: new Date(lastVisit).toLocaleDateString("en-GB", {
       dateStyle: "medium",
     }),
   });

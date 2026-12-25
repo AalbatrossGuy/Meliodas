@@ -44,18 +44,21 @@ const RECORDING_ACTORS = {
 
 const UNKNOWN_STARTER = "?";
 
+const isWebPage = ({ isContentPrincipal, URI }) =>
+  isContentPrincipal && /^https?$/.test(URI.scheme);
+
 function starterOf({ triggeringPrincipal }) {
   if (triggeringPrincipal.isSystemPrincipal) {
     return "";
   }
-  return triggeringPrincipal.isContentPrincipal
+  return isWebPage(triggeringPrincipal)
     ? Services.eTLD.getSchemelessSite(triggeringPrincipal.URI)
     : UNKNOWN_STARTER;
 }
 
 function sitesBefore({ triggeringPrincipal, redirectChain }) {
   return [triggeringPrincipal, ...redirectChain.map(({ principal }) => principal)]
-    .filter(({ isContentPrincipal }) => isContentPrincipal)
+    .filter(isWebPage)
     .map(({ URI }) => Services.eTLD.getSchemelessSite(URI));
 }
 

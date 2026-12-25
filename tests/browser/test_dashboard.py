@@ -29,3 +29,31 @@ def test_a_day_starts_at_local_midnight(browser: BrowserWindow) -> None:
 def test_blocked_items_count_for_the_local_day(browser: BrowserWindow) -> None:
     days, today = browser.run_async(COUNT_ONE_TRACKER)
     assert days == [today]
+
+
+COMPANY_NAME_LINES = """
+const { showDay } = await import(
+  "chrome://browser/content/meliodasdashboard/dayCard.mjs");
+document.documentElement.style.fontFamily = "monospace";
+showDay({
+  date: new Date(),
+  total: 3,
+  types: { trackers: 3, cookies: 0, fingerprinters: 0, other: 0 },
+}, { other: 1, Google: 2 });
+await document.l10n.translateFragment(document.body);
+return [...document.querySelectorAll(".company-name")].map(name => {
+  const range = document.createRange();
+  range.selectNodeContents(name);
+  return [name.textContent, range.getClientRects().length];
+});
+"""
+
+
+def test_company_names_fit_on_one_line(browser: BrowserWindow) -> None:
+    browser.open("about:protections")
+    names = browser.wait_until(
+        lambda: browser.run_in_page(
+            f"return (async () => {{ {COMPANY_NAME_LINES} }})()"
+        )
+    )
+    assert names == [["Google", 1], ["Other companies", 1]]
