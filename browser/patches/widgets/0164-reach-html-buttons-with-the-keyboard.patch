@@ -1,0 +1,25 @@
+--- a/browser/base/content/browser-toolbarKeyNav.js
++++ b/browser/base/content/browser-toolbarKeyNav.js
+@@ -44,7 +44,8 @@
+     const HTML_NS = "http://www.w3.org/1999/xhtml";
+     return (
+       (aElem.namespaceURI == XUL_NS && aElem.localName == "toolbarbutton") ||
+-      (aElem.namespaceURI == HTML_NS && aElem.localName == "moz-button") ||
++      (aElem.namespaceURI == HTML_NS &&
++        ["button", "moz-button"].includes(aElem.localName)) ||
+       aElem.getAttribute("role") == "button"
+     );
+   },
+@@ -415,9 +416,9 @@
+       return;
+     }
+ 
+-    // moz-button uses an html button internally
+-    // which already receives a click event on enter.
+-    if (focus.localName == "moz-button") {
++    // An html button, which moz-button also uses internally, already receives
++    // a click event on enter.
++    if (["button", "moz-button"].includes(focus.localName)) {
+       return;
+     }
+ 

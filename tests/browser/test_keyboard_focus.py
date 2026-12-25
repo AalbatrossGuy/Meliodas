@@ -14,6 +14,23 @@ return focused ? focused.id || focused.localName : "";
 IS_FOCUS_IN_TOOLBARS = """
 return gNavToolbox.contains(Services.focus.focusedElement);
 """
+LAYOUT = "[meliodas-tabs=%s]"
+HAS_FOCUS_RING = """
+const { outlineStyle, outlineWidth } =
+  getComputedStyle(document.activeElement);
+return document.activeElement.matches(":focus-visible")
+  && (outlineStyle !== "none" && outlineWidth !== "0px"
+    || document.activeElement.localName !== "button");
+"""
+VISIBLE_BUTTONS = """
+return [...document.querySelectorAll(
+  "#navigator-toolbox button, #nav-bar toolbarbutton")]
+  .filter(button => !button.disabled && button.id
+    && button.checkVisibility(
+      { opacityProperty: true, visibilityProperty: true })
+    && button.getBoundingClientRect().width > 1)
+  .map(button => button.id);
+"""
 OPEN_IN_NEW_TAB = """
 const triggeringPrincipal = Services.scriptSecurityManager.getSystemPrincipal();
 const previous = gBrowser.selectedTab;
@@ -90,10 +107,68 @@ def test_tab_leaves_the_page_in_list_layout(browser: BrowserWindow) -> None:
     browser.wait_until(IS_FOCUS_IN_TOOLBARS)
 
 
+def buttons_after(browser: BrowserWindow, stop: str) -> list[str]:
+    buttons = [stop]
+    while len(buttons) < 20:
+        browser.press("ArrowRight")
+        focused = browser.run(FOCUSED)
+        if focused == buttons[-1]:
+            break
+        buttons.append(focused)
+    return buttons
+
+
 def test_tab_skips_the_hidden_page_buttons(browser: BrowserWindow) -> None:
-    stops = stops_until(browser, "PanelUI-menu-button")
-    assert "PanelUI-menu-button" in stops
+    stops = stops_until(browser, "meliodas-site-open")
+    assert "meliodas-site-open" in stops
     assert "star-button-box" not in stops
+    assert "PanelUI-menu-button" in buttons_after(
+        browser, "meliodas-site-open"
+    )
+
+
+@pytest.mark.parametrize(
+    "layout",
+    ["row", "list", "in-tab", "growing", "two-lines", "classic", "side"],
+)
+def test_every_button_of_the_bar_is_reached_without_a_mouse(
+    browser: BrowserWindow, layout: str
+) -> None:
+    is_side = layout == "side"
+    browser.set_preferences(
+        sidebar__verticalTabs=is_side,
+        meliodas__tabs__layout="row" if is_side else layout,
+    )
+    wanted = f"return document.documentElement.matches('{LAYOUT}')"
+    browser.wait_until(wanted % layout)
+    browser.run("gBrowser.selectedBrowser.focus()")
+    reached: set[str] = set()
+    for _ in range(12):
+        browser.press("Tab")
+        browser.run_in_page("return document.readyState")
+        time.sleep(0.05)
+        stop = browser.run(FOCUSED)
+        if browser.run(IS_FOCUS_IN_TOOLBARS):
+            assert browser.run(HAS_FOCUS_RING), stop
+            reached.update(buttons_after(browser, stop))
+    visible = set(browser.run(VISIBLE_BUTTONS))
+    browser.set_preferences(sidebar__verticalTabs=False)
+    assert visible
+    assert visible <= reached
+
+
+def test_enter_presses_a_button_of_the_bar_once(
+    browser: BrowserWindow,
+) -> None:
+    browser.set_preferences(meliodas__tabs__layout="list")
+    stops_until(browser, "meliodas-site-open")
+    while browser.run(FOCUSED) != "meliodas-new-tab":
+        browser.press("ArrowRight")
+    count = browser.run("return gBrowser.tabs.length")
+    browser.press("Enter")
+    browser.wait_until("return gBrowser.tabs.length > arguments[0]", count)
+    time.sleep(0.3)
+    assert browser.run("return gBrowser.tabs.length") == count + 1
 
 
 def test_escape_works_from_a_filtered_menu_row(browser: BrowserWindow) -> None:
