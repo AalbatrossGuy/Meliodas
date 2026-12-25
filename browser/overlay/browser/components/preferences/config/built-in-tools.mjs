@@ -28,7 +28,24 @@ for (const tool of BuiltInTools.all) {
   });
 }
 
+function lookSwitch({ lookPref, ownName, realName }) {
+  const id = `ownLook-${lookPref}`;
+  Preferences.addAll([{ id: lookPref, type: "bool" }]);
+  Preferences.addSetting({ id, pref: lookPref });
+  return {
+    id,
+    l10nId: "built-in-tools-look-item",
+    l10nArgs: { ownName, realName },
+    control: "moz-toggle",
+  };
+}
+
 SettingGroupManager.registerGroups({
+  extensionLook: {
+    l10nId: "built-in-tools-look-group",
+    headingLevel: 2,
+    items: BuiltInTools.all.map(lookSwitch),
+  },
   builtInTools: {
     l10nId: "built-in-tools-group",
     headingLevel: 2,

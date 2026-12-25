@@ -30,7 +30,7 @@ export class HawkPageChild extends JSWindowActorChild {
     const isHawk =
       protocol === "moz-extension:" &&
       WebExtensionPolicy.getByHostname(host)?.id === EXTENSION_ID;
-    if (!isHawk) {
+    if (!isHawk || !BuiltInTools.get(EXTENSION_ID).hasOwnLook) {
       return;
     }
     if (type === "DOMWindowCreated") {

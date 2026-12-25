@@ -1,4 +1,5 @@
 const CONTENT_ROOT = "chrome://browser/content/meliodastools";
+const LOGOS = "chrome://browser/content/meliodaslook/logos";
 const TOKENS_STYLESHEET = "chrome://browser/content/meliodaslook/tokens.css";
 
 const lazy = {};
@@ -13,13 +14,33 @@ const PASSWORD_TOOL_ID = "{446900e4-71c2-419f-a6a7-df9c091e268b}";
 
 let isPanelActorRegistered = false;
 
+class Tool {
+  constructor(details) {
+    Object.assign(this, details);
+  }
+
+  get hasOwnLook() {
+    return Services.prefs.getBoolPref(this.lookPref, true);
+  }
+
+  get name() {
+    return this.hasOwnLook ? this.ownName : this.realName;
+  }
+
+  get icon() {
+    return this.hasOwnLook ? this.ownIcon : this.realLogo;
+  }
+}
+
 const TOOLS = [
   {
     extensionId: "uBlock0@raymondhill.net",
-    name: "MelGuard",
+    ownName: "MelGuard",
+    lookPref: "meliodas.tools.styleMelGuard",
     realName: "uBlock Origin",
     credit: "Raymond Hill and contributors",
-    icon: `${CONTENT_ROOT}/icons/hawk.svg`,
+    realLogo: `${LOGOS}/ublock-origin.svg`,
+    ownIcon: `${CONTENT_ROOT}/icons/hawk.svg`,
     stateIcons: [
       {
         marker: "-off.",
@@ -41,10 +62,12 @@ const TOOLS = [
   },
   {
     extensionId: PASSWORD_TOOL_ID,
-    name: "MelPass",
+    ownName: "MelPass",
+    lookPref: "meliodas.tools.styleMelPass",
     realName: "Bitwarden",
     credit: "Bitwarden Inc.",
-    icon: `${CONTENT_ROOT}/icons/boar.svg`,
+    realLogo: `${LOGOS}/bitwarden.svg`,
+    ownIcon: `${CONTENT_ROOT}/icons/boar.svg`,
     stateIcons: [
       { marker: "_locked", icon: `${CONTENT_ROOT}/icons/boar-locked.svg` },
       { marker: "_gray", icon: `${CONTENT_ROOT}/icons/boar-signed-out.svg` },
@@ -56,7 +79,7 @@ const TOOLS = [
     ],
     settingsPage: "popup/index.html?uilocation=tab#/tabs/settings",
   },
-];
+].map(details => new Tool(details));
 
 function widgetId(tool) {
   const safeId = tool.extensionId.toLowerCase().replace(/[^a-z0-9_-]/g, "_");
@@ -79,6 +102,27 @@ function registerPanelActor() {
   });
 }
 
+function redrawTool(tool) {
+  const { extensionId } = tool;
+  const extension = WebExtensionPolicy.getByID(extensionId)?.extension;
+  if (!extension) {
+    return;
+  }
+  const { apiManager } = lazy.ExtensionParent;
+  const button = apiManager.global.browserActionFor?.(extension);
+  for (const window of Services.wm.getEnumerator("navigator:browser")) {
+    button?.updateWindow(window);
+    window.document
+      .getElementById(widgetId(tool))
+      ?.setAttribute("label", tool.name);
+    for (const tab of window.gBrowser.tabs) {
+      if (tab.linkedBrowser.contentPrincipal.addonId === extensionId) {
+        window.gBrowser.reloadTab(tab);
+      }
+    }
+  }
+}
+
 const PAGES = [
   "dashboard",
   "settings",
@@ -99,6 +143,9 @@ export const BuiltInTools = {
   all: TOOLS,
 
   init() {
+    for (const tool of TOOLS) {
+      Services.prefs.addObserver(tool.lookPref, () => redrawTool(tool));
+    }
     ChromeUtils.registerWindowActor("HawkPage", {
       child: {
         esModuleURI:
@@ -160,7 +207,7 @@ export const BuiltInTools = {
   },
 
   hasOwnPanelLook(extensionId) {
-    return Boolean(this.get(extensionId)?.panelStylesheets);
+    return Boolean(this.get(extensionId)?.hasOwnLook);
   },
 
   panelStylesheets(extensionId) {
@@ -176,8 +223,8 @@ export const BuiltInTools = {
   },
 
   async finishedPanelSize(extensionId, browser, whenLoaded) {
-    const panelActor = this.get(extensionId)?.panelActor;
-    if (!panelActor) {
+    const { hasOwnLook, panelActor } = this.get(extensionId) ?? {};
+    if (!hasOwnLook || !panelActor) {
       return null;
     }
     const size = whenLoaded

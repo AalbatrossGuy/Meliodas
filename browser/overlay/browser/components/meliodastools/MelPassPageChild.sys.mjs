@@ -4,15 +4,21 @@ const DARK = "theme_dark";
 const LIGHT = "theme_light";
 const VAULT_TITLE = "app-vault popup-header h1";
 const FIRST_TAB = "bit-bottom-navigation li:first-child > button";
-const LOGO = "popup-page:has(auth-anon-layout) popup-header bit-svg";
-const PAGE_ENDS =
-  "bit-bottom-navigation > footer, bit-landing-footer > footer";
+const LOGO = "popup-header bit-svg[role='img']";
+const WELCOME_TEXTS =
+  ":is(app-welcome-page, app-intro-carousel) :is(h1, h2, p):not(.melpass-credit)";
+const PAGE_ENDS = [
+  "bit-bottom-navigation > footer",
+  "bit-landing-footer > footer",
+  "app-welcome-page [data-testid='popup-layout-scroll-region'] > div",
+].join(", ");
 
 export class MelPassPageChild extends JSWindowActorChild {
   handleEvent({ type }) {
     const { host, protocol } = this.contentWindow.location;
     const tool = BuiltInTools.passwordTool;
     if (
+      !tool.hasOwnLook ||
       protocol !== "moz-extension:" ||
       WebExtensionPolicy.getByHostname(host)?.id !== tool.extensionId
     ) {
@@ -23,6 +29,7 @@ export class MelPassPageChild extends JSWindowActorChild {
       return;
     }
     this.ownName = tool.name;
+    this.realName = tool.realName;
     this.credit = new Localization(
       ["browser/meliodasHawk.ftl"],
       true
@@ -64,6 +71,9 @@ export class MelPassPageChild extends JSWindowActorChild {
       this.renameTab(document.querySelector(FIRST_TAB));
       this.replaceLogo(document.querySelector(LOGO));
       document
+        .querySelectorAll(WELCOME_TEXTS)
+        .forEach(element => this.useOwnName(element));
+      document
         .querySelectorAll(PAGE_ENDS)
         .forEach(pageEnd => this.showCredit(pageEnd));
     };
@@ -77,6 +87,15 @@ export class MelPassPageChild extends JSWindowActorChild {
   rename(element) {
     if (element && element.textContent.trim() !== this.ownName) {
       element.textContent = this.ownName;
+    }
+  }
+
+  useOwnName(element) {
+    if (element.textContent.includes(this.realName)) {
+      element.textContent = element.textContent.replaceAll(
+        this.realName,
+        this.ownName
+      );
     }
   }
 

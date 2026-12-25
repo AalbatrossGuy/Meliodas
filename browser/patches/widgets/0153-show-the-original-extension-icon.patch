@@ -1,0 +1,11 @@
+--- a/browser/components/extensions/parent/ext-browserAction.js
++++ b/browser/components/extensions/parent/ext-browserAction.js
+@@ -919,7 +919,7 @@
+         ].join("; ")
+       );
+ 
+-      let style = this.tool
++      let style = this.tool?.hasOwnLook
+         ? BuiltInTools.buttonStyle(this.tool, tabData.icon)
+         : this.iconData.get(tabData.icon);
+       button.setAttribute("style", style);

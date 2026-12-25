@@ -3,6 +3,11 @@
     border-bottom-color: transparent;
   }
 
+  & [data-testid="app-bar"] + [data-testid="title-bar"] {
+    border-bottom-color: transparent;
+    background: transparent;
+  }
+
   & popup-header h1 {
     font-weight: 650;
     letter-spacing: -0.01em;
@@ -210,6 +215,45 @@
       height: 24px;
       background: var(--meliodas-accent);
       mask: url("chrome://browser/content/meliodastools/icons/panel/melpass-locked.svg") center / contain no-repeat;
+    }
+  }
+
+  & app-welcome-page {
+    & popup-header > header,
+    & main {
+      background: transparent !important;
+    }
+
+    & > div {
+      background: var(--color-bg-primary);
+    }
+
+    & > div > bit-svg {
+      display: none;
+    }
+
+    & bit-icon-tile > div {
+      width: 88px;
+      height: 88px;
+      border: none;
+      border-radius: 26px;
+      background: var(--meliodas-accent-soft) !important;
+    }
+
+    & bit-icon-tile bit-icon {
+      width: 46px;
+      height: 46px;
+      background: var(--meliodas-accent);
+      mask: url("chrome://browser/content/meliodastools/icons/panel/melpass.svg") center / contain no-repeat;
+
+      &::before {
+        content: none;
+      }
+    }
+
+    & .melpass-credit {
+      margin-top: auto;
+      padding-top: 24px;
     }
   }
 

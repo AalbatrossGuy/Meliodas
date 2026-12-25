@@ -96,6 +96,70 @@ def test_only_hawk_pages_get_the_meliodas_look(
     assert browser.own_errors() == []
 
 
+def test_turning_the_style_off_brings_the_original_back(
+    browser: BrowserWindow, dashboards: dict[str, str]
+) -> None:
+    browser.run(OPEN_AS_ITSELF, dashboards[HAWK], HAWK)
+    browser.wait_until(
+        "return gBrowser.selectedTab.label === 'MelGuard settings'"
+    )
+    browser.set_preferences(meliodas__tools__styleMelGuard=False)
+    browser.wait_until("return gBrowser.selectedTab.label === 'Original'")
+    browser.follow_selected_tab()
+    assert "Powered by" not in browser.run_in_page(
+        "return document.body.textContent"
+    )
+    browser.set_preferences(meliodas__tools__styleMelGuard=True)
+    browser.wait_until(
+        "return gBrowser.selectedTab.label === 'MelGuard settings'"
+    )
+
+
+WELCOME_PAGE = """<!doctype html><title>Welcome</title>
+<app-welcome-page><div><popup-page>
+<popup-header><bit-svg role="img" aria-label="Bitwarden logo"></bit-svg>
+</popup-header>
+<main><div data-testid="popup-layout-scroll-region"><div>
+<h1>Welcome to Bitwarden</h1><p>Create your account or log in</p>
+</div></div></main></popup-page></div></app-welcome-page>"""
+
+
+def test_the_welcome_page_carries_our_name(
+    browser: BrowserWindow, tmp_path: Path
+) -> None:
+    (tmp_path / "popup").mkdir()
+    (tmp_path / "popup" / "index.html").write_text(WELCOME_PAGE)
+    (tmp_path / "manifest.json").write_text(json.dumps({
+        "manifest_version": 2,
+        "name": "Example",
+        "version": "1.0",
+        "browser_specific_settings": {"gecko": {"id": MELPASS}},
+    }))
+    address = browser.run_async(INSTALL, str(tmp_path))
+    browser.run(
+        OPEN_AS_ITSELF,
+        address.replace("dashboard.html", "popup/index.html"),
+        MELPASS,
+    )
+    browser.wait_until("return gBrowser.selectedTab.label === 'Welcome'")
+    browser.follow_selected_tab()
+    texts = browser.wait_until(
+        lambda: (
+            found := browser.run_in_page(
+                "return ['bit-svg', 'h1', 'p', '.melpass-credit'].map("
+                "name => document.querySelector(name)?.textContent)"
+            )
+        )[3] and found
+    )
+    assert texts == [
+        "MelPass", "Welcome to MelPass", "Create your account or log in",
+        "Powered by Bitwarden",
+    ]
+    browser.close_other_tabs()
+    browser.open("about:blank")
+    browser.run_async(UNINSTALL, MELPASS)
+
+
 def choose_password_manager(browser: BrowserWindow, manager: str) -> None:
     browser.set_preferences(meliodas__passwords__manager=manager)
 

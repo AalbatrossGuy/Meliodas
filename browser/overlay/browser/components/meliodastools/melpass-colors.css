@@ -18,6 +18,15 @@
   --color-bg-brand-soft: var(--meliodas-accent-soft);
   --color-bg-brand-medium: var(--meliodas-active-tab);
 
+  --color-nav-bg-brand: var(--meliodas-page);
+  --color-nav-bg-brand-hover: var(--meliodas-hover);
+  --color-nav-border: var(--meliodas-line);
+  --color-nav-fg-body: var(--meliodas-text);
+  --color-nav-fg-heading: var(--meliodas-text);
+  --color-bg-decorative-brand: var(--meliodas-accent-soft);
+  --color-border-decorative-brand: transparent;
+  --color-fg-decorative-brand: var(--meliodas-accent);
+
   --color-fg-heading: var(--meliodas-text);
   --color-fg-body: var(--meliodas-text);
   --color-fg-body-subtle: var(--meliodas-muted);
