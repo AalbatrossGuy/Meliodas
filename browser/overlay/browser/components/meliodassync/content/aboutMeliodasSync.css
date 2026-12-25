@@ -225,7 +225,7 @@
   overflow: hidden;
 }
 
-#sign-in-button::before {
+#sign-in-button:not([data-pressed])::before {
   content: "";
   display: inline-block;
   width: 16px;
@@ -235,6 +235,41 @@
   vertical-align: -3px;
   -moz-context-properties: fill;
   fill: currentColor;
+}
+
+button:is([data-pressed], [data-syncing]) {
+  opacity: 1;
+
+  &::before {
+    content: "";
+    display: inline-block;
+    box-sizing: border-box;
+    width: 14px;
+    height: 14px;
+    margin-inline-end: 8px;
+    border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+    border-top-color: currentColor;
+    border-radius: 50%;
+    background: none;
+    vertical-align: -2px;
+    animation: turn 800ms linear infinite;
+  }
+}
+
+body[data-working] button:not([data-pressed]) {
+  opacity: 0.6;
+}
+
+@keyframes turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:is([data-pressed], [data-syncing])::before {
+    animation-duration: 3s;
+  }
 }
 
 .switch {

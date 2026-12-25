@@ -1,4 +1,5 @@
 import { PLACES } from "chrome://browser/content/meliodassync/places.mjs";
+import { whileWorking } from "chrome://browser/content/meliodassync/working.mjs";
 
 const { SyncSettings } = ChromeUtils.importESModule(
   "moz-src:///browser/components/meliodassync/SyncSettings.sys.mjs"
@@ -123,23 +124,37 @@ async function renew(secret, onRenewed) {
 
 export function bindRenewal(onRenewed) {
   const form = element("renew-secret-form");
-  element("renew-secret-button").addEventListener("click", () => {
+  const button = element("renew-secret-button");
+  button.addEventListener("click", () => {
     if (SyncSettings.place.kind !== "google") {
       form.hidden = !form.hidden;
       return;
     }
     const win = BrowserWindowTracker.getTopWindow();
-    renew(() => SyncPlace.signInToGoogle(win), onRenewed);
+    whileWorking(button, () =>
+      renew(() => SyncPlace.signInToGoogle(win), onRenewed)
+    );
   });
   form.addEventListener("submit", event => {
     event.preventDefault();
-    renew(() => element("new-secret-input").value.trim(), onRenewed);
+    whileWorking(event.submitter, () =>
+      renew(() => element("new-secret-input").value.trim(), onRenewed)
+    );
   });
 }
 
-function setBusy(isBusy) {
-  for (const button of element("place-form").querySelectorAll("button")) {
-    button.disabled = isBusy;
+async function connectAndShow(onConnected) {
+  const problem = element("place-problem");
+  problem.textContent = "";
+  try {
+    if (await connect()) {
+      element("place-form").reset();
+      showFields();
+      await onConnected();
+    }
+  } catch (error) {
+    problem.textContent =
+      error.message === SIGN_IN_CANCELLED ? "" : error.message;
   }
 }
 
@@ -149,21 +164,8 @@ export function buildPlaceChoice(onConnected) {
   form.elements.place.value = "server";
   showFields();
   form.addEventListener("change", showFields);
-  form.addEventListener("submit", async event => {
+  form.addEventListener("submit", event => {
     event.preventDefault();
-    element("place-problem").textContent = "";
-    setBusy(true);
-    try {
-      if (await connect()) {
-        form.reset();
-        showFields();
-        await onConnected();
-      }
-    } catch (error) {
-      const isCancelled = error.message === SIGN_IN_CANCELLED;
-      element("place-problem").textContent = isCancelled ? "" : error.message;
-    } finally {
-      setBusy(false);
-    }
+    whileWorking(event.submitter, () => connectAndShow(onConnected));
   });
 }

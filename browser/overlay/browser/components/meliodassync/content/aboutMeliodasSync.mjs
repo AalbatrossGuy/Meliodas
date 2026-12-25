@@ -11,6 +11,7 @@ import {
 import { currentPlace } from "chrome://browser/content/meliodassync/places.mjs";
 import { SyncMap } from "chrome://browser/content/meliodassync/syncMap.mjs";
 import { currentView } from "chrome://browser/content/meliodassync/syncState.mjs";
+import { whileWorking } from "chrome://browser/content/meliodassync/working.mjs";
 
 const MODULE_ROOT = "moz-src:///browser/components/meliodassync/";
 const { ACTIVITY_TOPIC, SyncActivity } = ChromeUtils.importESModule(`${MODULE_ROOT}SyncActivity.sys.mjs`);
@@ -158,6 +159,7 @@ function showHeader(view, { errors }) {
     const { action } = button.dataset;
     button.hidden = action !== view.action && action !== view.otherAction;
     button.disabled = Boolean(view.isBusy);
+    button.toggleAttribute("data-syncing", Boolean(view.isBusy));
   }
 }
 
@@ -238,20 +240,24 @@ async function showNewKey(makeKey) {
   element("recovery-section").hidden = false;
 }
 
+function startSync() {
+  SyncScheduler.syncNow().catch(console.error);
+}
+
 const ACTIONS = {
   "sign-in": async () => {
     await SyncAuth.signIn(BrowserWindowTracker.getTopWindow());
-    await SyncScheduler.syncNow();
+    startSync();
   },
   "create-key": async () => {
     await showNewKey(() => SyncKeys.createRootKey());
-    await SyncScheduler.syncNow();
+    startSync();
   },
-  sync: () => SyncScheduler.syncNow(),
+  sync: async () => startSync(),
   look: async () => {},
   retry: async () => {
     if (await SyncKeys.hasLocalRootKey()) {
-      await SyncScheduler.syncNow();
+      startSync();
     }
   },
 };
@@ -265,24 +271,26 @@ async function unlock() {
     problem.textContent = KEY_PROBLEMS[error.message] ?? error.message;
     return;
   }
-  await runAction(() => SyncScheduler.syncNow());
+  await runAction(ACTIONS.sync);
+}
+
+function onPress(button, action) {
+  button.addEventListener("click", () =>
+    whileWorking(button, () => runAction(action))
+  );
 }
 
 function bindActions() {
   for (const button of document.querySelectorAll("[data-action]")) {
-    button.addEventListener("click", () =>
-      runAction(ACTIONS[button.dataset.action])
-    );
+    onPress(button, ACTIONS[button.dataset.action]);
   }
-  element("sign-out-button").addEventListener("click", () =>
-    runAction(() => SyncScheduler.signOut())
-  );
-  element("rotate-key-button").addEventListener("click", () =>
-    runAction(() => showNewKey(() => SyncKeys.rotateRecoveryKey()))
+  onPress(element("sign-out-button"), () => SyncScheduler.signOut());
+  onPress(element("rotate-key-button"), () =>
+    showNewKey(() => SyncKeys.rotateRecoveryKey())
   );
   element("restore-key-form").addEventListener("submit", event => {
     event.preventDefault();
-    unlock();
+    whileWorking(event.submitter, unlock);
   });
   element("device-name-input").addEventListener("change", ({ target }) => {
     SyncSettings.deviceName = target.value.trim();
@@ -332,7 +340,7 @@ function watchSync() {
 page.map = await SyncMap.create(element("sync-map"), choose);
 bindActions();
 async function syncAndRender() {
-  await SyncScheduler.syncNow();
+  startSync();
   await render();
 }
 buildPlaceChoice(syncAndRender);

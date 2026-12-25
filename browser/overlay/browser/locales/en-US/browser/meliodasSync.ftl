@@ -1,4 +1,4 @@
-sync-history-question = Clear history on your other devices and in your synced data too?
-    .detail = It’s already cleared on this device.
+sync-history-question = Clear it on your other devices too?
+    .detail = Your history is already cleared on this device.
 sync-history-clear = Clear everywhere
 sync-history-keep = Keep it there
