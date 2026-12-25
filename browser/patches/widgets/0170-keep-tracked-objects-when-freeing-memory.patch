@@ -1,0 +1,14 @@
+--- a/xpcom/ds/nsExpirationTracker.h
++++ b/xpcom/ds/nsExpirationTracker.h
+@@ -460,8 +460,9 @@
+     NS_IMETHOD Observe(nsISupports* aSubject, const char* aTopic,
+                        const char16_t* aData) final {
+       (void)aSubject;
+-      (void)aData;
+-      if (!strcmp(aTopic, "memory-pressure")) {
++      const bool keepsObjects =
++          aData && nsDependentString(aData).EqualsLiteral("unused-memory");
++      if (!strcmp(aTopic, "memory-pressure") && !keepsObjects) {
+         HandleLowMemory();
+       }
+       return NS_OK;

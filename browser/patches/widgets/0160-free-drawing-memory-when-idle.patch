@@ -1,0 +1,181 @@
+--- a/gfx/webrender_bindings/RenderThread.cpp
++++ b/gfx/webrender_bindings/RenderThread.cpp
+@@ -920,6 +920,10 @@
+       /* aForce */ false);
+ 
+   TimeStamp end = TimeStamp::Now();
++  if (render) {
++    mLastRenderTime = end;
++    ScheduleIdleCheck();
++  }
+   RefPtr<const WebRenderPipelineInfo> info = renderer->GetLastPipelineInfo();
+ 
+   layers::CompositorThread()->Dispatch(
+@@ -996,8 +1000,37 @@
+   UpdateActiveRendererCount();
+ 
+   return resumed;
++}
++
++static constexpr uint32_t kIdleRenderTargetDelayMs = 5000;
++
++void RenderThread::ScheduleIdleCheck() {
++  if (mIdleCheckScheduled) {
++    return;
++  }
++  mIdleCheckScheduled = NS_SUCCEEDED(mThread->DelayedDispatch(
++      NewRunnableMethod("wr::RenderThread::FreeIdleRenderTargets", this,
++                        &RenderThread::FreeIdleRenderTargets),
++      kIdleRenderTargetDelayMs));
+ }
+ 
++void RenderThread::FreeIdleRenderTargets() {
++  mIdleCheckScheduled = false;
++  if (mHasShutdown) {
++    return;
++  }
++
++  const TimeDuration idleTime = TimeStamp::Now() - mLastRenderTime;
++  if (idleTime < TimeDuration::FromMilliseconds(kIdleRenderTargetDelayMs)) {
++    ScheduleIdleCheck();
++    return;
++  }
++
++  for (const auto& entry : mRenderers) {
++    entry.second->FreeIdleRenderTargets();
++  }
++}
++
+ void RenderThread::NotifyIdle() {
+   if (!IsInRenderThread()) {
+     PostRunnable(NS_NewRunnableFunction("RenderThread::NotifyIdle", []() {
+--- a/gfx/webrender_bindings/RenderThread.h
++++ b/gfx/webrender_bindings/RenderThread.h
+@@ -462,6 +462,9 @@
+   };
+ 
+   explicit RenderThread(RefPtr<nsIThread> aThread);
++
++  void ScheduleIdleCheck();
++  void FreeIdleRenderTargets();
+ 
+   void HandleFrameOneDocInner(wr::WindowId aWindowId,
+                               const wr::FrameReadyParams& aParams,
+@@ -530,6 +533,9 @@
+ 
+   std::map<wr::WindowId, UniquePtr<RendererOGL>> mRenderers;
+ 
++  TimeStamp mLastRenderTime;
++  bool mIdleCheckScheduled = false;
++
+   DataMutex<Maybe<hal::BatteryInformation>> mBatteryInfo;
+ 
+   struct PendingFrameInfo {
+--- a/gfx/webrender_bindings/RendererOGL.cpp
++++ b/gfx/webrender_bindings/RendererOGL.cpp
+@@ -412,6 +412,10 @@
+ }
+ 
+ bool RendererOGL::IsPaused() { return mCompositor->IsPaused(); }
++
++void RendererOGL::FreeIdleRenderTargets() {
++  wr_renderer_free_idle_render_targets(mRenderer);
++}
+ 
+ layers::SyncObjectHost* RendererOGL::GetSyncObject() const {
+   return mCompositor->GetSyncObject();
+--- a/gfx/webrender_bindings/RendererOGL.h
++++ b/gfx/webrender_bindings/RendererOGL.h
+@@ -118,6 +118,8 @@
+   /// This can be called on the render thread only.
+   bool IsPaused();
+ 
++  void FreeIdleRenderTargets();
++
+   /// This can be called on the render thread only.
+   void CheckGraphicsResetStatus(gfx::DeviceResetDetectPlace aPlace,
+                                 bool aForce);
+--- a/gfx/webrender_bindings/src/bindings.rs
++++ b/gfx/webrender_bindings/src/bindings.rs
+@@ -648,6 +648,11 @@
+ }
+ 
+ #[no_mangle]
++pub extern "C" fn wr_renderer_free_idle_render_targets(renderer: &mut Renderer) {
++    renderer.free_idle_render_targets();
++}
++
++#[no_mangle]
+ pub extern "C" fn wr_renderer_set_target_frame_publish_id(renderer: &mut Renderer, publish_id: FramePublishId) {
+     renderer.set_target_frame_publish_id(publish_id);
+ }
+--- a/gfx/wr/webrender/src/render_api.rs
++++ b/gfx/wr/webrender/src/render_api.rs
+@@ -1146,6 +1146,7 @@
+         /// Also release transient renderer upload buffers.
+         trim_upload_buffers: bool,
+     },
++    FreeIdleRenderTargets(RenderBackendId),
+     /// Flush from the caches anything that isn't necessary, to free some memory.
+     MemoryPressure,
+     /// Collects a memory report.
+@@ -1169,6 +1170,7 @@
+             ApiMsg::AddDocument(..) => "ApiMsg::AddDocument",
+             ApiMsg::UpdateDocuments(..) => "ApiMsg::UpdateDocuments",
+             ApiMsg::TrimTransientResources { .. } => "ApiMsg::TrimTransientResources",
++            ApiMsg::FreeIdleRenderTargets(..) => "ApiMsg::FreeIdleRenderTargets",
+             ApiMsg::MemoryPressure => "ApiMsg::MemoryPressure",
+             ApiMsg::ReportMemory(..) => "ApiMsg::ReportMemory",
+             ApiMsg::DebugCommand(..) => "ApiMsg::DebugCommand",
+--- a/gfx/wr/webrender/src/render_backend.rs
++++ b/gfx/wr/webrender/src/render_backend.rs
+@@ -1570,6 +1570,21 @@
+                     win.notifier.wake_up(false);
+                 }
+             }
++            ApiMsg::FreeIdleRenderTargets(backend_id) => {
++                if let Some(win) = self.windows.get_mut(&backend_id) {
++                    if !win.stopped && win.resource_cache.free_idle_render_targets() {
++                        let msg = ResultMsg::UpdateResources {
++                            resource_updates: win.resource_cache.pending_updates(),
++                            memory_pressure: false,
++                            discard_active_documents: false,
++                            trim_upload_buffers: false,
++                        };
++                        if win.result_tx.send(msg).is_ok() {
++                            win.notifier.wake_up(false);
++                        }
++                    }
++                }
++            }
+             ApiMsg::MemoryPressure => {
+                 // This is drastic. It will basically flush everything out of the cache,
+                 // and the next frame will have to rebuild all of its resources.
+--- a/gfx/wr/webrender/src/renderer/mod.rs
++++ b/gfx/wr/webrender/src/renderer/mod.rs
+@@ -1531,6 +1531,10 @@
+             backend_id: self.backend_id,
+             trim_upload_buffers,
+         });
++    }
++
++    pub fn free_idle_render_targets(&self) {
++        let _ = self.api_tx.send(ApiMsg::FreeIdleRenderTargets(self.backend_id));
+     }
+ 
+     /// Retrieve (and clear) the current list of recorded frame profiles.
+--- a/gfx/wr/webrender/src/resource_cache.rs
++++ b/gfx/wr/webrender/src/resource_cache.rs
+@@ -2105,6 +2105,12 @@
+ 
+         assert!(target.is_active);
+         target.is_active = false;
++    }
++
++    pub fn free_idle_render_targets(&mut self) -> bool {
++        let pooled = self.render_target_pool.len();
++        self.gc_render_targets(0, 0, 0);
++        self.render_target_pool.len() < pooled
+     }
+ 
+     /// Clear all current render targets (e.g. on memory pressure)

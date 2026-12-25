@@ -1,0 +1,61 @@
+--- a/gfx/webrender_bindings/RenderThread.cpp
++++ b/gfx/webrender_bindings/RenderThread.cpp
+@@ -1004,6 +1004,13 @@
+ 
+ static constexpr uint32_t kIdleRenderTargetDelayMs = 5000;
+ 
++static void RepeatFrame(layers::CompositorBridgeParent* aBridge) {
++  if (aBridge->GetWrBridge()) {
++    aBridge->GetWrBridge()->ScheduleForcedGenerateFrame(
++        RenderReasons::CLEAR_RESOURCES);
++  }
++}
++
+ void RenderThread::ScheduleIdleCheck() {
+   if (mIdleCheckScheduled) {
+     return;
+@@ -1026,8 +1033,18 @@
+     return;
+   }
+ 
++  mIdleFrameRepeated = !mIdleFrameRepeated;
+   for (const auto& entry : mRenderers) {
+-    entry.second->FreeIdleRenderTargets();
++    const auto& renderer = entry.second;
++    if (renderer->IsPaused()) {
++      continue;
++    }
++    renderer->FreeIdleRenderTargets();
++    if (mIdleFrameRepeated) {
++      layers::CompositorThread()->Dispatch(
++          NewRunnableFunction("RepeatFrameRunnable", &RepeatFrame,
++                              renderer->GetCompositorBridge()));
++    }
+   }
+ }
+ 
+--- a/gfx/webrender_bindings/RenderThread.h
++++ b/gfx/webrender_bindings/RenderThread.h
+@@ -535,6 +535,7 @@
+ 
+   TimeStamp mLastRenderTime;
+   bool mIdleCheckScheduled = false;
++  bool mIdleFrameRepeated = false;
+ 
+   DataMutex<Maybe<hal::BatteryInformation>> mBatteryInfo;
+ 
+--- a/gfx/wr/webrender/src/render_backend.rs
++++ b/gfx/wr/webrender/src/render_backend.rs
+@@ -1571,6 +1571,12 @@
+                 }
+             }
+             ApiMsg::FreeIdleRenderTargets(backend_id) => {
++                for document_id in self.documents_for_window(backend_id) {
++                    if let Some(doc) = self.documents.get_mut(&document_id) {
++                        doc.frame_is_valid = false;
++                    }
++                }
++
+                 if let Some(win) = self.windows.get_mut(&backend_id) {
+                     if !win.stopped && win.resource_cache.free_idle_render_targets() {
+                         let msg = ResultMsg::UpdateResources {

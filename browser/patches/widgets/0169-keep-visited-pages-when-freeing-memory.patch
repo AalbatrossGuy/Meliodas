@@ -1,0 +1,17 @@
+--- a/docshell/shistory/nsSHistory.cpp
++++ b/docshell/shistory/nsSHistory.cpp
+@@ -211,7 +211,13 @@
+ 
+ NS_IMETHODIMP
+ nsSHistoryObserver::Observe(nsISupports* /*aSubject*/, const char* aTopic,
+-                            const char16_t* /*aData*/) {
++                            const char16_t* aData) {
++  const bool keepsPages = !strcmp(aTopic, "memory-pressure") && aData &&
++                          nsDependentString(aData).EqualsLiteral("unused-memory");
++  if (keepsPages) {
++    return NS_OK;
++  }
++
+   if (!strcmp(aTopic, "cacheservice:empty-cache") ||
+       !strcmp(aTopic, "memory-pressure")) {
+     nsSHistory::GloballyEvictAllDocumentViewers();

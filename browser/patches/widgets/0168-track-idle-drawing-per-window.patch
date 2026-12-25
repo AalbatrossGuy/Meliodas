@@ -1,0 +1,142 @@
+--- a/gfx/webrender_bindings/RenderThread.cpp
++++ b/gfx/webrender_bindings/RenderThread.cpp
+@@ -921,7 +921,7 @@
+ 
+   TimeStamp end = TimeStamp::Now();
+   if (render) {
+-    mLastRenderTime = end;
++    renderer->NoteFrameRendered(end);
+     ScheduleIdleCheck();
+   }
+   RefPtr<const WebRenderPipelineInfo> info = renderer->GetLastPipelineInfo();
+@@ -1003,13 +1003,6 @@
+ }
+ 
+ static constexpr uint32_t kIdleRenderTargetDelayMs = 5000;
+-
+-static void RepeatFrame(layers::CompositorBridgeParent* aBridge) {
+-  if (aBridge->GetWrBridge()) {
+-    aBridge->GetWrBridge()->ScheduleForcedGenerateFrame(
+-        RenderReasons::CLEAR_RESOURCES);
+-  }
+-}
+ 
+ void RenderThread::ScheduleIdleCheck() {
+   if (mIdleCheckScheduled) {
+@@ -1027,25 +1020,15 @@
+     return;
+   }
+ 
+-  const TimeDuration idleTime = TimeStamp::Now() - mLastRenderTime;
+-  if (idleTime < TimeDuration::FromMilliseconds(kIdleRenderTargetDelayMs)) {
+-    ScheduleIdleCheck();
+-    return;
+-  }
+-
+-  mIdleFrameRepeated = !mIdleFrameRepeated;
++  const TimeStamp idleSince =
++      TimeStamp::Now() - TimeDuration::FromMilliseconds(kIdleRenderTargetDelayMs);
++  bool needsAnotherCheck = false;
+   for (const auto& entry : mRenderers) {
+-    const auto& renderer = entry.second;
+-    if (renderer->IsPaused()) {
+-      continue;
+-    }
+-    renderer->FreeIdleRenderTargets();
+-    if (mIdleFrameRepeated) {
+-      layers::CompositorThread()->Dispatch(
+-          NewRunnableFunction("RepeatFrameRunnable", &RepeatFrame,
+-                              renderer->GetCompositorBridge()));
+-    }
++    needsAnotherCheck |= entry.second->FreeIdleRenderTargets(idleSince);
+   }
++  if (needsAnotherCheck) {
++    ScheduleIdleCheck();
++  }
+ }
+ 
+ void RenderThread::NotifyIdle() {
+--- a/gfx/webrender_bindings/RenderThread.h
++++ b/gfx/webrender_bindings/RenderThread.h
+@@ -533,9 +533,7 @@
+ 
+   std::map<wr::WindowId, UniquePtr<RendererOGL>> mRenderers;
+ 
+-  TimeStamp mLastRenderTime;
+   bool mIdleCheckScheduled = false;
+-  bool mIdleFrameRepeated = false;
+ 
+   DataMutex<Maybe<hal::BatteryInformation>> mBatteryInfo;
+ 
+--- a/gfx/webrender_bindings/RendererOGL.cpp
++++ b/gfx/webrender_bindings/RendererOGL.cpp
+@@ -17,6 +17,7 @@
+ #include "mozilla/layers/LayersTypes.h"
+ #include "mozilla/layers/ProfilerScreenshots.h"
+ #include "mozilla/layers/SyncObject.h"
++#include "mozilla/layers/WebRenderBridgeParent.h"
+ #include "mozilla/webrender/RenderCompositor.h"
+ #include "mozilla/webrender/RenderTextureHost.h"
+ #include "mozilla/widget/CompositorWidget.h"
+@@ -413,8 +414,35 @@
+ 
+ bool RendererOGL::IsPaused() { return mCompositor->IsPaused(); }
+ 
+-void RendererOGL::FreeIdleRenderTargets() {
++void RendererOGL::NoteFrameRendered(const TimeStamp& aTime) {
++  mLastFrameTime = aTime;
++  mIdleCallsLeft = mIsRepeatingFrame ? 1 : 2;
++  mIsRepeatingFrame = false;
++}
++
++static void RepeatFrame(layers::CompositorBridgeParent* aBridge) {
++  if (aBridge->GetWrBridge()) {
++    aBridge->GetWrBridge()->ScheduleForcedGenerateFrame(
++        RenderReasons::CLEAR_RESOURCES);
++  }
++}
++
++bool RendererOGL::FreeIdleRenderTargets(const TimeStamp& aIdleSince) {
++  if (!mIdleCallsLeft) {
++    return false;
++  }
++  if (mLastFrameTime > aIdleSince) {
++    return true;
++  }
++
++  mIdleCallsLeft = mPausedForResourceTrimming ? 0 : mIdleCallsLeft - 1;
+   wr_renderer_free_idle_render_targets(mRenderer);
++  mIsRepeatingFrame = mIdleCallsLeft > 0;
++  if (mIsRepeatingFrame) {
++    layers::CompositorThread()->Dispatch(NewRunnableFunction(
++        "RepeatFrameRunnable", &RepeatFrame, GetCompositorBridge()));
++  }
++  return mIdleCallsLeft > 0;
+ }
+ 
+ layers::SyncObjectHost* RendererOGL::GetSyncObject() const {
+--- a/gfx/webrender_bindings/RendererOGL.h
++++ b/gfx/webrender_bindings/RendererOGL.h
+@@ -118,8 +118,10 @@
+   /// This can be called on the render thread only.
+   bool IsPaused();
+ 
+-  void FreeIdleRenderTargets();
++  void NoteFrameRendered(const TimeStamp& aTime);
+ 
++  bool FreeIdleRenderTargets(const TimeStamp& aIdleSince);
++
+   /// This can be called on the render thread only.
+   void CheckGraphicsResetStatus(gfx::DeviceResetDetectPlace aPlace,
+                                 bool aForce);
+@@ -177,6 +179,10 @@
+   // separately so paused-window resource trimming is platform-independent.
+   bool mPausedForResourceTrimming = false;
+ 
++  TimeStamp mLastFrameTime;
++  uint8_t mIdleCallsLeft = 0;
++  bool mIsRepeatingFrame = false;
++
+ #ifdef MOZ_WIDGET_ANDROID
+   struct ScreenPixelsRequest {
+     gfx::IntRect mSourceRect;

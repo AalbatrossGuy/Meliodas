@@ -1,0 +1,40 @@
+--- a/toolkit/components/translations/LanguageDetector.sys.mjs
++++ b/toolkit/components/translations/LanguageDetector.sys.mjs
+@@ -16,17 +16,6 @@
+  * It's initialized once below statically to the module.
+  */
+ class WorkerManager {
+-  // Since Emscripten can handle heap growth, but not heap shrinkage, we need to refresh
+-  // the worker after we've processed a particularly large string in order to prevent
+-  // unnecessary resident memory growth.
+-  //
+-  // These values define the cut-off string length and the idle timeout (in milliseconds)
+-  // before destroying a worker. Once a string of the maximum size has been processed,
+-  // the worker is marked for destruction, and is terminated as soon as it has been idle
+-  // for the given timeout.
+-  //
+-  // 1.5MB. This is the approximate string length that forces heap growth for a 2MB heap.
+-  LARGE_STRING = 1.5 * 1024 * 1024;
+   IDLE_TIMEOUT = 10_000;
+ 
+   /**
+@@ -65,18 +54,7 @@
+       worker.postMessage(options);
+     });
+ 
+-    // We have our asynchronous result from the worker.
+-    //
+-    // Determine if our input was large enough to trigger heap growth,
+-    // or if we're already waiting to destroy the worker when it's
+-    // idle. If so, schedule termination after the idle timeout.
+-    if (
+-      options.text.length >= this.LARGE_STRING ||
+-      this.idleTimeoutId != null
+-    ) {
+-      this.flushWorker();
+-    }
+-
++    this.flushWorker();
+     return result;
+   }
+ 
