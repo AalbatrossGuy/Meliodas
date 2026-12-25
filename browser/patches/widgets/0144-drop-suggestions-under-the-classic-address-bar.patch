@@ -1,0 +1,24 @@
+--- a/browser/components/urlbar/content/UrlbarInputBase.mjs
++++ b/browser/components/urlbar/content/UrlbarInputBase.mjs
+@@ -644,7 +644,7 @@
+       // layer.
+       (typeof ChromeUtils == "undefined"
+         ? this.hasAttribute("in-page")
+-        : !!this.closest("toolbar") && this.id != "urlbar") &&
++        : !!this.closest("toolbar")) &&
+       !document.documentElement.hasAttribute("customizing");
+     this.updatePopover();
+ 
+@@ -3231,7 +3231,11 @@
+    * sheet the background paints is bigger than the input.
+    */
+   updatePopover() {
+-    let popoverOpen = this.#popoverAllowed && this.view.isOpen;
++    const isInSheet =
++      this.id == "urlbar" &&
++      document.documentElement.getAttribute("meliodas-tabs") != "classic";
++    let popoverOpen =
++      this.#popoverAllowed && !isInSheet && this.view.isOpen;
+     if (popoverOpen) {
+       this.#openPopover();
+     } else {

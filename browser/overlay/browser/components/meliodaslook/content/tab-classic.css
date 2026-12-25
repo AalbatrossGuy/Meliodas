@@ -1,0 +1,183 @@
+#PersonalToolbar:not([collapsed]) {
+  padding: 0 var(--meliodas-gap) var(--meliodas-gap);
+  font-size: 13px;
+
+  & .bookmark-item {
+    height: 28px;
+    margin: 0;
+    padding: 0 10px;
+    border-radius: 8px;
+    color: var(--meliodas-muted);
+
+    &:is(:hover, [open]) {
+      color: var(--meliodas-text);
+    }
+
+    & > .toolbarbutton-icon {
+      margin-inline-end: 7px;
+    }
+  }
+
+  & #import-button > .toolbarbutton-icon {
+    height: 28px;
+    padding: 6px 10px;
+    border-radius: 8px;
+  }
+}
+
+:root[meliodas-tabs="classic"]:not([popup-window], [taskbartab], [mini-window], [customizing]) {
+  --meliodas-toolbar-height: 100px;
+  --meliodas-inset: 4px;
+  --urlbar-height: var(--meliodas-island-height);
+  --urlbar-border-radius: var(--meliodas-card-radius);
+  --urlbarview-border-radius: var(--meliodas-card-radius);
+
+  & #TabsToolbar {
+    height: calc(var(--meliodas-gap) + var(--meliodas-island-height));
+    min-height: 0;
+    padding: var(--meliodas-gap) var(--meliodas-gap) 0;
+
+    & > .titlebar-spacer {
+      display: none;
+    }
+
+    & > .titlebar-buttonbox-container {
+      margin-inline: 12px 0;
+
+      @media (-moz-platform: macos) or (-moz-gtk-csd-reversed-placement) {
+        margin-inline: 0 14px;
+      }
+    }
+
+    & > .toolbar-items {
+      flex: 1 1 auto;
+      overflow: clip;
+      border-radius: var(--meliodas-card-radius);
+      background: var(--meliodas-island);
+      box-shadow: var(--meliodas-island-shadow);
+    }
+  }
+
+  & #nav-bar {
+    position: relative;
+    height: calc(var(--meliodas-island-height) + 2 * var(--meliodas-gap));
+
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset-block: var(--meliodas-gap);
+      border-radius: var(--meliodas-card-radius);
+      background: var(--meliodas-island);
+      box-shadow: var(--meliodas-island-shadow);
+      pointer-events: none;
+    }
+
+    &::before {
+      inset-inline: var(--meliodas-gap) calc(anchor(--meliodas-address inside) + var(--meliodas-gap));
+    }
+
+    &::after {
+      inset-inline: calc(anchor(--meliodas-address outside) + var(--meliodas-gap)) var(--meliodas-gap);
+    }
+  }
+
+  & #nav-bar-customization-target {
+    margin-inline-start: var(--meliodas-inset);
+  }
+
+  & #PanelUI-button {
+    margin-inline-end: var(--meliodas-inset);
+  }
+
+  & #urlbar-container {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+    margin-inline: calc(var(--meliodas-button-size) + var(--meliodas-inset) + var(--meliodas-gap)) calc(var(--meliodas-gap) + var(--meliodas-inset));
+    padding: 0;
+    anchor-name: --meliodas-address;
+  }
+
+  & #urlbar-container::before {
+    display: none;
+  }
+
+  & #meliodas-site {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(-1 * (var(--meliodas-button-size) + var(--meliodas-inset) + var(--meliodas-gap)));
+    width: var(--meliodas-button-size);
+    height: auto;
+  }
+
+  & #meliodas-site-open {
+    display: none;
+  }
+
+  & #urlbar {
+    & > .urlbar-background {
+      inset: 0;
+      border: none;
+      border-radius: var(--meliodas-card-radius);
+      outline: none;
+      background: var(--meliodas-island);
+      box-shadow: var(--meliodas-island-shadow);
+      clip-path: none;
+      transition: box-shadow var(--meliodas-closing) ease-out;
+    }
+
+    &[focused] > .urlbar-background {
+      box-shadow:
+        0 0 0 1.5px color-mix(in srgb, var(--meliodas-accent) 70%, transparent),
+        0 0 0 5px color-mix(in srgb, var(--meliodas-accent) 14%, transparent);
+    }
+
+    & > .urlbar-input-container {
+      margin: 0;
+      padding: 0 var(--meliodas-inset);
+      outline: none;
+    }
+
+    & .urlbar-input {
+      font-size: 14px;
+    }
+
+    & .searchmode-switcher:not([searchmode]) {
+      --urlbar-box-background-color: transparent;
+    }
+
+    & > .urlbarView {
+      margin: var(--meliodas-gap) 0 0;
+      padding: 6px;
+      border: none;
+      border-radius: var(--meliodas-glass-radius);
+      color: var(--meliodas-glass-text);
+      background: var(--meliodas-glass-solid);
+      box-shadow: var(--meliodas-glass-shadow);
+
+      & > .urlbarView-background {
+        display: none;
+      }
+
+      & .urlbarView-row,
+      & .urlbarView-row-inner {
+        border-radius: var(--meliodas-card-radius);
+      }
+    }
+  }
+
+  & #identity-box:is(.chromeUI, .extensionPage) > .identity-box-button {
+    --urlbar-box-background-color: transparent;
+    border-radius: 8px;
+    color: var(--meliodas-muted);
+    background: none;
+    font-size: 13px;
+
+    &:hover {
+      background: var(--meliodas-hover);
+    }
+  }
+}

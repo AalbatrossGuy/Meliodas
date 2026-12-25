@@ -109,7 +109,7 @@
   }
 }
 
-:root:is([meliodas-tabs="row"], [meliodas-tabs="growing"]):not([popup-window], [taskbartab], [mini-window], [customizing]) {
+:root:is([meliodas-tabs="growing"], [meliodas-tabs="classic"]):not([popup-window], [taskbartab], [mini-window], [customizing]) {
   & #tabbrowser-tabs {
     --tabstrip-min-height: var(--meliodas-island-height);
   }

@@ -1,4 +1,4 @@
-:root[meliodas-tab-strip]:not([meliodas-tabs="two-lines"], [popup-window], [taskbartab], [mini-window], [customizing]) {
+:root[meliodas-tab-strip]:not([meliodas-tabs="two-lines"], [meliodas-tabs="classic"], [popup-window], [taskbartab], [mini-window], [customizing]) {
   & #navigator-toolbox > #nav-bar > .titlebar-buttonbox-container {
     display: flex;
   }
@@ -97,7 +97,7 @@
   }
 }
 
-:root[meliodas-tabs="row"]:not([popup-window], [taskbartab], [mini-window], [customizing]) {
+:root:is([meliodas-tabs="row"], [meliodas-tabs="classic"]):not([popup-window], [taskbartab], [mini-window], [customizing]) {
   & #tabbrowser-tabs {
     --tab-min-height: var(--meliodas-island-height);
     --tab-border-radius: var(--meliodas-card-radius);
