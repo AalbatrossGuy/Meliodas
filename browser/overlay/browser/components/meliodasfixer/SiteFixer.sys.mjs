@@ -29,11 +29,13 @@ ChromeUtils.defineESModuleGetters(lazy, {
 const LATE_REQUESTS_MS = 1500;
 const HAWK_GROUPS = ["hiding", "script"];
 const STOP = { id: "stop" };
-const CLOSE = { id: "close" };
+const STOP_CHECKING = { ...STOP, textId: "stop-checking", isRare: true };
+const NEEDS_CARE = new Set(["site-fixer-logger-open", "site-fixer-form-result"]);
 const VERDICTS = [
   { id: "works", primary: true },
   { id: "broken" },
-  { id: "unsure" },
+  { id: "unsure", isRare: true },
+  STOP_CHECKING,
 ];
 
 class SessionStopped extends Error {}
@@ -75,7 +77,10 @@ class FixingSession {
   }
 
   async say(messageId, details, choices) {
-    const text = siteFixerNotice(messageId, details);
+    const text = {
+      ...siteFixerNotice(messageId, details),
+      tone: NEEDS_CARE.has(messageId) ? "warning" : "info",
+    };
     const choice = await this.untilStopped(this.bar.show(text, choices));
     if (choice === STOP.id) {
       throw new SessionStopped();
@@ -93,7 +98,7 @@ class FixingSession {
     this.canOnlyTurnHawkOff =
       !hawk.supported && hawk.canTrust && !this.isPrivate;
     if (testsHawk && (await HawkControl.readLog(this.tab)).busy) {
-      await this.say("site-fixer-logger-open", {}, [CLOSE]);
+      await this.say("site-fixer-logger-open", {}, []);
       return;
     }
     this.log = new ProtectionLog(this.tab, this.origin, testsHawk);
@@ -196,7 +201,7 @@ class FixingSession {
 
   async reload(fixes) {
     if (isFormResult(this.browser)) {
-      await this.say("site-fixer-form-result", {}, [CLOSE]);
+      await this.say("site-fixer-form-result", {}, []);
       throw new SessionStopped();
     }
     await this.untilStopped(this.log.collect());
@@ -229,12 +234,11 @@ class FixingSession {
       const messageId = this.testsFingerprinting
         ? "site-fixer-not-the-cause"
         : "site-fixer-fingerprinting-untested";
-      await this.say(messageId, {}, [CLOSE]);
+      await this.say(messageId, {}, []);
       return;
     }
     const choice = await this.say("site-fixer-hawk-untested", {}, [
       { id: "hawk-off", primary: true },
-      CLOSE,
     ]);
     if (choice === "hawk-off") {
       await SiteExceptions.save([this.fix("hawk")]);

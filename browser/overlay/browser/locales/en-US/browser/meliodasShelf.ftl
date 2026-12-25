@@ -98,10 +98,10 @@ shelf-connect-problem =
         }
 
 shelf-group =
-    .label = Home shelf
+    .label = External Connections
     .description = Offers files from your own services when a website asks for an upload. Keys are stored encrypted on this device and never synced.
 shelf-enabled =
-    .label = Show the home shelf when uploading
+    .label = Offer files from these when uploading
 shelf-connected-service =
     .label = { $name }
     .description = { $address }

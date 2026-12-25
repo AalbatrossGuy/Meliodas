@@ -5,16 +5,23 @@ photo-location-removed =
     }
 photo-location-kept =
     { $count ->
-        [one] Location could not be removed from 1 photo
-       *[other] Location could not be removed from { $count } photos
+        [one] 1 photo still shows where it was taken
+       *[other] { $count } photos still show where they were taken
+    }
+photo-location-kept-reason = The location couldn’t be removed.
+photo-location-also-unchecked =
+    { $count ->
+        [one] 1 photo or video was sent as it is and may include one.
+       *[other] { $count } photos or videos were sent as they are and may include one.
     }
 photo-location-unchecked =
     { $count ->
-        [one] 1 photo or video was sent as it is and may include a location.
-       *[other] { $count } photos or videos were sent as they are and may include a location.
+        [one] 1 file may show where it was taken
+       *[other] { $count } files may show where they were taken
     }
-photo-location-send-originals = Send originals next time on this site
-photo-location-remembered = Originals will be sent to { $site } next time
+photo-location-unchecked-reason = Videos and some photo formats are sent as they are.
+photo-location-send-originals = Send originals here
+photo-location-remembered = Originals go to { $site } next time
 photo-location-undo = Undo
 photo-location-group =
     .label = Photo location

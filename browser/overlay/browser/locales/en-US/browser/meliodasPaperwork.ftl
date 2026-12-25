@@ -11,7 +11,7 @@ paperwork-never = Never on this site
 paperwork-filed = Saved to Paperless
 paperwork-sent = Sent to Paperless
     .detail = It’s still being processed there.
-paperwork-not-a-page = This page can’t be saved to Paperless.
+paperwork-not-a-page = This page can’t be saved to Paperless
 
 paperwork-form-title = Save to Paperless
 paperwork-shop =

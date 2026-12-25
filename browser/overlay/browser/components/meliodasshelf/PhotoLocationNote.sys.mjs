@@ -50,14 +50,14 @@ async function textsFor(ids) {
   return { title, detail };
 }
 
-function uncheckedMessage(count) {
-  return { id: "photo-location-unchecked", args: { count } };
+function counted(id, count) {
+  return { id: `photo-location-${id}`, args: { count } };
 }
 
 async function offerOriginals(browser, principal, { cleaned, unchecked }) {
-  const ids = [{ id: "photo-location-removed", args: { count: cleaned } }];
+  const ids = [counted("removed", cleaned)];
   if (unchecked) {
-    ids.push(uncheckedMessage(unchecked));
+    ids.push(counted("also-unchecked", unchecked));
   }
   const text = await textsFor(ids);
   const sendOriginals = await texts.formatValue(
@@ -92,7 +92,8 @@ async function confirmOriginals(browser, principal, counts) {
 async function show(browser, page, { kept, cleaned, unchecked }) {
   if (kept) {
     const text = await textsFor([
-      { id: "photo-location-kept", args: { count: kept } },
+      counted("kept", kept),
+      "photo-location-kept-reason",
     ]);
     await replaceNote(browser, text, [], true);
     return;
@@ -106,7 +107,11 @@ async function show(browser, page, { kept, cleaned, unchecked }) {
     return;
   }
   if (told) {
-    await replaceNote(browser, await textsFor([uncheckedMessage(told)]), []);
+    const text = await textsFor([
+      counted("unchecked", told),
+      "photo-location-unchecked-reason",
+    ]);
+    await replaceNote(browser, text, []);
   }
 }
 

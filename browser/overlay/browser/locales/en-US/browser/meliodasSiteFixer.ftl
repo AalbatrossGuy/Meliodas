@@ -1,32 +1,33 @@
 site-fixer-menu-item = Site looks broken?
 
-site-fixer-preparing = Checking what is being blocked on this page…
+site-fixer-preparing = Checking what’s being blocked here…
 site-fixer-reloading = Reloading with some protections off…
     .detail = Check { $check }
 site-fixer-question = Does the page work now?
     .detail = Check { $check }
 site-fixer-not-the-cause = These protections aren’t the cause
-    .detail = The page is still broken with them off. Everything is back on.
+    .detail = The page is still broken without them. All are on again.
 site-fixer-fingerprinting-untested = The page is still broken
-    .detail = Fingerprinting protection can’t be turned off for local addresses, so it could still be the cause. Everything is back on.
+    .detail = Fingerprinting protection can’t be turned off for local addresses, so it may be the cause.
 site-fixer-hawk-untested = The page is still broken
-    .detail = This version of { $hawk } couldn’t be tested. You can turn { $hawk } off for this site.
-site-fixer-logger-open = Close the { $hawk } logger window, then try again
-site-fixer-form-result = Open the page from a link and try again
-    .detail = This page came from a form, so reloading could send the form again.
+    .detail = { $hawk } couldn’t be tested. You can turn it off for this site.
+site-fixer-logger-open = Close the { $hawk } log first
+    .detail = Then try again.
+site-fixer-form-result = Open this page from a link instead
+    .detail = Reloading could send the form a second time.
 site-fixer-found = Keep the fix for { $site }?
     .detail = Found the cause: { $causes }.
-site-fixer-found-private = Keep the fix for { $site } until you close all private windows?
+site-fixer-found-private = Keep the fix until you close all private windows?
     .detail = Found the cause: { $causes }.
 
 site-fixer-button-works = Works
 site-fixer-button-broken = Still broken
 site-fixer-button-unsure = Can’t tell
 site-fixer-button-stop = Stop
-site-fixer-button-close = Close
+site-fixer-button-stop-checking = Stop checking
 site-fixer-button-keep = Keep fix
 site-fixer-button-undo = Undo
-site-fixer-button-hawk-off = Turn { $hawk } off here
+site-fixer-button-hawk-off = Turn off here
 
 site-fix-request =
     { $hasList ->

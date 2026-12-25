@@ -41,7 +41,7 @@ def test_password_box_adds_a_warning(forms: FormsPage) -> None:
     forms.open("<input id=box type=password maxlength=16>")
     forms.paste_into("box", PASTED)
     note = forms.wait_for_note("cut-off")
-    assert "A longer password would be saved wrong." in note
+    assert "Your password would be saved wrong." in note
 
 
 def test_textarea_is_covered(forms: FormsPage) -> None:

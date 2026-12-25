@@ -108,7 +108,11 @@ export class RegexTester {
     element("regex-matches").replaceChildren(...matches.map(matchRow));
     const status = element("regex-status");
     if (problem) {
-      document.l10n.setAttributes(status, "editor-regex-problem", { problem });
+      status.removeAttribute("data-l10n-id");
+      status.textContent = await document.l10n.formatValue(
+        "editor-regex-problem",
+        { problem }
+      );
     } else if (isTooSlow) {
       document.l10n.setAttributes(status, "editor-regex-slow");
     } else {

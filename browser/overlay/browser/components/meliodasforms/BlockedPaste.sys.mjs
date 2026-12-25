@@ -35,6 +35,9 @@ export class BlockedPaste {
     }
     const before = field.value;
     lazy.setTimeout(() => {
+      if (Cu.isDeadWrapper(event) || Cu.isDeadWrapper(field)) {
+        return;
+      }
       const wasBlocked = event.defaultPrevented && field.value === before;
       if (wasBlocked && field.isConnected) {
         this.actor.sendAsyncMessage("MeliodasForms:Blocked", {

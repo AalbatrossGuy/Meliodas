@@ -17,9 +17,10 @@ export class SiteFixerBar {
   }
 
   buttons(choices, onChoice) {
-    return choices.map(({ id, primary }) => ({
-      label: siteFixerText(`site-fixer-button-${id}`),
+    return choices.map(({ id, textId = id, primary, isRare }) => ({
+      label: siteFixerText(`site-fixer-button-${textId}`),
       primary,
+      isRare,
       callback: () => {
         onChoice(id);
         return true;

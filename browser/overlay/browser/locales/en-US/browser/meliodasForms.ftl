@@ -18,7 +18,7 @@ forms-show-where = Show where
 
 forms-cut = Only { $kept } of { $total } characters fit in this box
 forms-cut-password = Only { $kept } of { $total } characters fit in this box
-    .detail = A longer password would be saved wrong.
+    .detail = Your password would be saved wrong.
 
 forms-paste-blocked = Paste anyway?
     .detail = This site blocks pasting here.

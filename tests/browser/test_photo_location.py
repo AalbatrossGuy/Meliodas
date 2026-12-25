@@ -136,6 +136,12 @@ def note(browser: BrowserWindow) -> dict:
     return browser.wait_until(lambda: browser.bar(NOTE))
 
 
+def with_reason(browser: BrowserWindow, name: str, count: int) -> str:
+    title = browser.text(FTL, f"photo-location-{name}", count=count)
+    reason = browser.text(FTL, f"photo-location-{name}-reason")
+    return f"{title} {reason}"
+
+
 def test_location_is_removed_and_the_rest_is_untouched(
     browser: BrowserWindow, uploads: LocalSite, tmp_path: Path
 ) -> None:
@@ -260,7 +266,7 @@ def test_a_photo_that_cannot_be_cleaned_is_sent_with_a_warning(
 
     assert received["damaged.jpg"][0] == damaged
     assert note(browser) == {
-        "text": browser.text(FTL, "photo-location-kept", count=1),
+        "text": with_reason(browser, "kept", 1),
         "buttons": [],
     }
 
@@ -274,9 +280,7 @@ def test_a_photo_too_large_to_clean_is_sent_with_a_warning(
     received = upload(browser, uploads, path)
 
     assert len(received["huge.jpg"][0]) == os.path.getsize(path)
-    assert note(browser)["text"] == browser.text(
-        FTL, "photo-location-kept", count=1
-    )
+    assert note(browser)["text"] == with_reason(browser, "kept", 1)
 
 
 @pytest.mark.parametrize("service", ["immich", "seafile", "paperless", "gitea"])
@@ -314,9 +318,7 @@ def test_a_place_outside_what_was_read_gets_a_warning(
     received = upload(browser, uploads, path)
 
     assert received["stray.jpg"][0] == original
-    assert note(browser)["text"] == browser.text(
-        FTL, "photo-location-kept", count=1
-    )
+    assert note(browser)["text"] == with_reason(browser, "kept", 1)
 
 
 def test_unchecked_kinds_get_one_note_for_each_page_load(
@@ -331,7 +333,7 @@ def test_unchecked_kinds_get_one_note_for_each_page_load(
 
     assert received["clip.MOV"][0] == b"moving pictures"
     assert note(browser) == {
-        "text": browser.text(FTL, "photo-location-unchecked", count=2),
+        "text": with_reason(browser, "unchecked", 2),
         "buttons": [],
     }
     browser.run("gBrowser.getNotificationBox().removeAllNotifications(true)")
@@ -339,9 +341,7 @@ def test_unchecked_kinds_get_one_note_for_each_page_load(
     assert browser.bar(NOTE) is None
     browser.open(f"http://upload.test:{uploads.port}/?again")
     upload(browser, uploads, video)
-    assert note(browser)["text"] == browser.text(
-        FTL, "photo-location-unchecked", count=1
-    )
+    assert note(browser)["text"] == with_reason(browser, "unchecked", 1)
 
 
 def test_cleaned_and_unchecked_files_share_one_note(
@@ -354,7 +354,7 @@ def test_cleaned_and_unchecked_files_share_one_note(
     upload(browser, uploads, placed, video)
 
     removed = browser.text(FTL, "photo-location-removed", count=1)
-    unchecked = browser.text(FTL, "photo-location-unchecked", count=1)
+    unchecked = browser.text(FTL, "photo-location-also-unchecked", count=1)
     assert note(browser) == {
         "text": f"{removed} {unchecked}",
         "buttons": [browser.text(FTL, "photo-location-send-originals")],
