@@ -1,0 +1,168 @@
+@property --meliodas-address-growth {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+:root[meliodas-tabs="row"]:not([popup-window], [taskbartab], [mini-window], [customizing]) {
+  --meliodas-address-grown: 430px;
+  --meliodas-least-tab-room: 250px;
+
+  & #urlbar-container:has(> #urlbar[meliodas-in-field]) {
+    --room-taken: max(0px, min(
+      var(--meliodas-address-grown) - var(--meliodas-address-width),
+      var(--meliodas-tab-room) - var(--meliodas-least-tab-room)
+    ));
+
+    &::after {
+      width: calc(var(--meliodas-tab-room) - var(--meliodas-address-growth) * var(--room-taken));
+    }
+  }
+
+  & #urlbar-container:has(> #urlbar[meliodas-in-field][meliodas-closing]) {
+    --meliodas-address-growth: 0;
+  }
+
+  & #nav-bar:has(#urlbar[meliodas-in-field]) :is(#back-button, #forward-button, #meliodas-site) {
+    z-index: 11;
+  }
+
+  & #urlbar-container:has(> #urlbar[meliodas-in-field])::before {
+    z-index: 11;
+  }
+
+  & #meliodas-site-name {
+    anchor-name: --meliodas-site-name;
+  }
+
+  & #meliodas-reload {
+    anchor-name: --meliodas-reload;
+  }
+
+  & #urlbar[pageproxystate="invalid"]:is([meliodas-in-field], :not([focused], [open], [meliodas-closing])):has(~ #meliodas-site:not([meliodas-empty], [meliodas-own-page])) {
+    & #trust-icon-container {
+      display: flex;
+      margin-inline-end: 3px;
+    }
+
+    & ~ #meliodas-site #meliodas-site-icon {
+      display: none;
+    }
+  }
+
+  & #urlbar[meliodas-in-field] {
+    position: static;
+    display: flex;
+    contain: none;
+
+    & > .urlbar-input-container {
+      position: static;
+      z-index: 11;
+    }
+
+    & .urlbar-input-box {
+      position: absolute;
+      inset-block: 8px auto;
+      inset-inline: anchor(--meliodas-site-name inside) calc(anchor(--meliodas-reload outside, anchor(--meliodas-site inside)) + 4px);
+      width: auto;
+      height: var(--meliodas-island-height);
+      margin: 0;
+      overflow: visible;
+      opacity: var(--meliodas-address-growth);
+      pointer-events: auto;
+    }
+
+    & .urlbar-input {
+      height: 100%;
+      padding: 0;
+      color: var(--meliodas-text);
+      font-size: 13px;
+      font-weight: 600;
+
+      &::selection {
+        color: inherit;
+        background: var(--meliodas-selected-text);
+      }
+
+      &::placeholder {
+        color: var(--meliodas-muted);
+        font-weight: 400;
+        opacity: 1;
+      }
+    }
+
+    & > .urlbarView {
+      position: absolute;
+      z-index: 10;
+      inset-block: 8px auto;
+      inset-inline: calc(anchor(--meliodas-line inside) - 4px) calc(anchor(--meliodas-site inside) - 4px);
+      display: block;
+      width: auto;
+      height: auto;
+      margin: 0;
+      padding: var(--meliodas-island-height) 0 0;
+      overflow: visible;
+      border: none;
+      color: var(--meliodas-glass-text);
+      background: none;
+      box-shadow: none;
+      -moz-window-dragging: no-drag;
+    }
+
+    & .urlbarView-background {
+      position: absolute;
+      z-index: -1;
+      inset: 0 0 calc((1 - var(--meliodas-address-growth)) * (100% - var(--meliodas-island-height)));
+      display: block;
+      margin: 0;
+      border: none;
+      border-radius: var(--meliodas-card-radius);
+      background: var(--meliodas-surface);
+      box-shadow: 0 0 0 2px var(--meliodas-accent), var(--meliodas-raised-shadow);
+      clip-path: none;
+      opacity: var(--meliodas-address-growth);
+    }
+
+    & .urlbarView-results {
+      margin: 0 6px;
+      padding: 6px 0;
+      border-top: 1px solid var(--meliodas-glass-line);
+      clip-path: inset(0 0 calc((1 - var(--meliodas-address-growth)) * 100%));
+      opacity: var(--meliodas-address-growth);
+    }
+
+    & .urlbarView-url {
+      max-width: 50%;
+    }
+
+    &:not([open], [meliodas-closing="with-results"]) .urlbarView-results {
+      display: none;
+    }
+
+    & ~ #meliodas-site {
+      & #meliodas-site-warning {
+        display: none;
+      }
+
+      & :is(#meliodas-site-name, #meliodas-site-title) {
+        opacity: calc(1 - var(--meliodas-address-growth));
+      }
+
+      & #meliodas-site-icon {
+        color: color-mix(in srgb, var(--meliodas-accent) calc(var(--meliodas-address-growth) * 100%), var(--meliodas-text));
+      }
+    }
+
+    &[meliodas-closing] .urlbar-input-box {
+      pointer-events: none;
+    }
+
+    &:not([meliodas-closing]) ~ #meliodas-site {
+      pointer-events: none;
+
+      & #meliodas-reload {
+        pointer-events: auto;
+      }
+    }
+  }
+}

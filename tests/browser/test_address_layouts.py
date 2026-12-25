@@ -5,6 +5,9 @@ from browser_window import BrowserWindow
 from local_sites import LocalSite
 
 LONG_HOST = "accounts.bank.example.very-long-subdomain.reader-club.test"
+BOOKMARKS_BAR = """
+return Services.prefs.getStringPref("browser.toolbars.bookmarks.visibility");
+"""
 SHOWS_BOX = "return gURLBar.focused && gURLBar.view.isOpen"
 NAMES = {
     "in-tab": "meliodas-tab-site",
@@ -25,7 +28,13 @@ def default_layout_afterwards(browser: BrowserWindow) -> Iterator[None]:
     browser.set_preferences(network__dns__localDomains=LONG_HOST)
     yield
     browser.run("gURLBar.view.close(); gURLBar.handleRevert()")
-    browser.set_preference_map({"meliodas.tabs.layout": "row"})
+    browser.set_preference_map(
+        {
+            "meliodas.tabs.layout": "row",
+            "meliodas.address.opens": "popup",
+            "sidebar.verticalTabs": False,
+        }
+    )
 
 
 def use(browser: BrowserWindow, layout: str) -> None:
@@ -174,7 +183,9 @@ def test_settings_cards_switch_the_layout(browser: BrowserWindow) -> None:
         "?.getElementById('meliodasTabLayout')?.value"
     )
     shown = "return document.documentElement.getAttribute('meliodas-tabs')"
-    for layout in ("two-lines", "list", "growing", "in-tab", "row"):
+    for layout in (
+        "two-lines", "list", "growing", "in-tab", "classic", "row"
+    ):
         browser.run(PICK, layout)
         browser.wait_until(f"{shown} === arguments[0]", layout)
 
@@ -184,13 +195,120 @@ def set_reduced_motion(browser: BrowserWindow, is_reduced: bool) -> None:
     browser.wait_until(
         "return getComputedStyle(document.documentElement)"
         ".getPropertyValue('--meliodas-smooth') === arguments[0]",
-        "0ms" if is_reduced else "260ms",
+        "0ms" if is_reduced else "120ms",
     )
 
 
 def test_switching_layouts_glides(browser: BrowserWindow) -> None:
     set_reduced_motion(browser, False)
-    assert browser.run(GLIDES_AFTER_SWITCH, "two-lines") == [260]
+    assert browser.run(GLIDES_AFTER_SWITCH, "two-lines") == [120]
     set_reduced_motion(browser, True)
     assert browser.run(GLIDES_AFTER_SWITCH, "row") == []
     set_reduced_motion(browser, False)
+
+
+def test_classic_types_in_the_address_bar(browser: BrowserWindow) -> None:
+    browser.set_preference_map({"meliodas.tabs.layout": "classic"})
+    place = """const { x, y } = gURLBar.getBoundingClientRect();
+    return [Math.round(x), Math.round(y)];"""
+    browser.press("t", "Meta")
+    browser.wait_until("return gURLBar.hasAttribute('focused')")
+    browser.wait_until(
+        "return !gURLBar.getAnimations({ subtree: true }).length"
+    )
+    before = browser.run(place)
+    browser.press("z")
+    browser.wait_until("return gURLBar.view.isOpen")
+    assert browser.run(place) == before
+    for button in ("back-button", "forward-button", "meliodas-reload"):
+        assert browser.is_shown(f"#{button}")
+
+
+@pytest.mark.parametrize("layout", ["row", "classic"])
+def test_shortcut_shows_and_hides_the_bookmarks_bar(
+    browser: BrowserWindow, layout: str
+) -> None:
+    browser.set_preference_map({"meliodas.tabs.layout": layout})
+    assert browser.run(BOOKMARKS_BAR) == "never"
+    is_shown = "return !document.getElementById('PersonalToolbar').collapsed"
+    browser.press("b", "Meta", "Shift")
+    browser.wait_until(is_shown)
+    browser.press("b", "Meta", "Shift")
+    browser.wait_until(f"return !({is_shown.removeprefix('return ')})")
+
+
+SAMPLE_WHILE = """
+const field = document.getElementById("meliodas-site");
+const tab = gBrowser.visibleTabs[0].querySelector(".tab-background");
+const frames = [];
+const sample = () => {
+  const { left, right } = field.getBoundingClientRect();
+  const tabLeft = tab.getBoundingClientRect().left;
+  frames.push({ left, width: right - left, gap: tabLeft - right });
+};
+sample();
+arguments[0]
+  ? document.getElementById("meliodas-site-open").click()
+  : (gURLBar.view.close(), gBrowser.selectedBrowser.focus());
+for (let count = 0; count < 25; count++) {
+  await new Promise(resolve => requestAnimationFrame(resolve));
+  sample();
+}
+return frames;
+"""
+
+
+def spread(values: list[float]) -> float:
+    return max(values) - min(values)
+
+
+def test_typing_in_the_field_pushes_the_tabs(
+    browser: BrowserWindow, site: LocalSite
+) -> None:
+    set_reduced_motion(browser, False)
+    browser.set_preference_map({"meliodas.address.opens": "field"})
+    browser.open(f"http://127.0.0.1:{site.port}/")
+    opening = browser.run_async(SAMPLE_WHILE, True)
+    browser.wait_until("return gURLBar.hasAttribute('meliodas-in-field')")
+    closing = browser.run_async(SAMPLE_WHILE, False)
+    frames = opening + closing
+    assert spread([frame["gap"] for frame in frames]) < 1
+    assert spread([frame["left"] for frame in frames]) < 1
+    assert opening[-1]["width"] - opening[0]["width"] > 100
+    assert abs(closing[-1]["width"] - opening[0]["width"]) < 1
+    assert any(
+        opening[0]["width"] + 5 < frame["width"] < opening[-1]["width"] - 5
+        for frame in closing
+    )
+
+
+def test_the_field_leaves_room_for_the_new_tab_button(
+    browser: BrowserWindow,
+) -> None:
+    browser.set_preference_map({"meliodas.address.opens": "field"})
+    browser.open(*["about:license"] * 14)
+    browser.click("meliodas-site-open")
+    browser.wait_until("return gURLBar.hasAttribute('meliodas-in-field')")
+    browser.wait_until(
+        """const box = id => document.getElementById(id)
+          .getBoundingClientRect();
+        const tab = gBrowser.selectedTab.getBoundingClientRect();
+        const plus = box("new-tab-button");
+        return plus.width && plus.right <= box("PanelUI-button").left
+          && tab.right <= plus.left
+          && tab.left >= box("meliodas-site").right;"""
+    )
+
+
+def test_the_field_in_the_sidebar_opens_when_pressed(
+    browser: BrowserWindow,
+) -> None:
+    browser.set_preference_map({"sidebar.verticalTabs": True})
+    browser.open("about:license")
+    browser.run(
+        """const place = document.getElementById("meliodas-site-open")
+          .getBoundingClientRect();
+        window.synthesizeMouseEvent("mousedown", place.x + place.width / 2,
+          place.y + place.height / 2, { clickCount: 1 }, {});"""
+    )
+    browser.wait_until("return gURLBar.hasAttribute('meliodas-in-popup')")

@@ -51,65 +51,73 @@
     }
   }
 
-  & #urlbar-container {
-    display: flex;
-    align-items: center;
-    padding: 0;
-    margin: 0;
-    max-width: none;
-    height: var(--meliodas-island-height);
-  }
-
-  & #urlbar {
-    flex: 0 0 auto;
-    width: auto;
-    min-height: 0;
-    font-size: 13px;
-    --urlbar-background-border: none;
-  }
-
-  & #urlbar:not([focused], [open], [meliodas-closing]) {
-    & .urlbar-background {
-      display: none;
-    }
-
-    & > .urlbar-input-container {
-      border: none;
+  &:where(:not([meliodas-tabs="classic"])) {
+    & #urlbar-container {
+      display: flex;
+      align-items: center;
       padding: 0;
-      background: none;
-      box-shadow: none;
-      outline: none;
-      min-width: 0;
+      margin: 0;
+      max-width: none;
+      height: var(--meliodas-island-height);
+      -moz-window-dragging: drag;
     }
 
-    & .urlbar-input-box {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      opacity: 0;
-      pointer-events: none;
+    & #urlbar {
+      flex: 0 0 auto;
+      -moz-window-dragging: no-drag;
+      width: auto;
+      min-height: 0;
+      font-size: 13px;
+      --urlbar-background-border: none;
     }
 
-    & :is(.searchmode-switcher, .urlbar-go-button, #urlbar-search-mode-indicator, #urlbar-label-box) {
+    & #urlbar:is([meliodas-in-field], :not([focused], [open], [meliodas-closing])) {
+      & .urlbar-background {
+        display: none;
+      }
+
+      & > .urlbar-input-container {
+        border: none;
+        padding: 0;
+        background: none;
+        box-shadow: none;
+        outline: none;
+        min-width: 0;
+      }
+
+      & .urlbar-input-box {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      & :is(.searchmode-switcher, .urlbar-go-button, #urlbar-search-mode-indicator, #urlbar-label-box) {
+        display: none;
+      }
+
+      & #page-action-buttons {
+        width: 1px;
+        margin: 0;
+        overflow: clip;
+        opacity: 0;
+        pointer-events: none;
+      }
+    }
+
+    & #identity-box:is(.chromeUI, .extensionPage) {
       display: none;
     }
-
-    & #page-action-buttons {
-      width: 1px;
-      margin: 0;
-      overflow: clip;
-      opacity: 0;
-      pointer-events: none;
-    }
-  }
-
-  & #identity-box:is(.chromeUI, .extensionPage) {
-    display: none;
   }
 
   & #meliodas-new-tab {
     align-self: center;
+  }
+
+  & #sidebar-button {
+    display: none;
   }
 
   & #vertical-spacer {
@@ -138,7 +146,7 @@
   }
 
   @media not -moz-pref("sidebar.verticalTabs") {
-    & #nav-bar #forward-button {
+    &:where(:not([meliodas-tabs="classic"])) #nav-bar #forward-button {
       width: var(--meliodas-button-size);
       overflow: clip;
       transition-duration: var(--meliodas-smooth);
@@ -193,11 +201,6 @@
   font: inherit;
   text-align: start;
   appearance: none;
-  transition: background-color var(--meliodas-fast) ease-out;
-
-  &:hover {
-    background-color: var(--meliodas-hover);
-  }
 
   &:focus-visible {
     outline: 2px solid var(--focus-outline-color);
@@ -214,8 +217,25 @@
   stroke: currentColor;
 }
 
-#urlbar[pageproxystate="valid"]:not([focused], [open], [meliodas-closing]) ~ #meliodas-site #meliodas-site-icon {
+#urlbar[pageproxystate="valid"]:is([meliodas-in-field], :not([focused], [open], [meliodas-closing])) ~ #meliodas-site #meliodas-site-icon {
   display: none;
+}
+
+[meliodas-name-first] #trust-label {
+  display: none;
+}
+
+#meliodas-site-warning {
+  display: none;
+  flex: none;
+}
+
+:root[meliodas-tabs="row"] #urlbar:is([focused], [open], [meliodas-closing]) ~ #meliodas-site[meliodas-insecure] #meliodas-site-warning {
+  display: inline;
+}
+
+#urlbar[pageproxystate="valid"]:is([meliodas-in-field], :not([focused], [open], [meliodas-closing])) ~ #meliodas-site[meliodas-own-page] #meliodas-site-icon {
+  display: inline;
 }
 
 #meliodas-site-name {
@@ -242,6 +262,13 @@
   width: 16px;
   height: 16px;
   border-radius: 4px;
+  -moz-context-properties: fill, stroke;
+  fill: currentColor;
+  stroke: currentColor;
+
+  [meliodas-own-page] & {
+    display: none;
+  }
 }
 
 .meliodas-tool {

@@ -5,23 +5,37 @@ export class SmoothWidth {
   #element;
   #contentKey;
   #measure;
+  #isStill;
+  #isWaiting = false;
   #lastKey;
   #lastExtent;
   #animation = null;
 
-  constructor(element, { watched, contentKey, measure }) {
+  constructor(element, { watched, contentKey, measure, isStill = () => false }) {
     this.#window = element.documentGlobal;
     this.#element = element;
     this.#contentKey = contentKey;
     this.#measure = measure ?? (() => element.getBoundingClientRect().width);
+    this.#isStill = isStill;
     this.#lastKey = contentKey();
     new this.#window.ResizeObserver(() => {
       this.#lastExtent = this.#measure();
     }).observe(element);
-    const observer = new this.#window.MutationObserver(() => this.#follow());
+    const observer = new this.#window.MutationObserver(() => this.#followSoon());
     for (const [node, options] of watched) {
       observer.observe(node, options);
     }
+  }
+
+  #followSoon() {
+    if (this.#isWaiting) {
+      return;
+    }
+    this.#isWaiting = true;
+    this.#window.requestAnimationFrame(() => {
+      this.#isWaiting = false;
+      this.#follow();
+    });
   }
 
   #follow() {
@@ -30,12 +44,16 @@ export class SmoothWidth {
       return;
     }
     this.#lastKey = key;
+    if (this.#isStill()) {
+      this.#stop();
+      return;
+    }
     const before = this.#lastExtent;
     this.#stop();
     const after = this.#measure();
     const { width } = this.#element.getBoundingClientRect();
-    const isVisible = before > 0 && width > 0;
-    if (isVisible && Math.abs(after - before) >= SAME_WIDTH_PX) {
+    const canMove = before > 0 && width > 0;
+    if (canMove && Math.abs(after - before) >= SAME_WIDTH_PX) {
       this.#animate(width + before - after, width);
     }
     this.#lastExtent = this.#measure();

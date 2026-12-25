@@ -29,6 +29,7 @@ return document.getElementById("meliodas-site-name-text").textContent
 @pytest.fixture(autouse=True)
 def made_up_hosts(browser: BrowserWindow) -> None:
     browser.close_other_tabs()
+    browser.run("document.getElementById('remote-control-box').hidden = true")
     browser.set_preferences(network__dns__localDomains=",".join(HOSTS))
 
 
@@ -132,3 +133,45 @@ def test_disguised_address_in_a_title_is_left_out(
 def test_title_keeps_its_words_but_not_a_lock(browser: BrowserWindow) -> None:
     assert browser.run(SHOWN_TITLE, "\U0001f512 Kettles") == "Kettles"
     assert browser.run(SHOWN_TITLE, "St. Moritz \u00a9") == "St. Moritz \u00a9"
+
+
+SHOWN_ICONS = """
+return ["meliodas-site-favicon", "meliodas-site-icon"]
+  .map(id => document.getElementById(id))
+  .filter(icon => icon.checkVisibility())
+  .map(icon => icon.src.split("/").at(-1));
+"""
+
+
+@pytest.mark.parametrize(
+    ("address", "icon"),
+    [
+        ("about:preferences", "settings.svg"),
+        ("about:addons", "extension.svg"),
+        ("about:license", "globe.svg"),
+    ],
+)
+def test_the_tab_list_layout_shows_one_icon(
+    browser: BrowserWindow, address: str, icon: str
+) -> None:
+    browser.set_preference_map({"meliodas.tabs.layout": "list"})
+    browser.open(address)
+    browser.wait_until(lambda: len(browser.run(SHOWN_ICONS)) == 1)
+    assert browser.run(SHOWN_ICONS) == [icon]
+    browser.set_preference_map({"meliodas.tabs.layout": "row"})
+
+
+def test_the_name_comes_before_the_words_in_a_narrow_window(
+    browser: BrowserWindow, site: LocalSite
+) -> None:
+    visit(browser, f"http://shop.test:{site.port}/")
+    browser.wait_until(NAME_IS, f"shop.test:{site.port}")
+    size = browser.run("return [outerWidth, outerHeight]")
+    browser.run("window.resizeTo(620, 700)")
+    browser.wait_until(lambda: not browser.is_shown("#trust-label"))
+    assert browser.is_shown("#trust-icon-container")
+    browser.wait_until(
+        """const name = document.getElementById("meliodas-site-name");
+        return name.scrollWidth <= name.clientWidth;"""
+    )
+    browser.run("window.resizeTo(...arguments)", *size)

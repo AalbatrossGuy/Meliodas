@@ -10,20 +10,20 @@
     box-shadow: none;
     transition: opacity var(--meliodas-smooth) var(--meliodas-ease);
 
-    &:has(~ #nav-bar #urlbar:is([focused], [open])) {
+    &:has(~ #nav-bar #urlbar:not([meliodas-in-page]):is([focused], [open])) {
       opacity: 0.6;
     }
   }
 
-  & #urlbar:is([focused], [open], [meliodas-closing]) ~ #meliodas-site {
+  & #urlbar:not([meliodas-in-page]):is([focused], [open], [meliodas-closing]) ~ #meliodas-site {
     margin-inline-start: calc(2px + var(--meliodas-icons, 0px));
   }
 
-  & #urlbar:is([focused], [open]) ~ #meliodas-site {
+  & #urlbar:not([meliodas-in-page]):is([focused], [open]) ~ #meliodas-site {
     visibility: hidden;
   }
 
-  & #urlbar:is([focused], [open], [meliodas-closing]) ~ #meliodas-site #meliodas-site-icon {
+  & #urlbar:not([meliodas-in-page]):is([focused], [open], [meliodas-closing]) ~ #meliodas-site #meliodas-site-icon {
     display: none;
   }
 
@@ -31,16 +31,12 @@
     --tab-background-color-selected: var(--meliodas-frame-active-tab);
   }
 
-  & #urlbar:is([focused], [open], [meliodas-closing]) {
+  & #urlbar:not([meliodas-in-page]):is([focused], [open], [meliodas-closing]) {
     inset: 8px auto auto;
     inset-inline-start: calc(anchor(--meliodas-line inside) - 4px);
     width: var(--meliodas-box-width);
     padding: 0 8px 8px;
     translate: none;
-
-    &:not([meliodas-closing]) {
-      animation: meliodas-address-grows var(--meliodas-smooth) var(--meliodas-ease);
-    }
 
     & > .urlbar-input-container {
       height: 44px;
@@ -92,10 +88,4 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   direction: rtl;
-}
-
-@keyframes meliodas-address-grows {
-  from {
-    width: 240px;
-  }
 }

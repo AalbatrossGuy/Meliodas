@@ -1,17 +1,30 @@
+import { FROM_BAR } from "moz-src:///browser/components/meliodaslook/SearchPlaces.sys.mjs";
 import {
   isConnectionSecure,
   safeTitle,
   siteName,
 } from "moz-src:///browser/components/meliodaslook/SiteName.sys.mjs";
+import { tabLayout } from "moz-src:///browser/components/meliodaslook/TabLayout.sys.mjs";
 
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+  AddressDrop: "moz-src:///browser/components/meliodaslook/AddressDrop.sys.mjs",
+  AddressTip: "moz-src:///browser/components/meliodaslook/AddressTip.sys.mjs",
+  isFocusHidden:
+    "moz-src:///browser/components/meliodaslook/NewTabFocus.sys.mjs",
   AddressSizes:
     "moz-src:///browser/components/meliodaslook/AddressSizes.sys.mjs",
+  NameRoom: "moz-src:///browser/components/meliodaslook/NameRoom.sys.mjs",
   SmoothWidth: "moz-src:///browser/components/meliodaslook/SmoothWidth.sys.mjs",
   TabAddress: "moz-src:///browser/components/meliodaslook/TabAddress.sys.mjs",
 });
+
+ChromeUtils.defineLazyGetter(
+  lazy,
+  "texts",
+  () => new Localization(["browser/meliodasLook.ftl"], true)
+);
 
 const ADDRESS_STATES = ["pageproxystate", "focused", "open"];
 const ICON_STATES = ["class", "hidden"];
@@ -22,11 +35,32 @@ const CHIP_CHANGES = {
   childList: true,
   subtree: true,
 };
+const TAB_CHANGES = [
+  "TabSelect",
+  "TabAttrModified",
+  "TabPinned",
+  "TabUnpinned",
+  "SplitViewCreated",
+  "SplitViewRemoved",
+];
+const NOT_SECURE_LABEL = "urlbar-trust-icon-notsecure-label";
+const LAYOUTS_WITH_RELOAD = new Set(["row", "classic"]);
+const LAYOUTS_OPENING_IN_PLACE = new Set(["growing", "classic"]);
+const ONLY_ICONS =
+  "[meliodas-peek-button='icons'][meliodas-sidebar-state='closed']";
 const ICONS = "chrome://browser/content/meliodaslook/icons";
+
+function showImage(image, address) {
+  if (image.getAttribute("src") !== address) {
+    image.src = address;
+  }
+}
 
 export class SiteChip {
   #window;
   #parts;
+  #layoutWatcher;
+  #isUpdating = false;
 
   constructor(window) {
     this.#window = window;
@@ -39,29 +73,39 @@ export class SiteChip {
       .querySelector("#urlbar > .urlbar-input-container")
       .append(this.#parts.box);
     new lazy.TabAddress(window, () => this.#openSearchBox());
+    new lazy.AddressDrop(window);
+    new lazy.AddressTip(window, this.#parts.open, this.#parts.inTab);
     window.gBrowser.addProgressListener(this);
-    for (const type of ["TabSelect", "TabAttrModified"]) {
+    for (const type of TAB_CHANGES) {
       window.gBrowser.tabContainer.addEventListener(type, this);
     }
+    this.#layoutWatcher = new window.MutationObserver(() =>
+      this.#updateOnce()
+    );
+    this.#layoutWatcher.observe(window.document.documentElement, {
+      attributeFilter: ["meliodas-tabs"],
+    });
     window.addEventListener("unload", () => this.#stop(), { once: true });
     this.#update();
     this.#smoothWidth();
     new lazy.AddressSizes(window);
+    new lazy.NameRoom(window);
   }
 
   handleEvent(event) {
     const { selectedTab } = this.#window.gBrowser;
-    if (event.type === "TabSelect" || event.target === selectedTab) {
-      this.#update();
+    const isAnyTab = event.type !== "TabAttrModified";
+    if (isAnyTab || event.target === selectedTab) {
+      this.#updateOnce();
     }
   }
 
   onLocationChange() {
-    this.#update();
+    this.#updateOnce();
   }
 
   onSecurityChange() {
-    this.#update();
+    this.#updateOnce();
   }
 
   onStateChange(progress, _request, flags) {
@@ -96,6 +140,7 @@ export class SiteChip {
           ...ADDRESS_STATES.map(state => `${urlbar.getAttribute(state)}`),
           ...icons.map(icon => `${icon.className} ${icon.hidden}`),
         ].join("\n"),
+      isStill: () => tabLayout() === "row",
       measure: () => {
         const outer = island.getBoundingClientRect();
         const inner = chip.getBoundingClientRect();
@@ -107,6 +152,7 @@ export class SiteChip {
   }
 
   #stop() {
+    this.#layoutWatcher.disconnect();
     this.#window.gBrowser?.removeProgressListener(this);
   }
 
@@ -124,6 +170,8 @@ export class SiteChip {
     const open = this.#element("button", "meliodas-site-open");
     const favicon = this.#element("img", "meliodas-site-favicon", { alt: "" });
     const icon = this.#element("img", "meliodas-site-icon", { alt: "" });
+    const warning = this.#element("span", "meliodas-site-warning");
+    this.#window.document.l10n.setAttributes(warning, NOT_SECURE_LABEL);
     const nameBox = this.#element("span", "meliodas-site-name");
     const name = this.#element("bdi", "meliodas-site-name-text", { dir: "ltr" });
     const title = this.#element("span", "meliodas-site-title");
@@ -132,10 +180,14 @@ export class SiteChip {
     });
     reload.append(this.#element("img", "meliodas-reload-icon", { alt: "" }));
     nameBox.append(name);
-    open.append(favicon, icon, nameBox, title);
+    open.append(favicon, icon, warning, nameBox, title);
     open.addEventListener("click", () => this.#openSearchBox());
+    open.addEventListener("mousedown", event => this.#openWhileSliding(event));
     reload.addEventListener("click", event => this.#reloadOrStop(event));
     chip.append(open, reload);
+    this.#window.document
+      .getElementById("trust-icon-container")
+      .addEventListener("click", event => this.#openFromOnlyIcon(event), true);
     const strip = this.#element("div", "meliodas-name-strip");
     return {
       chip,
@@ -152,7 +204,8 @@ export class SiteChip {
   }
 
   #buildTabSite() {
-    const inTab = this.#element("span", "meliodas-tab-site");
+    const inTab = this.#window.document.createXULElement("hbox");
+    inTab.id = "meliodas-tab-site";
     const nameBox = this.#element("span", "meliodas-tab-site-name");
     const tabName = this.#element("bdi", "meliodas-tab-site-text", { dir: "ltr" });
     const tabTitle = this.#element("span", "meliodas-tab-site-title");
@@ -171,9 +224,32 @@ export class SiteChip {
     return { box, boxIcon, boxName };
   }
 
+  #openWhileSliding(event) {
+    if (tabLayout() === "side" && !event.button) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.#openSearchBox();
+    }
+  }
+
+  #openFromOnlyIcon(event) {
+    if (this.#window.document.documentElement.matches(ONLY_ICONS)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      this.#openSearchBox();
+    }
+  }
+
   #openSearchBox() {
     const { gURLBar } = this.#window;
+    gURLBar.toggleAttribute(
+      FROM_BAR,
+      !LAYOUTS_OPENING_IN_PLACE.has(tabLayout())
+    );
     gURLBar.select();
+    if (lazy.isFocusHidden(this.#window)) {
+      return;
+    }
     gURLBar.view.autoOpen({ event: new this.#window.Event("command") });
   }
 
@@ -195,16 +271,17 @@ export class SiteChip {
     } else {
       delete reload.dataset.loading;
     }
-    reload.firstChild.src = `${ICONS}/${icon}.svg`;
+    showImage(reload.firstChild, `${ICONS}/${icon}.svg`);
     this.#window.document.l10n.setAttributes(reload, `look-${icon}`);
   }
 
   #writeName(element, { l10nId, l10nArgs, text }) {
-    if (l10nId) {
-      this.#window.document.l10n.setAttributes(element, l10nId, l10nArgs);
+    if (l10nId && !l10nArgs) {
+      this.#window.document.l10n.setAttributes(element, l10nId);
     } else {
       element.removeAttribute("data-l10n-id");
-      element.textContent = text;
+      element.textContent =
+        text ?? lazy.texts.formatValueSync(l10nId, l10nArgs);
     }
   }
 
@@ -216,24 +293,58 @@ export class SiteChip {
     }
   }
 
+  #showSiteIcon(browser, ownIcon) {
+    const { chip, icon } = this.#parts;
+    const { image } = this.#window.gBrowser.selectedTab;
+    const isInsecure = !ownIcon && !isConnectionSecure(browser);
+    const securityIcon = isInsecure ? "not-secure" : "lock";
+    const isOwnPage = ownIcon === "page" && Boolean(image?.startsWith("chrome:"));
+    chip.toggleAttribute("meliodas-insecure", isInsecure);
+    chip.toggleAttribute("meliodas-own-page", isOwnPage);
+    const own = `${ICONS}/${ownIcon || securityIcon}.svg`;
+    showImage(icon, isOwnPage ? image : own);
+  }
+
+  #showEmpty(isEmpty) {
+    const { chip, reload } = this.#parts;
+    const layout = tabLayout();
+    chip.toggleAttribute("meliodas-empty", isEmpty);
+    reload.hidden = isEmpty && !LAYOUTS_WITH_RELOAD.has(layout);
+    reload.disabled = isEmpty && layout === "row";
+  }
+
+  #updateOnce() {
+    if (this.#isUpdating) {
+      return;
+    }
+    this.#isUpdating = true;
+    this.#window.queueMicrotask(() => {
+      this.#isUpdating = false;
+      if (this.#window.gBrowser) {
+        this.#update();
+      }
+    });
+  }
+
   #update() {
-    const { gBrowser, document } = this.#window;
-    const browser = gBrowser.selectedBrowser;
+    const { selectedBrowser: browser, selectedTab } = this.#window.gBrowser;
     const site = siteName(browser);
     const { l10nId, icon } = site;
-    const { open, name, favicon, title, strip, tabName, boxName } = this.#parts;
+    const { name, favicon, title, strip, tabName, boxName } = this.#parts;
     for (const element of [name, strip, tabName, boxName]) {
       this.#writeName(element, site);
     }
-    const securityIcon = isConnectionSecure(browser) ? "lock" : "not-secure";
-    this.#parts.icon.src = `${ICONS}/${icon || securityIcon}.svg`;
-    this.#parts.boxIcon.src = this.#parts.icon.src;
-    favicon.src = gBrowser.selectedTab.image || `${ICONS}/page.svg`;
-    title.textContent = icon ? "" : safeTitle(gBrowser.selectedTab.label);
+    this.#showSiteIcon(browser, icon);
+    showImage(this.#parts.boxIcon, this.#parts.icon.src);
+    showImage(favicon, selectedTab.image || `${ICONS}/globe.svg`);
+    title.textContent = icon ? "" : safeTitle(selectedTab.label);
     this.#parts.tabTitle.textContent = title.textContent;
-    this.#placeInTab(gBrowser.selectedTab);
-    document.l10n.setAttributes(open, "look-open-search");
-    this.#showReload(browser.webProgress?.isLoadingDocument ?? false);
-    this.#parts.reload.hidden = l10nId === "look-new-tab";
+    this.#placeInTab(selectedTab);
+    this.#parts.chip.toggleAttribute(
+      "meliodas-tab-has-no-room",
+      selectedTab.pinned || Boolean(selectedTab.splitview)
+    );
+    this.#showReload(selectedTab.hasAttribute("busy"));
+    this.#showEmpty(l10nId === "look-new-tab");
   }
 }

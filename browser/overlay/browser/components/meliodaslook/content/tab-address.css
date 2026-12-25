@@ -60,10 +60,8 @@
     }
   }
 
-  & #navigator-toolbox:has(.tabbrowser-tab[selected]:is([pinned], tab-split-view-wrapper *)) {
-    & #meliodas-site {
-      max-width: min(240px, 24vw);
-    }
+  & #meliodas-site[meliodas-tab-has-no-room] {
+    max-width: min(240px, 24vw);
 
     & #meliodas-site-open {
       display: flex;

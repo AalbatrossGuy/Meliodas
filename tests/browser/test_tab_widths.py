@@ -39,7 +39,7 @@ def usual_tabs_afterwards(browser: BrowserWindow) -> Iterator[None]:
     browser.set_preference_map({"meliodas.tabs.layout": "row"})
 
 
-@pytest.mark.parametrize("layout", ["row", "growing", "two-lines"])
+@pytest.mark.parametrize("layout", ["row", "growing", "two-lines", "classic"])
 @pytest.mark.parametrize("count", [3, 7, 14])
 def test_tabs_keep_their_width_when_switching(
     browser: BrowserWindow, layout: str, count: int
