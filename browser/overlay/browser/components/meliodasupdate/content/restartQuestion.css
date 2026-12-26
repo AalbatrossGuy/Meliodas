@@ -1,0 +1,48 @@
+#losses {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+
+  & > li {
+    display: grid;
+    grid-template-columns: 17px minmax(0, 1fr);
+    gap: 11px;
+  }
+
+  & img {
+    width: 17px;
+    height: 17px;
+    margin-top: 1px;
+    -moz-context-properties: fill;
+    fill: currentColor;
+  }
+
+  & strong {
+    display: block;
+    font-weight: 600;
+  }
+
+  & span {
+    color: var(--meliodas-glass-muted);
+    overflow-wrap: anywhere;
+  }
+}
+
+#choices {
+  display: grid;
+  gap: 7px;
+
+  & > moz-button {
+    width: 100%;
+
+    &::part(button) {
+      width: 100%;
+    }
+  }
+
+  & > moz-button:last-child {
+    --button-background-color: transparent;
+  }
+}
