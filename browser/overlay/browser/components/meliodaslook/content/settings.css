@@ -3,6 +3,8 @@
 @import url("settings-side.css");
 @import url("settings-cards.css");
 @import url("settings-about.css");
+@import url("update-times.css");
+@import url("settings-transparency.css");
 @import url("settings-keybinds.css");
 
 :root {
