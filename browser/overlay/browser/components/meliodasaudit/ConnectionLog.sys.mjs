@@ -90,6 +90,10 @@ export const ConnectionLog = {
     return [...totals.values()];
   },
 
+  get firstDay() {
+    return Object.keys(this.file.data.days).sort()[0] ?? "";
+  },
+
   isExpected(host) {
     return this.file.data.expected.includes(host);
   },
