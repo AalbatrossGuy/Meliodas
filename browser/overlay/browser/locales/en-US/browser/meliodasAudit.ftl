@@ -57,6 +57,7 @@ audit-purpose =
         [gitea] Your Gitea
         [download-checks] Checking your downloads
         [registration-dates] Checking if a site changed hands
+        [firefox-releases] Mozilla’s list of versions and security fixes
         [expected] Expected
         [unwanted] Usage reports or ads. This should be off.
        *[unknown] Not on the expected list

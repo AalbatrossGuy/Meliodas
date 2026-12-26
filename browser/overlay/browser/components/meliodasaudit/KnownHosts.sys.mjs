@@ -12,7 +12,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
 const HAWK_ID = "uBlock0@raymondhill.net";
 const BOAR_ID = "{446900e4-71c2-419f-a6a7-df9c091e268b}";
 const UPDATE_FEED_PREF = "meliodas.update.manifestURL";
-const UNWANTED = "unwanted";
+export const UNWANTED = "unwanted";
 
 const BROWSER_HOSTS = [
   [/^(webextensions|firefox)\.settings\.services\.mozilla\.com$/, "settings"],
@@ -36,6 +36,7 @@ const BROWSER_HOSTS = [
   [/^(old-)?releases\.ubuntu\.com$/, "download-checks"],
   [/^cdimage\.(ubuntu\.com|debian\.org)$/, "download-checks"],
   [/^archive\.mozilla\.org$/, "download-checks"],
+  [/^(product-details|www)\.mozilla\.org$/, "firefox-releases"],
   [/^incoming\.telemetry\.mozilla\.org$/, UNWANTED],
   [/^(normandy|contile|merino|ads|dap)\.([\w-]+\.)*mozilla\.(org|net|com)$/, UNWANTED],
   [/^([\w-]+\.)*mozilla\.fastly-edge\.com$/, UNWANTED],
