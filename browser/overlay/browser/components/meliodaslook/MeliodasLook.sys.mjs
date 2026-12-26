@@ -33,6 +33,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   ToolbarArrangement:
     "moz-src:///browser/components/meliodaslook/ToolbarArrangement.sys.mjs",
   ToolWidths: "moz-src:///browser/components/meliodaslook/ToolWidths.sys.mjs",
+  UpdateChip: "moz-src:///browser/components/meliodaslook/UpdateChip.sys.mjs",
   WindowColors:
     "moz-src:///browser/components/meliodaslook/WindowColors.sys.mjs",
 });
@@ -129,6 +130,7 @@ export const MeliodasLook = {
     new lazy.TabCycling(window, tabList);
     addTabButtons(window, tabList);
     addNewTabButton(window);
+    new lazy.UpdateChip(window);
     groupOwnButtons(window);
     lazy.setUpSidebar(window);
     new lazy.SidebarHiding(window);

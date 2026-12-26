@@ -69,5 +69,7 @@ MOZ_SRC_FILES += [
     "ToolAttention.sys.mjs",
     "ToolbarArrangement.sys.mjs",
     "ToolWidths.sys.mjs",
+    "UpdateCard.sys.mjs",
+    "UpdateChip.sys.mjs",
     "WindowColors.sys.mjs",
 ]

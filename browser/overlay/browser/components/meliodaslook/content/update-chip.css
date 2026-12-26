@@ -1,0 +1,149 @@
+@import url("chrome://browser/content/meliodaslook/update-times.css");
+
+:root:not([popup-window], [taskbartab], [mini-window], [customizing]) #meliodas-update {
+  display: flex;
+  align-self: center;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 10px;
+  color: var(--meliodas-text);
+  background-color: var(--meliodas-accent-soft);
+  white-space: nowrap;
+
+  &:is(:hover, [aria-expanded="true"]) {
+    background-color: color-mix(in srgb, var(--meliodas-accent) 22%, transparent);
+  }
+
+  &[hidden] {
+    display: none;
+  }
+
+  & > img {
+    flex: none;
+    width: 17px;
+    height: 17px;
+  }
+
+  &:is([meliodas-folded], [meliodas-tight]) {
+    justify-content: center;
+    width: 30px;
+    padding: 0;
+
+    & > span {
+      display: none;
+    }
+  }
+
+  &[meliodas-security] {
+    color: var(--meliodas-warning);
+    background-color: var(--meliodas-warning-soft);
+
+    &:is(:hover, [aria-expanded="true"]) {
+      background-color: color-mix(in srgb, var(--meliodas-warning) 24%, var(--meliodas-warning-soft));
+    }
+  }
+
+  &[meliodas-resizing] {
+    overflow: clip;
+  }
+}
+
+:root:is([popup-window], [taskbartab], [mini-window], [customizing]) #meliodas-update {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  :root:not([popup-window], [taskbartab], [mini-window], [customizing]) #meliodas-update:not([meliodas-security]) {
+    justify-content: center;
+    width: 30px;
+    padding: 0;
+
+    & > span {
+      display: none;
+    }
+  }
+}
+
+@media -moz-pref("sidebar.verticalTabs") {
+  :root:not([popup-window], [taskbartab], [mini-window], [customizing], [inDOMFullscreen], [fullscreenNavToolboxHidden]) #nav-bar-customization-target > #meliodas-update {
+    position: absolute;
+    bottom: 0;
+    inset-inline-end: 34px;
+  }
+}
+
+#nav-bar #PanelUI-menu-button[badge-status="update-restart"] > .toolbarbutton-badge-stack > .toolbarbutton-badge {
+  display: none;
+}
+
+.update-card {
+  position: relative;
+  box-sizing: border-box;
+  width: 330px;
+  padding: 14px;
+  color: var(--meliodas-glass-text);
+  font-size: 13px;
+  line-height: 1.45;
+
+  & > header {
+    padding: 0 30px 12px 4px;
+  }
+
+  & > header > strong {
+    font-size: 15px;
+    font-weight: 650;
+  }
+
+  & > header > p {
+    margin: 2px 0 0;
+    color: var(--meliodas-glass-muted);
+  }
+
+  &[meliodas-security] > header > strong {
+    color: var(--meliodas-warning);
+  }
+}
+
+.update-card-close {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  min-width: 0;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  color: inherit;
+  background: none;
+  appearance: none;
+
+  &:hover {
+    background: var(--meliodas-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--meliodas-accent);
+  }
+
+  & > img {
+    width: 15px;
+    height: 15px;
+    -moz-context-properties: fill;
+    fill: currentColor;
+  }
+}
+
+.update-card-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-inline: 4px;
+
+  &:empty {
+    display: none;
+  }
+}
