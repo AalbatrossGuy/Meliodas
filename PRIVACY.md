@@ -1,7 +1,7 @@
 # Meliodas privacy policy
 
-Version 1.0
-In effect from 24 December 2026
+Version 1.1
+In effect from 25 December 2026
 
 Meliodas is a free web browser made by AG. This policy explains what stays on your device, what leaves it and what AG can see. It covers the browser and the servers AG runs for it. Websites you visit have their own policies.
 
@@ -77,6 +77,7 @@ You can keep synced data in a folder on your computer or with a storage provider
 | Cloudflare | names of the websites you look up | private address lookup | Settings, Privacy and safety |
 | Google Safe Browsing | parts of scrambled web addresses when a page looks risky | warnings about dangerous sites | Settings, Privacy and safety |
 | Mozilla | requests for security lists, add-on updates, push messages and video parts | protection and add-ons | some can be turned off in Settings |
+| Mozilla | requests for its public list of Firefox versions and security fixes | the Transparency page | only when you open that page in Settings or press Check now there |
 | Google and Cisco | requests for video parts | playing some video formats | no setting yet |
 | Filter list hosts such as GitHub and jsDelivr | requests for block lists | MelGuard, which is uBlock Origin | MelGuard's settings |
 | Bitwarden | requests for settings before you sign in and your encrypted vault afterwards | MelPass, which is Bitwarden | use your own server or choose the browser's own password manager |
