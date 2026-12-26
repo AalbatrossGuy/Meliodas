@@ -26,6 +26,10 @@
   --text-color-deemphasized: var(--meliodas-glass-muted);
 }
 
+:root:root.solid-dialog {
+  background: var(--meliodas-glass-solid);
+}
+
 :root:root body {
   background: transparent;
   color: inherit;
