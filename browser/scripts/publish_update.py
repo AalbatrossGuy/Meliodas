@@ -42,15 +42,19 @@ class Notice:
     build_id: str
     download: Path
     code_hash: str = ""
+    has_security_fixes: bool = False
+    last_security_version: str = ""
 
     def content(self) -> bytes:
-        details: dict[str, str | int] = {
+        details: dict[str, str | int | bool] = {
             "version": read_meliodas_version(),
             "buildId": self.build_id,
             "url": self.download.name,
             "sha256": file_digest(self.download, "sha256"),
             "platform": self.platform,
             "expires": int(time.time()) + NOTICE_VALID_SECONDS,
+            "hasSecurityFixes": self.has_security_fixes,
+            "lastSecurityVersion": self.last_security_version,
         }
         if self.code_hash:
             details["codeHash"] = self.code_hash
@@ -88,22 +92,36 @@ def linux_build_id() -> str:
     return parser["App"]["BuildID"]
 
 
-def package_notices() -> list[Notice]:
+def package_notices(
+    has_security_fixes: bool, last_security_version: str
+) -> list[Notice]:
     version = read_meliodas_version()
     build_id = linux_build_id()
     return [
-        Notice(platform, build_id, DIST_DIR / f"Meliodas-{version}-{ending}")
+        Notice(
+            platform,
+            build_id,
+            DIST_DIR / f"Meliodas-{version}-{ending}",
+            has_security_fixes=has_security_fixes,
+            last_security_version=last_security_version,
+        )
         for platform, ending in PACKAGES.items()
     ]
 
 
-def checked_updates() -> tuple[list[Path], list[Path]]:
+def checked_updates() -> tuple[list[Path], list[Path], bool, str]:
     answers = sorted(UPDATES_DIR.glob("*.xml"))
     update_files = set()
+    security_marks = set()
     for answer in answers:
-        patch = ElementTree.parse(answer).getroot().find("update/patch")
-        if patch is None:
+        update = ElementTree.parse(answer).getroot().find("update")
+        patch = None if update is None else update.find("patch")
+        if update is None or patch is None:
             raise SystemExit(f"{answer} offers nothing")
+        security_marks.add((
+            update.get("hasSecurityFixes") == "true",
+            update.get("lastSecurityVersion", ""),
+        ))
         folder, _, name = patch.get("URL", "").rpartition("/")
         update_file = UPDATES_DIR / name
         is_right = folder == UPDATES_URL and patch.get(
@@ -112,7 +130,15 @@ def checked_updates() -> tuple[list[Path], list[Path]]:
         if not is_right:
             raise SystemExit(f"{answer} does not match {update_file}")
         update_files.add(update_file)
-    return sorted(update_files), answers
+    if len(security_marks) != 1:
+        raise SystemExit("the updates disagree about security fixes")
+    [(has_security_fixes, last_security_version)] = security_marks
+    if not last_security_version:
+        raise SystemExit("make the updates again to mark security fixes")
+    return (
+        sorted(update_files), answers, has_security_fixes,
+        last_security_version,
+    )
 
 
 def sign(content: bytes, signing_host: str) -> bytes:
@@ -165,8 +191,13 @@ def parse_arguments() -> argparse.Namespace:
 def main() -> None:
     arguments = parse_arguments()
     signing_host = arguments.destination.partition(":")[0]
-    update_files, answers = checked_updates()
-    notices = [mac_notice(arguments.mac_app), *package_notices()]
+    update_files, answers, has_security_fixes, last_security_version = (
+        checked_updates()
+    )
+    notices = [
+        mac_notice(arguments.mac_app),
+        *package_notices(has_security_fixes, last_security_version),
+    ]
     with tempfile.TemporaryDirectory() as folder:
         notice_files = [
             path

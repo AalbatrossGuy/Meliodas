@@ -11,6 +11,7 @@ from xml.etree import ElementTree
 
 from apply_patches import existing_source_tree
 from firefox_release import DIST_DIR, read_meliodas_version
+from firefox_security import last_security_version
 
 KEY_DIR = Path.home() / ".config" / "meliodas" / "update-signing"
 KEY_NAME = "primary"
@@ -115,12 +116,19 @@ def sign_update_file(unsigned: Path, signed: Path, key_dir: Path) -> None:
 
 
 def write_answer(
-    update_file: Path, answer: Path, version: str, build_id: str, base_url: str
+    update_file: Path,
+    answer: Path,
+    version: str,
+    build_id: str,
+    base_url: str,
+    has_security_fixes: bool,
 ) -> None:
     updates = ElementTree.Element("updates")
     update = ElementTree.SubElement(
         updates, "update", type="minor", appVersion=version, buildID=build_id,
         displayVersion=read_meliodas_version(),
+        hasSecurityFixes=str(has_security_fixes).lower(),
+        lastSecurityVersion=last_security_version(version),
     )
     ElementTree.SubElement(
         update, "patch", type="complete", hashFunction="sha512",
@@ -139,6 +147,7 @@ def make_update(
     output_dir: Path = UPDATES_DIR,
     base_url: str = UPDATES_URL,
     key_dir: Path = KEY_DIR,
+    has_security_fixes: bool = False,
 ) -> Path:
     target = TARGETS[platform]
     if not (program_dir / target.program_file).is_file():
@@ -152,7 +161,9 @@ def make_update(
         write_update_file(program_dir, platform, version, unsigned)
         sign_update_file(unsigned, signed, key_dir)
     answer = output_dir / f"{target.build_target}.xml"
-    write_answer(signed, answer, version, build_id, base_url)
+    write_answer(
+        signed, answer, version, build_id, base_url, has_security_fixes
+    )
     if target.also_asked_as:
         shutil.copyfile(answer, output_dir / f"{target.also_asked_as}.xml")
     return answer
@@ -167,6 +178,9 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument("--output", type=Path, default=UPDATES_DIR)
     parser.add_argument("--base-url", default=UPDATES_URL)
     parser.add_argument("--keys", type=Path, default=KEY_DIR)
+    parser.add_argument("--security", action="store_true",
+                        help="this update fixes a hole in our own code; "
+                        "Mozilla's fixes are found without it")
     return parser.parse_args()
 
 
@@ -175,7 +189,7 @@ def main() -> None:
     print(
         make_update(
             arguments.platform, arguments.program.resolve(), arguments.output,
-            arguments.base_url, arguments.keys,
+            arguments.base_url, arguments.keys, arguments.security,
         )
     )
 
