@@ -6,13 +6,25 @@ export function wasTypedIn({ browsingContext }) {
   return pagesTypedIn.has(browsingContext.currentWindowGlobal);
 }
 
-export async function isBusy({ browsingContext }) {
+function askFrames({ browsingContext }, question) {
   const answers = browsingContext
     .getAllBrowsingContextsInSubtree()
     .map(context => context.currentWindowGlobal)
     .filter(frame => frame && !frame.isInitialDocument)
-    .map(frame => frame.getActor(SLEEP_CHECK_ACTOR).sendQuery("SleepCheck:Read"));
-  return (await Promise.all(answers)).includes(true);
+    .map(frame => frame.getActor(SLEEP_CHECK_ACTOR).sendQuery(question));
+  return Promise.all(answers);
+}
+
+export async function isBusy(browser) {
+  return (await askFrames(browser, "SleepCheck:Read")).includes(true);
+}
+
+export async function pageWork(browser) {
+  try {
+    return (await askFrames(browser, "SleepCheck:Work")).flat();
+  } catch {
+    return [];
+  }
 }
 
 export class SleepCheckParent extends JSWindowActorParent {

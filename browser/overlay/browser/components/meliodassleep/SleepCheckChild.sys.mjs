@@ -33,7 +33,10 @@ export class SleepCheckChild extends JSWindowActorChild {
     }
   }
 
-  receiveMessage() {
+  receiveMessage({ name }) {
+    if (name === "SleepCheck:Work") {
+      return lazy.pageLosses(this.document).filter(loss => loss !== "live");
+    }
     return isUsed(this.document) || lazy.pageLosses(this.document).length > 0;
   }
 }
