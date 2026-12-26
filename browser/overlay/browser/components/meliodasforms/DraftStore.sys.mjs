@@ -6,6 +6,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 const KEEP_PREF = "meliodas.forms.keepDrafts";
+const RESTART_PREF = "meliodas.forms.keepForRestart";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const LIFETIME_MS = 7 * DAY_MS;
 const SENT_LIFETIME_MS = DAY_MS;
@@ -15,6 +16,14 @@ const file = new EncryptedFile("meliodas-drafts.json");
 
 function isKept() {
   return Services.prefs.getBoolPref(KEEP_PREF, false);
+}
+
+function isKeptForRestart() {
+  return Services.prefs.getBoolPref(RESTART_PREF, false);
+}
+
+function isUnsent({ savedAt, expiresAt }) {
+  return expiresAt === savedAt + LIFETIME_MS;
 }
 
 export function draftKey({ origin, originSuffix, path, field }) {
@@ -27,14 +36,20 @@ export const DraftStore = {
   loading: null,
   writeTask: null,
   writing: Promise.resolve(),
+  isRestarting: false,
+  hasReturned: false,
 
   load() {
     this.loading ??= this.readFile().catch(console.error);
     return this.loading;
   },
 
+  get isBackFromRestart() {
+    return this.hasReturned || (isKeptForRestart() && !this.isRestarting);
+  },
+
   async readFile() {
-    if (!isKept()) {
+    if (!isKept() && !isKeptForRestart()) {
       await file.remove();
       return;
     }
@@ -43,6 +58,23 @@ export const DraftStore = {
       JSON.parse(drafts).map(draft => [draftKey(draft), draft])
     );
     this.drafts = new Map([...stored, ...this.drafts]);
+    if (isKeptForRestart()) {
+      this.hasReturned = true;
+      await this.forgetRestart();
+    }
+  },
+
+  async keepForRestart() {
+    await this.load();
+    this.isRestarting = true;
+    Services.prefs.setBoolPref(RESTART_PREF, true);
+    await this.write();
+  },
+
+  async forgetRestart() {
+    this.isRestarting = false;
+    Services.prefs.clearUserPref(RESTART_PREF);
+    await this.write();
   },
 
   peek(key) {
@@ -134,10 +166,11 @@ export const DraftStore = {
   },
 
   writeFile() {
+    const isLasting = isKept();
     const live = [...this.drafts.values()].filter(
-      draft => draft.expiresAt > Date.now()
+      draft => draft.expiresAt > Date.now() && (isLasting || isUnsent(draft))
     );
-    if (!isKept() || !live.length) {
+    if (!(isLasting || isKeptForRestart()) || !live.length) {
       return file.remove();
     }
     return file.write({ drafts: JSON.stringify(live) });
