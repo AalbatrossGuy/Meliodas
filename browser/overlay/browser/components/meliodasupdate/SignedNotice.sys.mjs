@@ -1,6 +1,6 @@
 const FEED_PREF = "meliodas.update.manifestURL";
 const PACKAGE_FORMATS = new Set(["deb", "rpm", "arch", "appimage", "flatpak"]);
-const SIGNING_PUBLIC_KEY = "qTYzvA6mii7Q+6DCp8y1Q2AvgHC+uYXdlNz0Qo/0uG0=";
+export const SIGNING_PUBLIC_KEY = "qTYzvA6mii7Q+6DCp8y1Q2AvgHC+uYXdlNz0Qo/0uG0=";
 
 export function feedFileUrl(fileName) {
   const base = Services.prefs.getStringPref(FEED_PREF, "");
