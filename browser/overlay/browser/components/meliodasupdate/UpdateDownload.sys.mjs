@@ -11,6 +11,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 const WARNING_ID = "meliodas-update-mismatch";
 const AWAITED_PREF = "meliodas.update.awaitedDownloads";
+const CHECKED_TOPIC = "meliodas-update-checked";
 
 function savedAwaited() {
   try {
@@ -68,6 +69,18 @@ async function warn(download) {
 export const UpdateDownload = {
   awaited: null,
   isWatching: false,
+  phase: "",
+  finished: null,
+
+  showPhase(phase, finished = null) {
+    this.phase = phase;
+    this.finished = finished;
+    Services.obs.notifyObservers(null, CHECKED_TOPIC);
+  },
+
+  showFile() {
+    this.finished?.showContainingDirectory().catch(console.error);
+  },
 
   async expect(url, sha256) {
     this.awaited ??= savedAwaited();
@@ -98,7 +111,11 @@ export const UpdateDownload = {
 
   onDownloadChanged(download) {
     const sha256 = this.awaited.get(download.source.url);
-    if (!sha256 || !download.succeeded) {
+    if (!sha256) {
+      return;
+    }
+    if (!download.succeeded) {
+      this.followProgress(download);
       return;
     }
     this.awaited.delete(download.source.url);
@@ -106,10 +123,18 @@ export const UpdateDownload = {
     this.check(download, sha256).catch(console.error);
   },
 
+  followProgress({ stopped }) {
+    const phase = stopped ? "" : "downloading";
+    if (phase !== this.phase) {
+      this.showPhase(phase);
+    }
+  },
+
   async check(download, sha256) {
     const isMatch = await matchesNotice(download.target.path, sha256).catch(
       () => null
     );
+    this.showPhase(isMatch ? "downloaded" : "", isMatch ? download : null);
     if (isMatch === false) {
       await warn(download);
     }

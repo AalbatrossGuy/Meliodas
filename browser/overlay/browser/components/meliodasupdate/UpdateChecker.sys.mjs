@@ -1,6 +1,4 @@
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-import { NoticeWording } from "moz-src:///browser/components/meliodaslook/NoticeWording.sys.mjs";
-import { showNotice } from "moz-src:///browser/components/meliodaslook/Notices.sys.mjs";
 import {
   feedFileUrl,
   fetchSignedNotice,
@@ -9,7 +7,6 @@ import {
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
-  BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   clearInterval: "resource://gre/modules/Timer.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
   setInterval: "resource://gre/modules/Timer.sys.mjs",
@@ -18,11 +15,9 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///browser/components/meliodasupdate/UpdateDownload.sys.mjs",
 });
 
-const DISMISSED_PREF = "meliodas.update.dismissedBuildID";
 const AWAITED_DOWNLOADS_PREF = "meliodas.update.awaitedDownloads";
 const LAST_CHECK_PREF = "meliodas.update.lastCheck";
 const CHECKED_TOPIC = "meliodas-update-checked";
-const NOTIFICATION_ID = "meliodas-update-available";
 const FIRST_CHECK_DELAY_MS = 60 * 1000;
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const SHORTEST_CHECK_MS = 700;
@@ -30,7 +25,7 @@ const BUILD_ID_PATTERN = /^\d{14}$/;
 const VERSION_PATTERN = /^\d+(\.\d+){1,3}$/;
 const SHA256_PATTERN = /^[0-9a-f]{64}$/;
 
-function updatesItself() {
+export function updatesItself() {
   return (
     AppConstants.MOZ_UPDATER && !Services.sysinfo.getProperty("isPackagedApp")
   );
@@ -64,10 +59,6 @@ function trustedDownloadUrl(manifest) {
   return download.origin === new URL(manifestUrl()).origin ? download.href : "";
 }
 
-function isDismissed({ buildId }) {
-  return buildId === Services.prefs.getStringPref(DISMISSED_PREF, "");
-}
-
 function openDownloadPage(win, { sha256 }, downloadUrl) {
   lazy.UpdateDownload.expect(downloadUrl, sha256).catch(console.error);
   win.openTrustedLinkIn(downloadUrl, "tab");
@@ -80,33 +71,6 @@ async function findUpdate() {
   }
   const downloadUrl = trustedDownloadUrl(manifest);
   return downloadUrl && isNewer(manifest) ? { manifest, downloadUrl } : null;
-}
-
-async function showNotification(manifest, downloadUrl) {
-  const win = lazy.BrowserWindowTracker.getTopWindow();
-  if (!win || win.gNotificationBox.getNotificationWithValue(NOTIFICATION_ID)) {
-    return;
-  }
-  await showNotice(win.gNotificationBox, {
-    id: NOTIFICATION_ID,
-    text: NoticeWording.textOf("update", {
-      newVersion: manifest.version,
-      version: Services.prefs.getStringPref("meliodas.version", ""),
-    }),
-    priority: win.gNotificationBox.PRIORITY_INFO_HIGH,
-    eventCallback: event => {
-      if (event === "dismissed") {
-        Services.prefs.setStringPref(DISMISSED_PREF, manifest.buildId);
-      }
-    },
-    buttons: [
-      {
-        label: NoticeWording.buttonText("download"),
-        primary: true,
-        callback: () => openDownloadPage(win, manifest, downloadUrl),
-      },
-    ],
-  });
 }
 
 export const UpdateChecker = {
@@ -170,9 +134,6 @@ export const UpdateChecker = {
 
   async check() {
     this.show(await this.look());
-    if (this.found && !isDismissed(this.found.manifest)) {
-      await showNotification(this.found.manifest, this.found.downloadUrl);
-    }
   },
 
   async checkNow() {
