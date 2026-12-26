@@ -1,0 +1,18 @@
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -51,5 +51,6 @@
+     "meliodasstart",
+     "meliodassync",
+     "meliodastools",
++    "meliodastransparency",
+     "meliodasupdate",
+     "miniwindow",
+--- a/browser/components/preferences/jar.mn
++++ b/browser/components/preferences/jar.mn
+@@ -40,5 +40,6 @@
+    content/browser/preferences/config/appearance.mjs                    (config/appearance.mjs)
+    content/browser/preferences/config/colors.mjs                        (config/colors.mjs)
+    content/browser/preferences/config/new-tab.mjs                       (config/new-tab.mjs)
++   content/browser/preferences/config/transparency.mjs                  (config/transparency.mjs)
+    content/browser/preferences/config/keybinds.mjs                      (config/keybinds.mjs)
+    content/browser/preferences/config/browser-icon.mjs                  (config/browser-icon.mjs)

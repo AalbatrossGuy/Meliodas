@@ -1,0 +1,7 @@
+browser.jar:
+    content/browser/meliodastransparency/releases.json (content/releases.json)
+    content/browser/meliodastransparency/comparison.mjs (content/comparison.mjs)
+    content/browser/meliodastransparency/elements.mjs (content/elements.mjs)
+    content/browser/meliodastransparency/factRows.mjs (content/factRows.mjs)
+    content/browser/meliodastransparency/logRows.mjs (content/logRows.mjs)
+    content/browser/meliodastransparency/update-certificate.der (/toolkit/mozapps/update/updater/dep1.der)

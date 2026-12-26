@@ -113,6 +113,11 @@ const PAGES = {
     ["own-passwords"],
     ["passwordManager", "ownPasswords", "builtInPasswords", "builtInForms", "primaryPassword"]
   ),
+  transparency: page(
+    "transparency",
+    ["transparency"],
+    ["transparencyAnswer", "transparencyFacts", "transparencyLog"]
+  ),
   sync: page(
     "sync",
     ["account-sync", "accounts"],

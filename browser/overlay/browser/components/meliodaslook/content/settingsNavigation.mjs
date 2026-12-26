@@ -13,6 +13,7 @@ export const SETTINGS_PAGES = {
   privacy: ["settings-page-privacy", "settings-privacy"],
   permissionsData: ["settings-page-permissions", "settings-permissions"],
   passwordsAutofill: ["settings-page-passwords", "settings-passwords"],
+  transparency: ["settings-page-transparency", "settings-transparency"],
   sync: ["settings-page-accounts", "settings-sync"],
   system: ["settings-page-system", "settings-system"],
   about: ["settings-page-about", "settings-about"],
@@ -21,7 +22,7 @@ export const SETTINGS_PAGES = {
 const HEADINGS = [
   ["settings-heading-yours", ["appearance", "tabLayout", "home", "keybinds", "extensions"]],
   ["settings-heading-everyday", ["tabsBrowsing", "search", "downloads"]],
-  ["settings-heading-safety", ["privacy", "permissionsData", "passwordsAutofill"]],
+  ["settings-heading-safety", ["privacy", "permissionsData", "passwordsAutofill", "transparency"]],
   ["settings-heading-computer", ["sync", "system", "about"]],
 ];
 
