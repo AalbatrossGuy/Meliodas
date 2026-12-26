@@ -98,8 +98,12 @@
   --notice-icon: url("chrome://browser/content/meliodaslook/icons/notice-sync.svg");
 }
 
+:host(.infobar[value="meliodas-update-done"]) {
+  --notice-icon: url("chrome://browser/content/meliodaslook/icons/tick.svg");
+}
+
 :host(.infobar[value="meliodas-update-available"]) {
-  --notice-icon: url("chrome://browser/content/meliodaslook/icons/notice-download.svg");
+  --notice-icon: url("chrome://browser/content/meliodaslook/icons/update-security.svg");
 }
 
 :host(.infobar[message-bar-type="infobar"]) .content {
