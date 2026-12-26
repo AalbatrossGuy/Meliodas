@@ -1,0 +1,33 @@
+{
+  "firefox": [
+    { "version": "162.0.2", "date": "2026-12-21", "notice": "", "level": "", "fixes": 0 },
+    { "version": "162.0.1", "date": "2026-12-15", "notice": "2026-142", "level": "high", "fixes": 1 },
+    { "version": "162.0", "date": "2026-12-08", "notice": "2026-136", "level": "high", "fixes": 114 }
+  ],
+  "meliodas": [
+    {
+      "version": "1.0.0",
+      "engine": "162.0.1",
+      "date": "2026-12-25",
+      "build": 3,
+      "changes": "Toolbar icons have the right colour again.",
+      "buildIds": { "macos": "20261225085725", "linux": "20261225040534", "windows": "20261225033225" }
+    },
+    {
+      "version": "1.0.0",
+      "engine": "162.0.1",
+      "date": "2026-12-25",
+      "build": 2,
+      "changes": "Vertical tabs no longer freeze. Keybinds have their own page. Idle tabs use less memory.",
+      "buildIds": { "macos": "20261225050707", "linux": "20261224233203", "windows": "20261225000236" }
+    },
+    {
+      "version": "1.0.0",
+      "engine": "162.0.1",
+      "date": "2026-12-24",
+      "build": 1,
+      "changes": "The first public release.",
+      "buildIds": { "macos": "20261224200718", "linux": "20261224143206", "windows": "20261224143917" }
+    }
+  ]
+}
