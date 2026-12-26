@@ -4,9 +4,15 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   UpdateChecker:
     "moz-src:///browser/components/meliodasupdate/UpdateChecker.sys.mjs",
+  UPDATE_NEWS: "moz-src:///browser/components/meliodasupdate/UpdateNews.sys.mjs",
+  UpdateNews: "moz-src:///browser/components/meliodasupdate/UpdateNews.sys.mjs",
+  LATER_TIMES:
+    "moz-src:///browser/components/meliodasupdate/UpdateWords.sys.mjs",
+  timeRows: "moz-src:///browser/components/meliodasupdate/UpdateWords.sys.mjs",
 });
 
 const ICONS = "chrome://global/skin/icons";
+const UPDATE_ICONS = "chrome://browser/content/meliodaslook/icons";
 const TICK = { icon: `${ICONS}/check-filled.svg`, tone: "good" };
 const WARNING = { icon: `${ICONS}/warning.svg`, tone: "problem" };
 const BUSY = { icon: `${ICONS}/loading.svg`, tone: "busy" };
@@ -37,7 +43,8 @@ const STATES = {
   applying: { l10nId: "update-status-installing", ...BUSY },
   apply: {
     l10nId: "update-status-ready",
-    ...TICK,
+    icon: `${UPDATE_ICONS}/update-ready.svg`,
+    tone: "good",
     button: "update-status-restart",
     action: "restart",
   },
@@ -59,6 +66,20 @@ const STATES = {
   noUpdater: { l10nId: "update-status-broken", ...WARNING },
 };
 
+const PLANNED = {
+  icon: `${UPDATE_ICONS}/update-wait.svg`,
+  tone: "news",
+  button: "update-status-restart",
+  action: "restart",
+};
+
+const SECURITY = {
+  ...STATES.apply,
+  l10nId: "update-security",
+  icon: `${UPDATE_ICONS}/update-security.svg`,
+  tone: "problem",
+};
+
 const MAIN_ACTIONS = new Set(["download", "openDownload", "restart"]);
 
 window.MozXULElement.insertFTLIfNeeded("browser/meliodasUpdates.ftl");
@@ -75,6 +96,7 @@ class UpdateStatus extends HTMLElement {
   isPackage = false;
   #value = "";
   #hadFocus = false;
+  #onNews = () => this.render();
 
   get value() {
     return this.#value;
@@ -92,7 +114,12 @@ class UpdateStatus extends HTMLElement {
     this.render();
   }
 
+  disconnectedCallback() {
+    Services.obs.removeObserver(this.#onNews, lazy.UPDATE_NEWS);
+  }
+
   connectedCallback() {
+    Services.obs.addObserver(this.#onNews, lazy.UPDATE_NEWS);
     if (this.icon) {
       return;
     }
@@ -105,11 +132,46 @@ class UpdateStatus extends HTMLElement {
     message.append(this.label, this.details);
     this.button = create("moz-button", "update-status-button");
     this.button.addEventListener("click", () => this.act());
-    this.replaceChildren(this.icon, message, this.button);
+    this.times = this.buildTimes();
+    this.change = document.createElement("moz-button");
+    document.l10n.setAttributes(this.change, "update-button-change");
+    this.change.addEventListener("click", () => lazy.UpdateNews.setPlan(""));
+    const buttons = create("div", "update-status-buttons");
+    buttons.append(this.button, ...this.times, this.change);
+    this.replaceChildren(this.icon, message, buttons);
     this.render();
   }
 
+  buildTimes() {
+    const menu = create("div", "update-status-times");
+    menu.popover = "auto";
+    menu.append(
+      lazy.timeRows(document, lazy.LATER_TIMES, time => {
+        menu.hidePopover();
+        lazy.UpdateNews.setPlan(time);
+      })
+    );
+    const opener = create("moz-button", "update-status-more");
+    opener.type = "primary";
+    opener.iconSrc = `${UPDATE_ICONS}/chevron-down.svg`;
+    opener.setAttribute("aria-haspopup", "dialog");
+    opener.ariaExpanded = "false";
+    document.l10n.setAttributes(opener, "update-other-times");
+    opener.addEventListener("click", () => menu.togglePopover());
+    menu.addEventListener("toggle", ({ newState }) => {
+      opener.ariaExpanded = String(newState === "open");
+    });
+    return [opener, menu];
+  }
+
   shownState() {
+    const { plan, update } = lazy.UpdateNews;
+    if (this.value === "apply" && plan) {
+      return { ...PLANNED, l10nId: `update-planned-${plan}` };
+    }
+    if (this.value === "apply" && update?.isSecurity) {
+      return SECURITY;
+    }
     const isLatest =
       this.value === "checkForUpdates" && lazy.UpdateChecker.isKnownLatest();
     return STATES[isLatest ? "noUpdatesFound" : this.value];
@@ -121,9 +183,18 @@ class UpdateStatus extends HTMLElement {
     if (!state || !this.icon) {
       return;
     }
+    const isReady = state === STATES.apply || state === SECURITY;
+    this.toggleAttribute("ready", isReady);
+    this.times[0].hidden = !isReady;
+    this.change.hidden = !lazy.UpdateNews.plan || this.value !== "apply";
+    const newVersion = this.updateVersion || lazy.UpdateNews.update?.version;
+    const isPlanned = Boolean(state.l10nId.startsWith("update-planned"));
     const facts = {
-      version: Services.prefs.getStringPref("meliodas.version", ""),
-      newVersion: this.updateVersion,
+      hasName: newVersion ? "yes" : "no",
+      version: isPlanned
+        ? newVersion
+        : Services.prefs.getStringPref("meliodas.version", ""),
+      newVersion: newVersion ?? "",
       transfer: this.transfer,
       checked: lazy.UpdateChecker.lastCheck,
       wasChecked: lazy.UpdateChecker.lastCheck ? "yes" : "no",
@@ -157,7 +228,8 @@ class UpdateStatus extends HTMLElement {
           ? lazy.UpdateChecker.checkNow()
           : window.gAppUpdater.checkForUpdates(),
       download: () => window.gAppUpdater.startDownload(),
-      restart: () => window.gAppUpdater.buttonRestartAfterDownload(),
+      restart: () =>
+        lazy.UpdateNews.pick("now", window.browsingContext.topChromeWindow),
       openDownload: () =>
         lazy.UpdateChecker.openDownload(
           window.browsingContext.topChromeWindow

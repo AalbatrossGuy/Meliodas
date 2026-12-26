@@ -220,8 +220,45 @@ update-status {
   font-size: 13px;
 }
 
+.update-status-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+update-status[ready] .update-status-buttons {
+  gap: 1px;
+
+  & > .update-status-button {
+    --button-border-radius: 8px 0 0 8px;
+  }
+
+  & > .update-status-more {
+    --button-border-radius: 0 8px 8px 0;
+    anchor-name: --meliodas-update-times;
+  }
+}
+
+.update-status-times {
+  position: absolute;
+  inset: auto;
+  top: calc(anchor(--meliodas-update-times bottom) + 6px);
+  right: anchor(--meliodas-update-times right);
+  box-sizing: border-box;
+  width: 310px;
+  margin: 0;
+  padding: 8px;
+  border: none;
+  border-radius: var(--meliodas-glass-radius);
+  color: var(--meliodas-glass-text);
+  background: var(--meliodas-glass);
+  backdrop-filter: var(--meliodas-glass-blur);
+  box-shadow: var(--meliodas-glass-shadow);
+  font-size: 13px;
+}
+
 @media (max-width: 560px) {
-  .update-status-button {
+  .update-status-buttons {
     grid-column: 2;
     justify-self: start;
     margin-top: 6px;
