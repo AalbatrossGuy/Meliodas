@@ -7,7 +7,7 @@
 <h3 align="center"><i>A custom fork of firefox tuned according to my liking</i></h3>
 
 <p align="center">
-<img src="https://img.shields.io/badge/Version-1.0.0-33587d" alt="Version">
+<img src="https://img.shields.io/badge/Version-1.0.1-33587d" alt="Version">
 <img src="https://img.shields.io/badge/Firefox-162.0.1-33587d?logo=firefoxbrowser&logoColor=white" alt="Firefox 162.0.1">
 <img src="https://img.shields.io/badge/macOS-Apple%20silicon-33587d?logo=apple&logoColor=white" alt="macOS, Apple silicon">
 <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-33587d" alt="Windows 10 and 11, 64-bit">
@@ -214,7 +214,7 @@ You'll need about 40 GB of free disk space, Git and Python 3.12 or newer.
    python3 browser/scripts/build.py --profile dev
    ```
 
-3. Open `browser/dist/Meliodas-1.0.0-macos-dev.dmg` and drag Meliodas to Applications.
+3. Open `browser/dist/Meliodas-1.0.1-macos-dev.dmg` and drag Meliodas to Applications.
 
 For a faster browser, use `--profile release` in the last command. That build takes much longer. Keep the Meliodas windows it opens visible, or put `MOZ_WINDOW_OCCLUSION=0` in front of the command.
 
@@ -259,8 +259,8 @@ Windows builds are made on Linux, with the same Docker setup as above. The build
    ```
 
 2. Copy one of these files from `browser/dist/` to your Windows PC:
-   - `Meliodas-1.0.0-windows-release-setup.exe` installs Meliodas.
-   - `Meliodas-1.0.0-windows-release-portable.zip` runs without installing.
+   - `Meliodas-1.0.1-windows-release-setup.exe` installs Meliodas.
+   - `Meliodas-1.0.1-windows-release-portable.zip` runs without installing.
 
 3. If SmartScreen says "unknown publisher", choose More info, then Run anyway.
 

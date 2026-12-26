@@ -22,8 +22,8 @@ return [...(page?.querySelectorAll("setting-group") ?? [])]
 """
 PAGES = (
     "appearance", "tabLayout", "home", "keybinds", "tabsBrowsing", "search",
-    "downloads", "privacy", "permissionsData", "passwordsAutofill", "sync",
-    "system", "about",
+    "downloads", "privacy", "permissionsData", "passwordsAutofill",
+    "transparency", "sync", "system", "about",
 )
 OLD_LINKS = {
     "appearance-windowDensity": "windowDensity",
@@ -199,7 +199,7 @@ CHECK_BUTTON = "Check for updates"
     ("state", "was_checked", "row"),
     [
         ("checkForUpdates", False,
-         ["Version 1.0.0", "news", CHECK_BUTTON, False]),
+         ["Version 1.0.1", "news", CHECK_BUTTON, False]),
         ("checkForUpdates", True,
          ["Latest Version Installed", "good", CHECK_BUTTON, False]),
         ("checkingForUpdates", False,
