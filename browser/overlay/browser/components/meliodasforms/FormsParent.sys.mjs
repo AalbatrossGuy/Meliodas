@@ -82,6 +82,8 @@ function isOn(feature) {
 export class MeliodasFormsParent extends JSWindowActorParent {
   receiveMessage({ name, data }) {
     switch (name) {
+      case "MeliodasForms:Written":
+        break;
       case "MeliodasForms:CutOff":
         this.explainCutOff(data);
         break;

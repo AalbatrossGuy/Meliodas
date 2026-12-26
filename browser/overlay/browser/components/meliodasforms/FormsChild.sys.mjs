@@ -119,9 +119,17 @@ export class MeliodasFormsChild extends JSWindowActorChild {
   }
 
   receiveMessage({ name, data }) {
+    if (name === "MeliodasForms:Unsent") {
+      const nothing = { long: false, short: false };
+      return this.watchers.get("DraftWatch")?.unsent() ?? nothing;
+    }
+    if (name === "MeliodasForms:Find") {
+      this.watcher("DraftWatch").find(data.field);
+      return null;
+    }
     const field = this.fields.get(data.fieldId);
     if (!field?.isConnected) {
-      return;
+      return null;
     }
     switch (name) {
       case "MeliodasForms:PutBack":
@@ -134,5 +142,6 @@ export class MeliodasFormsChild extends JSWindowActorChild {
         this.watcher("BlockedSubmit").show(field);
         break;
     }
+    return null;
   }
 }

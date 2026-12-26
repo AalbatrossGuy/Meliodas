@@ -1,4 +1,5 @@
 import {
+  describedField,
   draftField,
   fieldDescription,
   isEmpty,
@@ -20,6 +21,7 @@ const SAVE_DELAY_MS = 500;
 export class DraftWatch {
   waiting = new Set();
   kept = new Set();
+  written = new Set();
   timer = null;
 
   constructor(actor) {
@@ -37,6 +39,10 @@ export class DraftWatch {
       this.forget(field);
       return;
     }
+    if (!this.written.size) {
+      this.actor.sendAsyncMessage("MeliodasForms:Written");
+    }
+    this.written.add(field);
     if (isShort) {
       return;
     }
@@ -73,8 +79,28 @@ export class DraftWatch {
     this.send("MeliodasForms:Draft", field, { text });
   }
 
+  unsent() {
+    this.flush();
+    const lengths = [...this.written]
+      .filter(field => field.isConnected && mayKeep(field) && !isEmpty(field))
+      .map(roughLength);
+    return {
+      long: lengths.some(length => length >= SHORTEST_KEPT),
+      short: lengths.some(length => length < SHORTEST_KEPT),
+    };
+  }
+
+  find(description) {
+    this.offer(describedField(this.actor.document, description));
+  }
+
   sent(form) {
     this.flush();
+    for (const field of this.written) {
+      if ((field.form ?? field.closest("form")) === form) {
+        this.written.delete(field);
+      }
+    }
     for (const field of this.kept) {
       if ((field.form ?? field.closest("form")) === form) {
         this.send("MeliodasForms:Sent", field);

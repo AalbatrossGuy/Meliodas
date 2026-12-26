@@ -88,14 +88,22 @@ export function isEmpty(field) {
   return !(isEditable(field) ? field.textContent : field.value).trim();
 }
 
+function fieldsLike(root, { tag, name, id }) {
+  const selector = tag === "editable" ? "[contenteditable]" : tag;
+  return [...root.querySelectorAll(selector)].filter(
+    other => (other.getAttribute("name") ?? "") === name && other.id === id
+  );
+}
+
+export function describedField(document, description) {
+  return fieldsLike(document, description)[description.position] ?? null;
+}
+
 export function fieldDescription(field) {
   const tag = isEditable(field) ? "editable" : field.localName;
   const name = field.getAttribute("name") ?? "";
   const id = field.id ?? "";
-  const selector = isEditable(field) ? "[contenteditable]" : field.localName;
-  const alike = [...field.getRootNode().querySelectorAll(selector)].filter(
-    other => (other.getAttribute("name") ?? "") === name && other.id === id
-  );
+  const alike = fieldsLike(field.getRootNode(), { tag, name, id });
   return {
     tag,
     name: name.slice(0, MAX_NAME_LENGTH),
