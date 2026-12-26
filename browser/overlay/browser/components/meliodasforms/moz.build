@@ -4,6 +4,7 @@ MOZ_SRC_FILES += [
     "CutOffWatch.sys.mjs",
     "DraftCleaner.sys.mjs",
     "DraftField.sys.mjs",
+    "DraftReturn.sys.mjs",
     "DraftStore.sys.mjs",
     "DraftWatch.sys.mjs",
     "Forms.sys.mjs",
@@ -11,4 +12,5 @@ MOZ_SRC_FILES += [
     "FormsMenu.sys.mjs",
     "FormsNotes.sys.mjs",
     "FormsParent.sys.mjs",
+    "UnsentText.sys.mjs",
 ]
