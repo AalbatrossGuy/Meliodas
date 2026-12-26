@@ -1,0 +1,4 @@
+browser.jar:
+    content/browser/meliodasupdate/restartQuestion.html (content/restartQuestion.html)
+    content/browser/meliodasupdate/restartQuestion.mjs (content/restartQuestion.mjs)
+    content/browser/meliodasupdate/restartQuestion.css (content/restartQuestion.css)

@@ -1,0 +1,67 @@
+--- a/toolkit/mozapps/update/UpdateListener.sys.mjs	2026-12-25 14:19:54
++++ b/toolkit/mozapps/update/UpdateListener.sys.mjs	2026-12-25 14:19:54
+@@ -11,6 +11,7 @@
+ ChromeUtils.defineESModuleGetters(lazy, {
+   AppMenuNotifications: "resource://gre/modules/AppMenuNotifications.sys.mjs",
+   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
++  UpdateNews: "moz-src:///browser/components/meliodasupdate/UpdateNews.sys.mjs",
+ });
+ 
+ XPCOMUtils.defineLazyServiceGetter(
+@@ -270,7 +271,7 @@
+     }
+     this.showUpdateNotification(
+       notification,
+-      () => this.requestRestart(),
++      win => lazy.UpdateNews.pick("now", win),
+       true,
+       { dismissed }
+     );
+@@ -401,46 +402,8 @@
+       case "pending-elevate":
+       case "success": {
+         this.clearCallbacks();
+-
+-        let initialBadgeWaitTimeMs = this.badgeWaitTime * 1000;
+-        let initialDoorhangerWaitTimeMs = update.promptWaitTime * 1000;
+-        let now = Date.now();
+-
+-        if (!this.updateFirstReadyTime) {
+-          this.updateFirstReadyTime = now;
+-        }
+-
+-        let badgeWaitTimeMs = Math.max(
+-          0,
+-          this.updateFirstReadyTime + initialBadgeWaitTimeMs - now
+-        );
+-        let doorhangerWaitTimeMs = Math.max(
+-          0,
+-          this.updateFirstReadyTime + initialDoorhangerWaitTimeMs - now
+-        );
+-
+-        // On Nightly only, permit disabling doorhangers for update restart
+-        // notifications by setting PREF_APP_UPDATE_SUPPRESS_PROMPTS
+-        if (AppConstants.NIGHTLY_BUILD && lazy.SUPPRESS_PROMPTS) {
++        if (!lazy.AppUpdateService.isOtherInstanceHandlingUpdates) {
+           this.showRestartNotification(update, true);
+-        } else if (badgeWaitTimeMs < doorhangerWaitTimeMs) {
+-          this.addTimeout(badgeWaitTimeMs, () => {
+-            this.showRestartNotification(update, true);
+-
+-            if (!this.restartDoorhangerShown) {
+-              // doorhangerWaitTimeMs is relative to when we initially received
+-              // the event. Since we've already waited badgeWaitTimeMs, subtract
+-              // that from doorhangerWaitTimeMs.
+-              let remainingTime = doorhangerWaitTimeMs - badgeWaitTimeMs;
+-              this.addTimeout(remainingTime, () => {
+-                this.showRestartNotification(update, false);
+-              });
+-            }
+-          });
+-        } else {
+-          this.addTimeout(doorhangerWaitTimeMs, () => {
+-            this.showRestartNotification(update, this.restartDoorhangerShown);
+-          });
+         }
+         break;
+       }

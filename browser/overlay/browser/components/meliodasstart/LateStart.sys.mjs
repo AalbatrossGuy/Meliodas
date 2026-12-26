@@ -23,6 +23,9 @@ const LATE_PARTS = [
   { name: "HomeShelf", folder: "meliodasshelf" },
   { name: "SleepingTabs", folder: "meliodassleep" },
   { name: "UnusedMemory", folder: "meliodassleep" },
+  { name: "InstallLog", folder: "meliodastransparency" },
+  { name: "DraftReturn", folder: "meliodasforms" },
+  { name: "UpdateNews", folder: "meliodasupdate" },
 ];
 
 function idleUntil(deadline) {
