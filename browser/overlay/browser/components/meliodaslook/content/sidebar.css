@@ -112,9 +112,24 @@
         grid-row: 4;
       }
 
-      & > [meliodas-tool]:has([badge]:not([badge=""])) {
+      & > [meliodas-tool]:has([badge]:not([badge=""]), [style*="--meliodas-tool-word"]) {
         grid-column-end: span 2;
         justify-self: start;
+
+        &[meliodas-count-length="1"] ~ * {
+          position: relative;
+          inset-inline-end: 13px;
+        }
+
+        &[meliodas-count-length="2"] ~ * {
+          position: relative;
+          inset-inline-end: 6px;
+        }
+
+        &[meliodas-count-length="3"] .toolbarbutton-badge-stack {
+          gap: 4px;
+          padding-inline: 4px;
+        }
       }
 
       &::after {
