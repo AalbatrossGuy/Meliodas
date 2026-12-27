@@ -1,7 +1,7 @@
 # Meliodas privacy policy
 
-Version 1.1
-In effect from 25 December 2026
+Version 1.2
+In effect from 27 December 2026
 
 Meliodas is a free web browser made by AG. This policy explains what stays on your device, what leaves it and what AG can see. It covers the browser and the servers AG runs for it. Websites you visit have their own policies.
 
@@ -27,6 +27,7 @@ Meliodas saves the following in your profile folder:
 
 - history, bookmarks, downloads, cookies and site permissions
 - settings, site fixes and the search sites you raised or blocked
+- the sites on your new tab page and their icons
 - the connection log with server names, counts and sizes for 30 days (private windows are left out)
 - your Login Journal, saved pages, parked tabs, editor drafts and keys for services you connected
 
@@ -83,6 +84,7 @@ You can keep synced data in a folder on your computer or with a storage provider
 | Bitwarden | requests for settings before you sign in and your encrypted vault afterwards | MelPass, which is Bitwarden | use your own server or choose the browser's own password manager |
 | Domain registries | the name of a site you have an account with | to notice when a site has a new owner | Settings, Privacy and safety |
 | Homebrew, GitHub, Ubuntu, Debian and Mozilla | the name of a program you downloaded | to check that the file is genuine | Settings, Files and forms |
+| The sites you add to your new tab page | a few requests without cookies, which show your IP address | to get the site's icon | remove the site from the page |
 | Internet Archive | the address of a page | only when you ask for an old copy | don't press the button |
 
 Safe Browsing warnings come from Google and can be wrong or incomplete.
