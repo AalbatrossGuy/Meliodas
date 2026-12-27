@@ -199,7 +199,7 @@ CHECK_BUTTON = "Check for updates"
     ("state", "was_checked", "row"),
     [
         ("checkForUpdates", False,
-         ["Version 1.0.1", "news", CHECK_BUTTON, False]),
+         ["Version 1.0.2", "news", CHECK_BUTTON, False]),
         ("checkForUpdates", True,
          ["Latest Version Installed", "good", CHECK_BUTTON, False]),
         ("checkingForUpdates", False,
