@@ -14,7 +14,7 @@ const BinaryInputStream = Components.Constructor(
   "setInputStream"
 );
 
-function createChannel(address, { isPrivate, followsRedirects }) {
+function createChannel(address, { isPrivate, followsRedirects, container }) {
   const channel = lazy.NetUtil.newChannel({
     uri: address,
     loadingPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
@@ -28,6 +28,9 @@ function createChannel(address, { isPrivate, followsRedirects }) {
     Ci.nsIRequest.INHIBIT_CACHING;
   if (!followsRedirects) {
     channel.QueryInterface(Ci.nsIHttpChannel).redirectionLimit = 0;
+  }
+  if (container) {
+    channel.loadInfo.originAttributes = { userContextId: container };
   }
   if (isPrivate) {
     channel.loadInfo.originAttributes = { privateBrowsingId: 1 };
@@ -52,8 +55,11 @@ class RecordListener {
     "nsIRequestObserver",
   ]);
 
-  constructor(maxBytes, resolve) {
+  constructor({ maxBytes, keepsStart, needsHttps }, resolve) {
     this.maxBytes = maxBytes;
+    this.keepsStart = keepsStart;
+    this.needsHttps = needsHttps;
+    this.wasCut = false;
     this.resolve = resolve;
     this.chunks = [];
     this.length = 0;
@@ -62,25 +68,33 @@ class RecordListener {
   onStartRequest() {}
 
   onDataAvailable(request, stream, offset, count) {
-    this.length += count;
-    if (this.length > this.maxBytes) {
-      request.cancel(Cr.NS_ERROR_FILE_TOO_BIG);
-      return;
+    const room = this.maxBytes - this.length;
+    const isTooLong = count > room;
+    const wantedCount = Math.min(count, room);
+    if (!isTooLong || this.keepsStart) {
+      const chunk = new ArrayBuffer(wantedCount);
+      new BinaryInputStream(stream).readArrayBuffer(wantedCount, chunk);
+      this.chunks.push(new Uint8Array(chunk));
+      this.length += wantedCount;
     }
-    const chunk = new ArrayBuffer(count);
-    new BinaryInputStream(stream).readArrayBuffer(count, chunk);
-    this.chunks.push(new Uint8Array(chunk));
+    if (isTooLong) {
+      this.wasCut = this.keepsStart;
+      request.cancel(Cr.NS_ERROR_FILE_TOO_BIG);
+    }
   }
 
   onStopRequest(request, status) {
     const channel = request.QueryInterface(Ci.nsIHttpChannel);
-    if (!Components.isSuccessCode(status) || !channel.URI.schemeIs("https")) {
+    const hasArrived = Components.isSuccessCode(status) || this.wasCut;
+    const isAllowed = !this.needsHttps || channel.URI.schemeIs("https");
+    if (!hasArrived || !isAllowed) {
       this.resolve(null);
       return;
     }
     this.resolve({
       isFound: channel.requestSucceeded,
       status: channel.responseStatus,
+      address: channel.URI.spec,
       bytes: joinChunks(this.chunks, this.length),
     });
   }
@@ -94,10 +108,17 @@ export function requestRecord(
     followsRedirects = true,
     timeoutMs = DEFAULT_TIMEOUT_MS,
     maxBytes = DEFAULT_MAX_BYTES,
+    keepsStart = false,
+    needsHttps = true,
+    container = 0,
   } = {}
 ) {
   const { promise, resolve } = Promise.withResolvers();
-  const channel = createChannel(address, { isPrivate, followsRedirects });
+  const channel = createChannel(address, {
+    isPrivate,
+    followsRedirects,
+    container,
+  });
   if (accept) {
     channel
       .QueryInterface(Ci.nsIHttpChannel)
@@ -107,7 +128,9 @@ export function requestRecord(
     () => channel.cancel(Cr.NS_ERROR_NET_TIMEOUT),
     timeoutMs
   );
-  channel.asyncOpen(new RecordListener(maxBytes, resolve));
+  channel.asyncOpen(
+    new RecordListener({ maxBytes, keepsStart, needsHttps }, resolve)
+  );
   return promise.finally(() => lazy.clearTimeout(timer));
 }
 
