@@ -1,0 +1,12 @@
+--- a/tools/update-packaging/common.sh
++++ b/tools/update-packaging/common.sh
+@@ -93,9 +93,7 @@
+   add_if_not_file_chk="$1"
+ 
+   if [[ "$(basename "$add_if_not_file_chk")" = "channel-prefs.js" || \
+-        "$add_if_not_file_chk" =~ (^|/)ChannelPrefs\.framework/ || \
+         "$(basename "$add_if_not_file_chk")" = "update-settings.ini" || \
+-        "$add_if_not_file_chk" =~ (^|/)UpdateSettings\.framework/ || \
+         "$(basename "$add_if_not_file_chk")" = "distribution.ini" ]]; then
+     ## "true"
+     return 0;
