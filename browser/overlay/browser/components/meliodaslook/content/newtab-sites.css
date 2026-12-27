@@ -74,6 +74,20 @@
       object-fit: contain;
     }
 
+    &:is([data-tone="dark"], [data-tone="light"]) img {
+      box-sizing: border-box;
+      padding: 12%;
+      border-radius: inherit;
+    }
+
+    &[data-tone="dark"] img {
+      background: var(--meliodas-behind-dark-icon);
+    }
+
+    &[data-tone="light"] img {
+      background: var(--meliodas-behind-light-icon);
+    }
+
     &.letter {
       background: var(--site-color);
       color: var(--meliodas-on-site-color);

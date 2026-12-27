@@ -45,6 +45,8 @@
     oklch(calc(0.962 + var(--light-lift)) calc(var(--light-tint) * 0.85) var(--light-hue)),
     oklch(calc(0.208 + var(--dark-lift)) calc(var(--dark-tint) * 0.9) var(--dark-hue))
   );
+  --meliodas-behind-dark-icon: light-dark(transparent, #f2f2f2);
+  --meliodas-behind-light-icon: light-dark(#26282b, transparent);
   --meliodas-surface: light-dark(
     oklch(min(0.992, calc(0.987 + var(--light-lift))) calc(var(--light-tint) * 0.45) var(--light-hue)),
     oklch(calc(0.262 + var(--dark-lift)) var(--dark-tint) var(--dark-hue))
