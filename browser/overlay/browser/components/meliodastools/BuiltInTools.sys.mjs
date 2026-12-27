@@ -202,7 +202,7 @@ export const BuiltInTools = {
       "--webextension-menupanel-image-dark",
     ]
       .map(property => `${property}: ${image}`)
-      .concat(`--meliodas-tool-word: "${state?.word ?? ""}"`)
+      .concat(state?.word ? `--meliodas-tool-word: "${state.word}"` : [])
       .join("; ");
   },
 

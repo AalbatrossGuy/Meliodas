@@ -351,18 +351,14 @@
   }
 
   &::after {
-    content: var(--meliodas-tool-word, "");
+    content: var(--meliodas-tool-word, none);
     font-weight: 600;
-  }
-
-  &:has(> .toolbarbutton-badge:empty)::after,
-  &:not(:has(> .toolbarbutton-badge))::after {
-    margin-inline-start: -6px;
   }
 
   & > .toolbarbutton-badge {
     position: static;
     min-width: 0;
+    max-width: none;
     margin: 0 !important;
     padding: 0 !important;
     color: inherit !important;
