@@ -1,3 +1,4 @@
+import { NewTabIcons } from "moz-src:///browser/components/meliodaslook/NewTabIcons.sys.mjs";
 import {
   MOST_SITES,
   NewTabSettings,
@@ -7,12 +8,10 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   NewTabUtils: "resource://gre/modules/NewTabUtils.sys.mjs",
-  PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
 });
 
 const LONGEST_TEXT = 60;
 const LONGEST_ADDRESS = 2000;
-const ICON_SIZE = 64;
 const ID_LENGTH = 8;
 
 function cleanText(text) {
@@ -44,13 +43,6 @@ function withId(site) {
   return { id, ...site };
 }
 
-async function iconOf({ url }) {
-  const icon = await lazy.PlacesUtils.favicons
-    .getFaviconForPage(Services.io.newURI(url), ICON_SIZE)
-    .catch(() => null);
-  return icon?.dataURI?.spec ?? "";
-}
-
 export const NewTabFavourites = {
   bringPinnedSites() {
     if (NewTabSettings.hasSites) {
@@ -64,10 +56,8 @@ export const NewTabFavourites = {
       .map(withId);
   },
 
-  async readIcons() {
-    const { sites } = NewTabSettings;
-    const icons = await Promise.all(sites.map(iconOf));
-    return Object.fromEntries(sites.map(({ id }, index) => [id, icons[index]]));
+  readIcons(options) {
+    return NewTabIcons.read(NewTabSettings.sites, options);
   },
 
   add(details) {

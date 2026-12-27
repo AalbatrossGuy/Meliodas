@@ -1,6 +1,9 @@
 import { NewTabClock } from "moz-src:///browser/components/meliodaslook/NewTabClock.sys.mjs";
 import { NewTabMenu } from "moz-src:///browser/components/meliodaslook/NewTabMenu.sys.mjs";
-import { createSites } from "moz-src:///browser/components/meliodaslook/NewTabParts.sys.mjs";
+import {
+  createSites,
+  siteIcon,
+} from "moz-src:///browser/components/meliodaslook/NewTabParts.sys.mjs";
 
 const RESOURCE = "browser/meliodasNewTab.ftl";
 
@@ -11,6 +14,11 @@ function placesOf(container) {
       item.getBoundingClientRect(),
     ])
   );
+}
+
+function hasOnlyNewIcons(before, shown) {
+  const withoutIcons = page => JSON.stringify({ ...page, icons: null });
+  return Boolean(before) && withoutIcons(before) === withoutIcons(shown);
 }
 
 export class NewTabPage {
@@ -51,6 +59,10 @@ export class NewTabPage {
       return;
     }
     this.#shown = shown;
+    if (hasOnlyNewIcons(before, shown)) {
+      this.#showIcons(before.icons);
+      return;
+    }
     this.#clock.show(shown);
     const hasNewSites =
       JSON.stringify(before?.sites) !== JSON.stringify(shown.sites);
@@ -63,6 +75,21 @@ export class NewTabPage {
       this.#render();
     }
     this.#returnFocus(place);
+  }
+
+  #showIcons(before) {
+    const { icons, sites } = this.#shown;
+    for (const item of this.#items) {
+      const site = sites.find(({ id }) => id === item.dataset.site);
+      const hasNewIcon =
+        site &&
+        JSON.stringify(before?.[site.id]) !== JSON.stringify(icons[site.id]);
+      if (hasNewIcon) {
+        item
+          .querySelector(".site-box")
+          .replaceWith(siteIcon(this.#document, site, icons));
+      }
+    }
   }
 
   get #items() {

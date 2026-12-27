@@ -17,15 +17,16 @@ function siteColor(url) {
   return `hsl(${sum % 360} 36% 42%)`;
 }
 
-function siteIcon(document, { id, name }, icons) {
+export function siteIcon(document, { id, name }, icons) {
   const box = create(document, "span", "site-icon");
   const icon = icons?.[id];
-  if (!icons) {
+  if (!icon) {
     box.classList.add("waiting");
-  } else if (icon) {
+  } else if (icon.picture) {
     const image = document.createElement("img");
-    image.src = icon;
+    image.src = icon.picture;
     image.alt = "";
+    box.dataset.tone = icon.tone;
     box.append(image);
   } else {
     box.classList.add("letter");
