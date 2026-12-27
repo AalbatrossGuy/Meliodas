@@ -4,7 +4,11 @@ import urllib.request
 from pathlib import Path
 
 from fetch_source import CHUNK_SIZE, DOWNLOAD_DIR, verify_checksum
-from firefox_release import read_pinned_setting, source_tree_path
+from firefox_release import (
+    read_pinned_release,
+    read_pinned_setting,
+    source_tree_path,
+)
 
 PROFILE_URL = (
     "https://firefox-ci-tc.services.mozilla.com/api/index/v1/task/"
@@ -20,13 +24,15 @@ def source_revision() -> str:
 
 
 def fetch_speed_profile(platform: str) -> Path:
-    profile_dir = DOWNLOAD_DIR / f"speed-profile-{platform}"
+    version, _ = read_pinned_release()
+    name = f"speed-profile-{platform}-{version}"
+    profile_dir = DOWNLOAD_DIR / name
     if profile_dir.exists():
         return profile_dir
     url = PROFILE_URL.format(
         revision=source_revision(), target=MOZILLA_TARGETS[platform]
     )
-    archive = DOWNLOAD_DIR / f"speed-profile-{platform}.tar.xz"
+    archive = DOWNLOAD_DIR / f"{name}.tar.xz"
     with urllib.request.urlopen(url) as response, archive.open("wb") as file:
         shutil.copyfileobj(response, file, CHUNK_SIZE)
     verify_checksum(archive, read_pinned_setting(f"{platform}_profile_sha256"))
