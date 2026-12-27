@@ -27,6 +27,7 @@ audit-owner-browser = Meliodas
 audit-certificate-check = Site certificate checks
 audit-open-site = A site you had open
 audit-saved-file = Files you downloaded
+audit-site-icon = Icons for your favourites
 audit-requests =
     { $count ->
         [one] { $count } request

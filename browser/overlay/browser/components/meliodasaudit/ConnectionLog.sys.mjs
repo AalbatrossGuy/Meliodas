@@ -14,6 +14,8 @@ export const BROWSER_OWNER = "browser";
 export const CERTIFICATE_CHECK = "certificate-check";
 export const OPEN_SITE = "open-site";
 export const SAVED_FILE = "saved-file";
+export const SITE_ICON = "site-icon";
+export const SITE_ICON_CONTAINER = 2_000_000_001;
 
 function emptyTotals() {
   return { requests: 0, bytesSent: 0 };

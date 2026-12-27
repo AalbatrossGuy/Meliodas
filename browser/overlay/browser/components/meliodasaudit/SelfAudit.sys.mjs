@@ -4,6 +4,8 @@ import {
   ConnectionLog,
   OPEN_SITE,
   SAVED_FILE,
+  SITE_ICON,
+  SITE_ICON_CONTAINER,
 } from "moz-src:///browser/components/meliodasaudit/ConnectionLog.sys.mjs";
 import {
   isExplained,
@@ -33,7 +35,7 @@ const {
   TYPE_SAVEAS_DOWNLOAD,
 } = Ci.nsIContentPolicy;
 const PAGE_TYPES = [TYPE_DOCUMENT, TYPE_SUBDOCUMENT];
-const UNNAMED_HOSTS = [CERTIFICATE_CHECK, OPEN_SITE, SAVED_FILE];
+const UNNAMED_HOSTS = [CERTIFICATE_CHECK, OPEN_SITE, SAVED_FILE, SITE_ICON];
 const MAX_REMEMBERED_HOSTS = 5000;
 
 export const AUDIT_CHANGED = "meliodas-audit:changed";
@@ -139,6 +141,8 @@ export const SelfAudit = {
         bytesSent: bytesIn(channel),
         isDownload:
           loadInfo.externalContentPolicyType === TYPE_SAVEAS_DOWNLOAD,
+        isSiteIcon:
+          loadInfo.originAttributes.userContextId === SITE_ICON_CONTAINER,
         isCertificateCheck: channel.QueryInterface(Ci.nsIHttpChannelInternal)
           .isOCSP,
       };
@@ -148,9 +152,12 @@ export const SelfAudit = {
     }
   },
 
-  nameFor({ uri, owner, isDownload, isCertificateCheck }) {
+  nameFor({ uri, owner, isDownload, isCertificateCheck, isSiteIcon }) {
     if (isCertificateCheck) {
       return CERTIFICATE_CHECK;
+    }
+    if (isSiteIcon) {
+      return SITE_ICON;
     }
     const host = uri.asciiHost;
     if (purposeOf(host, owner) !== null || ConnectionLog.isExpected(host)) {

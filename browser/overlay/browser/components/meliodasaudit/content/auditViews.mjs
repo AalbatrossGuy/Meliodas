@@ -1,10 +1,15 @@
 const { BuiltInTools } = ChromeUtils.importESModule(
   "moz-src:///browser/components/meliodastools/BuiltInTools.sys.mjs"
 );
-const { BROWSER_OWNER, CERTIFICATE_CHECK, OPEN_SITE, SAVED_FILE } =
-  ChromeUtils.importESModule(
-    "moz-src:///browser/components/meliodasaudit/ConnectionLog.sys.mjs"
-  );
+const {
+  BROWSER_OWNER,
+  CERTIFICATE_CHECK,
+  OPEN_SITE,
+  SAVED_FILE,
+  SITE_ICON,
+} = ChromeUtils.importESModule(
+  "moz-src:///browser/components/meliodasaudit/ConnectionLog.sys.mjs"
+);
 
 const dayFormat = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
@@ -18,6 +23,7 @@ const UNNAMED_HOSTS = {
   [CERTIFICATE_CHECK]: { id: "audit-certificate-check" },
   [OPEN_SITE]: { id: "audit-open-site" },
   [SAVED_FILE]: { id: "audit-saved-file" },
+  [SITE_ICON]: { id: "audit-site-icon" },
 };
 const BYTE_UNITS = ["byte", "kilobyte", "megabyte", "gigabyte"];
 
