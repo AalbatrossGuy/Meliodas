@@ -182,6 +182,36 @@ Encrypted sync that keeps Meliodas running in browser & devices in sync. It sync
 
 </details>
 
+## Nix (Linux x86_64)
+
+Run the published AppImage with `nix run github:AalbatrossGuy/Meliodas`.
+To install it on NixOS, add this input to your flake:
+
+```nix
+inputs.meliodas = {
+  url = "github:AalbatrossGuy/Meliodas";
+  inputs.nixpkgs.follows = "nixpkgs";
+};
+```
+
+Add `inputs.meliodas.packages.x86_64-linux.default` to `environment.systemPackages`
+in a module that has access to `inputs`. This uses the release pinned in
+Meliodas's `flake.lock`. Maintainers can refresh it with `nix flake update release`.
+
+To track stable releases independently of the repository's lock file, add
+these inputs alongside the above definition in your own flake:
+
+```nix
+inputs.meliodas-release = {
+  url = "file+https://github.com/AalbatrossGuy/Meliodas/releases/latest/download/SHA256SUMS.txt";
+  flake = false;
+};
+inputs.meliodas.inputs.release.follows = "meliodas-release";
+```
+
+Now `nix flake update` refreshes the release manifest alongside your other
+inputs. Rebuild to install the AppImage verified against its SHA-256 checksum.
+
 ## How To Build
 
 You'll need about 40 GB of free disk space, Git and Python 3.12 or newer.
